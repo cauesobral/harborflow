@@ -6,12 +6,12 @@ Atividade apresentada no componente curricular **Programação Orientada a Objet
 
 ## 👥 Autores
 
-- Cauê Sobral
-- Email: cauesobral@unisantos.br
-- Gabriel Gonçalves
-- Email: gabrielgoncalves@unisantos.br
-- João Otavio
-- Email: joaocunha@unisantos.br
+- Cauê Sobral 
+  (Email: cauesobral@unisantos.br)
+- Gabriel Gonçalves 
+  (Email: gabrielgoncalves@unisantos.br)
+- João Otavio 
+  (Email: joaocunha@unisantos.br)
 
 ---
 
