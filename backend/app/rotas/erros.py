@@ -7,6 +7,7 @@ from app.servicos.erros import (
     Conflito,
     DadosInvalidos,
     ErroDeNegocio,
+    Indisponivel,
     MuitasTentativas,
     NaoAutenticado,
     NaoEncontrado,
@@ -20,6 +21,7 @@ STATUS: dict[type[ErroDeNegocio], int] = {
     Conflito: status.HTTP_409_CONFLICT,
     DadosInvalidos: status.HTTP_422_UNPROCESSABLE_CONTENT,
     MuitasTentativas: status.HTTP_429_TOO_MANY_REQUESTS,
+    Indisponivel: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
 

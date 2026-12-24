@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "API do HarborFlow"
 requires-python = ">=3.13"
 dependencies = [
+    "email-validator",
     "fastapi",
     "httpx2",
     "pwdlib[argon2]",

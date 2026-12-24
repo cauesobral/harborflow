@@ -1,25 +1,56 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, SecretStr
 
-from app.dominio.usuario import EventoDeAcesso, Perfil
+from app.dominio.usuario import EventoDeAcesso, Perfil, normalizar_email
 from app.esquemas.comum import Entrada, IdDoBanco
 
 SENHA_MIN, SENHA_MAX = 8, 128
 
 NomeDeUsuario = Annotated[str, Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9._-]+$")]
 Senha = Annotated[SecretStr, Field(min_length=SENHA_MIN, max_length=SENHA_MAX)]
+Email = Annotated[EmailStr, AfterValidator(normalizar_email)]
+RespostaDoRecaptcha = Annotated[
+    str | None, Field(max_length=8192, description="Código gerado pelo reCAPTCHA no navegador")
+]
 
 
 class CredenciaisEntrada(Entrada):
     # Sem as regras de cadastro, para que toda tentativa errada receba a mesma resposta
     nome_usuario: str = Field(min_length=1, max_length=128)
     senha: SecretStr = Field(min_length=1, max_length=SENHA_MAX)
+    recaptcha: RespostaDoRecaptcha = None
+
+
+class OpcoesDeAcesso(BaseModel):
+    """O que a tela de login pode oferecer, conforme a configuração da API."""
+
+    recaptcha_chave: str | None = Field(description="Chave pública; nula se não for exigido")
+    cadastro: bool
+    recuperacao: bool
+
+
+class ContaEntrada(Entrada):
+    nome_usuario: NomeDeUsuario
+    email: Email
+    senha: Senha
+    recaptcha: RespostaDoRecaptcha = None
+
+
+class RecuperacaoEntrada(Entrada):
+    email: Email
+    recaptcha: RespostaDoRecaptcha = None
+
+
+class NovaSenhaEntrada(Entrada):
+    token: SecretStr = Field(min_length=1, max_length=128)
+    senha: Senha
 
 
 class UsuarioEntrada(Entrada):
     nome_usuario: NomeDeUsuario
+    email: Email | None = Field(None, description="Necessário para recuperar a senha")
     senha: Senha
     perfil: Perfil = Perfil.OPERADOR
     porto_id: str | None = Field(None, description="Obrigatório para operadores")
@@ -28,6 +59,7 @@ class UsuarioEntrada(Entrada):
 class UsuarioAlteracao(Entrada):
     """Só os campos informados mudam."""
 
+    email: Email | None = None
     senha: Senha | None = None
     perfil: Perfil | None = None
     porto_id: str | None = None
@@ -37,6 +69,7 @@ class UsuarioAlteracao(Entrada):
 class UsuarioSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
     nome_usuario: str
+    email: str | None = None
     perfil: Perfil
     porto_id: str | None
     ativo: bool

@@ -8,6 +8,7 @@ export const marina: Usuario = {
   id: 'u1',
   nome_usuario: 'marina',
   perfil: 'OPERADOR',
+  email: null,
   porto_id: 'santos',
   ativo: true,
   criado_em: '2026-12-01T12:00:00Z',
@@ -85,6 +86,9 @@ export function painel(campos: Partial<Painel> = {}): Painel {
 /** API falsa: cada teste troca só as respostas que importam para ele. */
 export const servidor = setupServer(
   http.get(`${API}/sessao`, () => HttpResponse.json(marina)),
+  http.get(`${API}/contas/opcoes`, () =>
+    HttpResponse.json({ recaptcha_chave: null, cadastro: false, recuperacao: false }),
+  ),
   http.get(`${API}/portos`, () => HttpResponse.json([santos])),
   http.get(`${API}/portos/santos/painel`, () => HttpResponse.json(painel())),
 )

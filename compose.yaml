@@ -14,6 +14,13 @@ services:
       timeout: 5s
       retries: 10
 
+  # Recebe os e-mails da API e os mostra em http://localhost:8025, sem entregar a ninguém
+  correio:
+    image: axllent/mailpit:v1.31
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
   # Cria coleções e índices, importa os dados de demonstração e encerra
   dados:
     build: ./backend
@@ -22,6 +29,13 @@ services:
       MONGODB_URI: mongodb://banco:27017
       MONGODB_BANCO: harborflow
       JWT_SEGREDO: valor-publico-apenas-para-desenvolvimento-local
+      # Chaves de teste do Google, que aprovam qualquer um
+      RECAPTCHA_CHAVE_DO_SITE: 6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
+      RECAPTCHA_CHAVE_SECRETA: 6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+      SITE_URL: http://localhost:8080
+      SMTP_SERVIDOR: correio
+      SMTP_PORTA: "1025"
+      SMTP_REMETENTE: harborflow@localhost
     volumes:
       - ./desktop:/dados:ro
     depends_on:
@@ -36,6 +50,8 @@ services:
     depends_on:
       dados:
         condition: service_completed_successfully
+      correio:
+        condition: service_started
 
   site:
     build: ./frontend

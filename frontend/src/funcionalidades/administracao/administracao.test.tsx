@@ -37,6 +37,7 @@ test('cria um operador ligado a um porto', async () => {
   expect(enviado).toEqual({
     nome_usuario: 'joana',
     senha: 'curta-e-longa',
+    email: null,
     perfil: 'OPERADOR',
     porto_id: 'santos',
   })
@@ -57,7 +58,13 @@ test('editar sem senha mantém a atual', async () => {
   await usuario.click(screen.getByRole('button', { name: 'Salvar' }))
 
   expect(await screen.findByText('Usuário marina atualizado.')).toBeVisible()
-  expect(enviado).toEqual({ perfil: 'OPERADOR', porto_id: 'santos', ativo: false, senha: null })
+  expect(enviado).toEqual({
+    perfil: 'OPERADOR',
+    porto_id: 'santos',
+    ativo: false,
+    email: null,
+    senha: null,
+  })
 })
 
 test('salva os limites e mostra o vento também em km/h', async () => {

@@ -1,4 +1,4 @@
-"""API para os testes do site no navegador: banco próprio e previsão falsa, sem usar a rede.
+"""API para os testes do site no navegador: banco próprio e serviços externos falsos.
 
 uv run python -m tests.servidor_do_navegador
 """
@@ -7,6 +7,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx2
 import uvicorn
 
 from app import main as api
@@ -17,7 +18,7 @@ from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.usuarios import ServicoDeUsuarios
 from scripts.importar_json import importar
-from tests.conftest import OpenMeteoFalsa
+from tests.conftest import CorreioFalso, GoogleFalso, OpenMeteoFalsa
 
 BANCO = "harborflow_navegador"
 DESKTOP = Path(__file__).parents[2] / "desktop"
@@ -26,6 +27,8 @@ SENHA_DO_ADMIN = "senha-so-dos-testes"
 
 def main() -> None:
     os.environ["MONGODB_BANCO"] = BANCO
+    os.environ["RECAPTCHA_CHAVE_DO_SITE"] = "chave-do-site"
+    os.environ["RECAPTCHA_CHAVE_SECRETA"] = "chave-secreta"
     agora = datetime.now(UTC)
     with criar_cliente(Config()) as cliente:
         cliente.drop_database(BANCO)
@@ -37,7 +40,14 @@ def main() -> None:
 
     open_meteo = OpenMeteoFalsa()
     open_meteo.vento_ms, open_meteo.mare_m = 4.2, 0.33
-    api.criar_cliente_http = open_meteo.cliente_http
+    google = GoogleFalso()
+
+    def responder(pedido: httpx2.Request) -> httpx2.Response:
+        servico = google if pedido.url.host == "www.google.com" else open_meteo
+        return servico.responder(pedido)
+
+    api.criar_cliente_http = lambda: httpx2.Client(transport=httpx2.MockTransport(responder))
+    api.criar_correio = lambda _: CorreioFalso()
     uvicorn.run(api.app, port=8001, log_level="warning")
 
 

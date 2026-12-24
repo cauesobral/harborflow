@@ -4,9 +4,30 @@ import { expect, type Page, test } from '@playwright/test'
 const ADMIN = { nome: 'admin', senha: 'senha-so-dos-testes' }
 const OPERADORA = { nome: 'joana', senha: 'outra-senha-de-teste' }
 
+/** No lugar do script do Google: uma caixa comum que devolve a resposta aceita pela API de teste. */
+const RECAPTCHA_FALSO = `
+  window.grecaptcha = {
+    ready: (pronto) => pronto(),
+    render: (elemento, opcoes) => {
+      const caixa = Object.assign(document.createElement('input'), { type: 'checkbox' })
+      caixa.onchange = () => opcoes.callback('humano')
+      const rotulo = document.createElement('label')
+      rotulo.append(caixa, ' Não sou um robô')
+      elemento.append(rotulo)
+      return 0
+    },
+  }`
+
+test.beforeEach(({ page }) =>
+  page.route('https://www.google.com/recaptcha/**', (rota) =>
+    rota.fulfill({ contentType: 'text/javascript', body: RECAPTCHA_FALSO }),
+  ),
+)
+
 async function entrar(page: Page, { nome, senha }: typeof ADMIN) {
   await page.getByLabel('Usuário').fill(nome)
   await page.getByLabel('Senha').fill(senha)
+  await page.getByLabel('Não sou um robô').check()
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('heading', { name: /Próxima atracação/ })).toBeVisible()
 }
@@ -53,8 +74,24 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
 test('todas as telas passam na verificação de acessibilidade e cabem no celular', async ({
   page,
 }) => {
-  await page.goto('/login')
-  await conferirAcessibilidade(page)
+  for (const [caminho, titulo] of [
+    ['cadastro', 'Criar nova conta'],
+    ['esqueci-a-senha', 'Esqueci a senha'],
+    ['nova-senha#codigo', 'Nova senha'],
+    ['login', 'Entrar'],
+  ]) {
+    await page.goto(`/${caminho}`)
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
+      if (caminho !== 'nova-senha#codigo') {
+        await expect(page.getByLabel('Não sou um robô')).toBeVisible()
+      }
+      await conferirAcessibilidade(page)
+      const larguraDaPagina = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(larguraDaPagina, caminho).toBeLessThanOrEqual(width)
+    }
+  }
   await entrar(page, ADMIN)
 
   for (const caminho of [
@@ -83,6 +120,33 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
   await conferirAcessibilidade(page)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
+})
+
+test('quem se cadastra só consulta até o administrador liberar a operação', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Criar nova conta' }).click()
+  await page.getByLabel('Nome de usuário').fill('lucas')
+  await page.getByLabel('E-mail').fill('lucas@example.com')
+  await page.getByLabel('Senha', { exact: true }).fill('senha-do-lucas')
+  await page.getByLabel('Repita a senha').fill('senha-do-lucas')
+  await page.getByLabel('Não sou um robô').check()
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
+  expect((await page.request.post('/api/v1/portos/rio/turnos')).status()).toBe(403)
+  await page.getByRole('button', { name: 'Sair' }).click()
+
+  await entrar(page, ADMIN)
+  await page.getByRole('link', { name: 'Administração' }).click()
+  await page.getByRole('button', { name: 'Editar lucas' }).click()
+  await page.getByLabel('Perfil').selectOption('Operador')
+  await page.getByRole('dialog').getByLabel('Porto').selectOption('Porto do Rio de Janeiro')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Usuário lucas atualizado.')).toBeVisible()
+  await page.getByRole('button', { name: 'Sair' }).click()
+
+  await entrar(page, { nome: 'lucas', senha: 'senha-do-lucas' })
+  await expect(page).toHaveURL(/portos\/rio/)
+  await expect(page.getByText(/Sua conta é só para consulta/)).toBeHidden()
 })
 
 test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page }) => {

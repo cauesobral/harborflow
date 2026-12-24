@@ -27,3 +27,7 @@ class Conflito(ErroDeNegocio):
 
 class DadosInvalidos(ErroDeNegocio):
     pass
+
+
+class Indisponivel(ErroDeNegocio):
+    pass

@@ -5,10 +5,25 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Config(BaseSettings):
     """Configuração lida das variáveis de ambiente e, em desenvolvimento, do .env."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
     mongodb_uri: SecretStr = Field(validation_alias="MONGODB_URI")
     mongodb_banco: str = Field("harborflow", validation_alias="MONGODB_BANCO")
     mongodb_timeout_ms: int = Field(3000, gt=0, validation_alias="MONGODB_TIMEOUT_MS")
     # Assina as sessões. Trocar o valor desconecta todos os usuários.
     jwt_segredo: SecretStr = Field(min_length=32, validation_alias="JWT_SEGREDO")
+
+    # Opcionais. Sem o reCAPTCHA, o login não pede a verificação e o cadastro fica desligado.
+    # Sem o SMTP, a recuperação de senha fica desligada.
+    recaptcha_chave_do_site: str | None = Field(None, validation_alias="RECAPTCHA_CHAVE_DO_SITE")
+    recaptcha_chave_secreta: SecretStr | None = Field(
+        None, validation_alias="RECAPTCHA_CHAVE_SECRETA"
+    )
+    smtp_servidor: str | None = Field(None, validation_alias="SMTP_SERVIDOR")
+    smtp_porta: int = Field(465, gt=0, validation_alias="SMTP_PORTA")
+    # Com usuário, a conexão usa TLS e login. Sem ele, só serve para o Mailpit local.
+    smtp_usuario: str | None = Field(None, validation_alias="SMTP_USUARIO")
+    smtp_senha: SecretStr | None = Field(None, validation_alias="SMTP_SENHA")
+    smtp_remetente: str | None = Field(None, validation_alias="SMTP_REMETENTE")
+    # Endereço usado nos links dos e-mails. Não vem do cabeçalho Host, que o cliente escolhe.
+    site_url: str = Field("http://localhost:5173", validation_alias="SITE_URL")

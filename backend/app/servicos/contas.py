@@ -1,0 +1,131 @@
+"""Cadastro pelo site e recuperação de senha, abertos a quem não está conectado."""
+
+import logging
+from datetime import datetime, timedelta
+
+from app.banco import Documento
+from app.colecoes import VALIDADE_DA_RECUPERACAO_S
+from app.dominio.usuario import Perfil
+from app.integracoes.correio import Correio, FalhaNoEnvio
+from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
+from app.repositorios.usuarios import RepositorioDeUsuarios
+from app.seguranca import gerar_codigo, resumir_codigo
+from app.servicos.erros import Conflito, DadosInvalidos, Indisponivel
+from app.servicos.robos import ProtecaoContraRobos
+from app.servicos.usuarios import ServicoDeUsuarios
+
+logger = logging.getLogger(__name__)
+
+VALIDADE = timedelta(seconds=VALIDADE_DA_RECUPERACAO_S)
+PEDIDOS_POR_HORA = 3
+
+MENSAGEM = """Olá, {nome}.
+
+Recebemos um pedido para trocar a senha da sua conta no HarborFlow. Para escolher outra, abra:
+
+{link}
+
+O link vale por 1 hora e só pode ser usado uma vez. Seu nome de usuário é {nome}.
+
+Se não foi você, ignore este e-mail: sua senha continua a mesma.
+"""
+
+
+class ServicoDeContas:
+    def __init__(
+        self,
+        servico_de_usuarios: ServicoDeUsuarios,
+        usuarios: RepositorioDeUsuarios,
+        recuperacoes: RepositorioDeRecuperacoes,
+        robos: ProtecaoContraRobos,
+        correio: Correio | None,
+        site_url: str,
+    ) -> None:
+        self._servico_de_usuarios = servico_de_usuarios
+        self._usuarios = usuarios
+        self._recuperacoes = recuperacoes
+        self._robos = robos
+        self._correio = correio
+        self._site_url = site_url.rstrip("/")
+
+    @property
+    def aceita_cadastro(self) -> bool:
+        """Uma rota pública que grava no banco só abre com a proteção contra robôs."""
+        return self._robos.chave_do_site is not None
+
+    @property
+    def aceita_recuperacao(self) -> bool:
+        return self.aceita_cadastro and self._correio is not None
+
+    def cadastrar(
+        self,
+        nome: str,
+        email: str,
+        senha: str,
+        recaptcha: str | None,
+        ip: str | None,
+        agora: datetime,
+    ) -> Documento:
+        """Cria uma conta que só consulta. Um administrador pode torná-la operadora depois."""
+        if not self.aceita_cadastro:
+            raise Indisponivel("O cadastro não está disponível no momento.")
+        self._robos.conferir(recaptcha, ip, tolerar_queda=False)
+        try:
+            return self._servico_de_usuarios.criar(
+                nome, senha, Perfil.CONSULTA, None, agora, email=email
+            )
+        except Conflito as erro:
+            # Não diz qual dos dois, para não confirmar a um estranho que um e-mail tem conta
+            raise Conflito("Este nome de usuário ou e-mail já está em uso.") from erro
+
+    def pedir_recuperacao(
+        self, email: str, recaptcha: str | None, ip: str | None, agora: datetime
+    ) -> None:
+        """Envia o link, se o e-mail for de uma conta ativa. Quem pede não fica sabendo se é."""
+        if not self.aceita_recuperacao or self._correio is None:
+            raise Indisponivel("A recuperação de senha não está disponível no momento.")
+        self._robos.conferir(recaptcha, ip, tolerar_queda=False)
+        usuario = self._usuarios.por_email(email)
+        if usuario is None or not usuario["ativo"]:
+            return
+
+        codigo = gerar_codigo()
+        # Gravado antes de contar, para que pedidos simultâneos não passem do limite
+        recuperacao_id = self._recuperacoes.inserir(
+            {
+                "usuario_id": usuario["_id"],
+                "email": email,
+                "token_hash": resumir_codigo(codigo),
+                "criada_em": agora,
+            }
+        )
+        if self._recuperacoes.contar(usuario["_id"], agora - VALIDADE) > PEDIDOS_POR_HORA:
+            self._recuperacoes.descartar(recuperacao_id)
+            logger.warning("Recuperação de senha ignorada por excesso de pedidos")
+            return
+
+        # Depois do #, o código não vai para os registros do servidor nem para o Referer
+        link = f"{self._site_url}/nova-senha#{codigo}"
+        texto = MENSAGEM.format(nome=usuario["nome_usuario"], link=link)
+        try:
+            self._correio.enviar(email, "Troca de senha do HarborFlow", texto)
+        except FalhaNoEnvio as erro:
+            self._recuperacoes.descartar(recuperacao_id)
+            logger.error("E-mail de recuperação não enviado: %s", erro)
+
+    def redefinir_senha(self, codigo: str, senha: str, agora: datetime) -> Documento:
+        """Troca a senha com o código do e-mail e encerra as sessões abertas."""
+        pedido = self._recuperacoes.consumir(resumir_codigo(codigo), agora - VALIDADE)
+        usuario = self._usuarios.por_id(pedido["usuario_id"]) if pedido else None
+        if (
+            pedido is None
+            or usuario is None
+            or not usuario["ativo"]
+            # O link perde a validade se o e-mail ou a senha mudarem depois do pedido
+            or usuario.get("email") != pedido["email"]
+            or usuario["senha_definida_em"] > pedido["criada_em"]
+        ):
+            raise DadosInvalidos("Este link expirou ou já foi usado. Peça outro.")
+        alterado = self._servico_de_usuarios.redefinir_senha(usuario["_id"], senha, agora)
+        self._recuperacoes.descartar_do_usuario(usuario["_id"])
+        return alterado

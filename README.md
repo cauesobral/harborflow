@@ -48,7 +48,7 @@ docker compose up --build -d
 docker compose exec api python -m scripts.criar_admin admin   # escolha a senha
 ```
 
-Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com navios e berços de demonstração.
+Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com navios e berços de demonstração. Os e-mails de recuperação de senha não são entregues: aparecem em http://localhost:8025.
 
 | Parte | Tecnologias | Detalhes |
 |---|---|---|

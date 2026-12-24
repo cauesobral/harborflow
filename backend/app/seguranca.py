@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -29,6 +30,16 @@ def verificar_senha(senha: str, senha_hash: str | None) -> bool:
 def identificar_conta(nome_usuario: str, segredo: str) -> str:
     """Código que agrupa as tentativas de um mesmo nome sem revelar o que foi digitado."""
     return hmac.new(segredo.encode(), f"conta:{nome_usuario}".encode(), hashlib.sha256).hexdigest()
+
+
+def gerar_codigo() -> str:
+    """Código aleatório para o link de recuperação de senha."""
+    return secrets.token_urlsafe(32)
+
+
+def resumir_codigo(codigo: str) -> str:
+    """Forma gravada no banco. O código já é aleatório e longo, então não precisa do Argon2."""
+    return hashlib.sha256(codigo.encode()).hexdigest()
 
 
 def criar_token(usuario_id: ObjectId, segredo: str, agora: datetime) -> str:

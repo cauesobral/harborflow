@@ -6,15 +6,18 @@ from fastapi import Cookie, Depends, Request
 
 from app.banco import Banco, Documento
 from app.config import Config
-from app.dominio.usuario import Perfil
+from app.dominio.usuario import PERFIS_DE_CONSULTA, Perfil
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.portos import RepositorioDePortos
+from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.bercos import ServicoDeBercos
+from app.servicos.contas import ServicoDeContas
 from app.servicos.erros import NaoEncontrado, SemPermissao
 from app.servicos.operacao import ServicoDeOperacao
+from app.servicos.robos import ProtecaoContraRobos
 from app.servicos.sessao import Origem, ServicoDeSessao
 from app.servicos.usuarios import ServicoDeUsuarios
 
@@ -76,6 +79,33 @@ Sessoes = Annotated[ServicoDeSessao, Depends(obter_servico_de_sessao)]
 Usuarios = Annotated[ServicoDeUsuarios, Depends(obter_servico_de_usuarios)]
 
 
+def obter_protecao_contra_robos(request: Request) -> ProtecaoContraRobos:
+    return ProtecaoContraRobos(request.app.state.recaptcha)
+
+
+Robos = Annotated[ProtecaoContraRobos, Depends(obter_protecao_contra_robos)]
+
+
+def obter_servico_de_contas(
+    banco: Banco,
+    usuarios: Usuarios,
+    robos: Robos,
+    config: Annotated[Config, Depends(obter_config)],
+    request: Request,
+) -> ServicoDeContas:
+    return ServicoDeContas(
+        usuarios,
+        RepositorioDeUsuarios(banco),
+        RepositorioDeRecuperacoes(banco),
+        robos,
+        request.app.state.correio,
+        config.site_url,
+    )
+
+
+Contas = Annotated[ServicoDeContas, Depends(obter_servico_de_contas)]
+
+
 def usuario_atual(
     sessoes: Sessoes,
     token: Annotated[str | None, Cookie(alias=COOKIE_DA_SESSAO, include_in_schema=False)] = None,
@@ -100,11 +130,13 @@ def porto_permitido(
 ) -> Documento:
     """Porto da URL, se o usuário puder acessá-lo.
 
-    O operador só acessa o próprio, e o visitante só consulta. A regra do visitante fica aqui,
-    e não em cada rota, para valer também nas que forem criadas depois.
+    O operador só acessa o próprio, e os perfis de consulta não alteram nada. Essa regra fica
+    aqui, e não em cada rota, para valer também nas que forem criadas depois.
     """
-    if usuario["perfil"] == Perfil.VISITANTE and request.method not in METODOS_DE_CONSULTA:
-        raise SemPermissao("Na demonstração, você pode ver tudo, mas não alterar.")
+    if usuario["perfil"] in PERFIS_DE_CONSULTA and request.method not in METODOS_DE_CONSULTA:
+        if usuario["perfil"] == Perfil.VISITANTE:
+            raise SemPermissao("Na demonstração, você pode ver tudo, mas não alterar.")
+        raise SemPermissao("Sua conta é só para consulta. Peça acesso a um administrador.")
     if usuario["perfil"] == Perfil.OPERADOR and usuario["porto_id"] != porto_id:
         raise SemPermissao("Você não tem acesso a este porto.")
     porto = portos.por_id(porto_id)

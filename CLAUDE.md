@@ -26,8 +26,8 @@ Requer [uv](https://docs.astral.sh/uv/) e Docker. Detalhes em `backend/README.md
 # site (http://localhost:8080), API (http://localhost:8000/docs) e MongoDB, a partir da raiz
 docker compose up --build
 
-# desenvolvimento: só o banco no Docker
-docker compose up -d banco
+# desenvolvimento: só o banco e o Mailpit (e-mails em http://localhost:8025) no Docker
+docker compose up -d banco correio
 cd backend
 cp .env.example .env
 uv sync
@@ -126,7 +126,7 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 ### Dados no MongoDB
 
-Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias) e `previsoes`.
+Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `previsoes` e `recuperacoes` (links de troca de senha, apagados após 1 hora).
 
 - A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`. Escalas concluídas são o histórico de operações.
 - Um índice único parcial em `atracacao.berco_id`, válido para `situacao: "ATRACADA"`, garante um navio por berço sem transação. A ocupação é calculada a partir das escalas ativas; nunca a grave também no berço.
@@ -149,6 +149,11 @@ O operador só acessa o próprio porto; o administrador acessa todos e gerencia 
 
 - Rotas que exigem login recebem `UsuarioAtual`; as de cadastro, `AdministradorAtual`. Rotas sob `/portos/{porto_id}` recebem `PortoPermitido`, que barra o operador de outro porto.
 - O visitante entra por `POST /sessao/visitante`, sem senha. `porto_permitido` barra todo método que não seja de consulta, então uma rota nova de porto que altere dados precisa recebê-lo. As visitas não vão para `acessos`.
+- Quem se cadastra pelo site nasce com o perfil `CONSULTA`, decisão de Cauê: só consulta até um administrador lhe dar o perfil de operador. As permissões são as do visitante (`PERFIS_DE_CONSULTA`), mas a conta tem senha e pode mudar de perfil.
+- As rotas de `/contas` são públicas. O cadastro só abre com o reCAPTCHA configurado, e a recuperação, com o reCAPTCHA e o SMTP. O site lê `GET /contas/opcoes` para saber o que mostrar, então a `main` funciona sem as chaves.
+- Se o Google cair, o login segue sem a verificação e o cadastro responde 503 (`tolerar_queda`).
+- O e-mail de recuperação é enviado antes da resposta: não use `BackgroundTasks`, que não é confiável na Vercel.
+- `usuarios.email` é opcional e não é confirmado. O link de recuperação perde a validade se o e-mail ou a senha mudarem.
 - O perfil `VISITANTE` não pode ser trocado por outro: as sessões abertas sem senha ganhariam as permissões.
 - Um token emitido antes de `senha_definida_em` é recusado.
 - Cada tentativa de login é gravada como `FALHA` antes de conferir a senha e vira `LOGIN` se ela estiver certa. É isso que mantém o limite de cinco falhas sob pedidos simultâneos.
@@ -162,7 +167,7 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Chamadas passam por `ler()`, que lança `ErroDaApi` com a mensagem da API. Um 401 em qualquer consulta limpa a sessão e leva ao login.
 - Consultas de um porto usam a chave `['porto', portoId, ...]`; toda operação recarrega o porto inteiro, também quando falha.
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
-- `usePodeOperar()` esconde do visitante os botões que alteram dados.
+- `usePodeOperar()` esconde do visitante e do perfil de consulta os botões que alteram dados.
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
 - Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 

@@ -23,6 +23,7 @@ def criar_usuario(entrada: UsuarioEntrada, usuarios: Usuarios) -> Any:
         entrada.perfil,
         entrada.porto_id,
         datetime.now(UTC),
+        email=entrada.email,
     )
 
 
@@ -38,6 +39,7 @@ def alterar_usuario(
         usuario_id,
         autor["_id"],
         datetime.now(UTC),
+        email=entrada.email,
         senha=entrada.senha.get_secret_value() if entrada.senha else None,
         perfil=entrada.perfil,
         porto_id=entrada.porto_id,

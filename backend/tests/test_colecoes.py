@@ -54,7 +54,7 @@ def usuario(**campos: Any) -> Documento:
     }
 
 
-def test_preparar_cria_as_seis_colecoes(pronto: Database[Documento]) -> None:
+def test_preparar_cria_as_colecoes(pronto: Database[Documento]) -> None:
     assert set(pronto.list_collection_names()) == {
         "portos",
         "bercos",
@@ -62,6 +62,7 @@ def test_preparar_cria_as_seis_colecoes(pronto: Database[Documento]) -> None:
         "usuarios",
         "acessos",
         "previsoes",
+        "recuperacoes",
     }
 
 

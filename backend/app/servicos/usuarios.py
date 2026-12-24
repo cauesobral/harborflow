@@ -10,6 +10,12 @@ from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.seguranca import gerar_hash
 from app.servicos.erros import Conflito, DadosInvalidos, NaoEncontrado
 
+EMAIL_REPETIDO = "Já existe um usuário com este e-mail."
+
+
+def _email_repetido(erro: DuplicateKeyError) -> bool:
+    return "email" in (erro.details or {}).get("keyPattern", {})
+
 
 class ServicoDeUsuarios:
     def __init__(self, usuarios: RepositorioDeUsuarios, portos: RepositorioDePortos) -> None:
@@ -20,11 +26,19 @@ class ServicoDeUsuarios:
         return self._usuarios.listar()
 
     def criar(
-        self, nome: str, senha: str, perfil: Perfil, porto_id: str | None, agora: datetime
+        self,
+        nome: str,
+        senha: str,
+        perfil: Perfil,
+        porto_id: str | None,
+        agora: datetime,
+        *,
+        email: str | None = None,
     ) -> Documento:
         nome_usuario = normalizar_nome(nome)
         usuario = {
             "nome_usuario": nome_usuario,
+            "email": email,
             **self._senha(senha, agora),
             "perfil": perfil,
             "porto_id": self._porto_do_perfil(perfil, porto_id),
@@ -34,6 +48,8 @@ class ServicoDeUsuarios:
         try:
             return self._usuarios.inserir(usuario)
         except DuplicateKeyError as erro:
+            if _email_repetido(erro):
+                raise Conflito(EMAIL_REPETIDO) from erro
             raise Conflito(f"Já existe um usuário chamado {nome_usuario}.") from erro
 
     def alterar(
@@ -42,6 +58,7 @@ class ServicoDeUsuarios:
         autor_id: ObjectId,
         agora: datetime,
         *,
+        email: str | None = None,
         senha: str | None = None,
         perfil: Perfil | None = None,
         porto_id: str | None = None,
@@ -67,7 +84,19 @@ class ServicoDeUsuarios:
             campos |= self._senha(senha, agora)
         if ativo is not None:
             campos["ativo"] = ativo
-        alterado = self._usuarios.alterar(usuario_id, campos)
+        if email is not None:
+            campos["email"] = email
+        try:
+            alterado = self._usuarios.alterar(usuario_id, campos)
+        except DuplicateKeyError as erro:
+            raise Conflito(EMAIL_REPETIDO) from erro
+        if alterado is None:
+            raise NaoEncontrado("Usuário não encontrado.")
+        return alterado
+
+    def redefinir_senha(self, usuario_id: ObjectId, senha: str, agora: datetime) -> Documento:
+        """Troca a senha, o que encerra as sessões abertas."""
+        alterado = self._usuarios.alterar(usuario_id, self._senha(senha, agora))
         if alterado is None:
             raise NaoEncontrado("Usuário não encontrado.")
         return alterado

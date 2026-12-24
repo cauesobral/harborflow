@@ -44,6 +44,8 @@ uv run --env-file .env.producao python -m scripts.criar_visitante
 
 Rode este comando depois que a versão com o perfil de visitante estiver no ar.
 
+Para o cadastro pelo site, o reCAPTCHA e a recuperação de senha, veja a seção 5.
+
 ## 3. Projeto na Vercel
 
 1. Em [vercel.com/new](https://vercel.com/new), importe o repositório.
@@ -54,6 +56,28 @@ Rode este comando depois que a versão com o perfil de visitante estiver no ar.
 ## 4. Publicar só depois do CI
 
 Em **Settings > Build and Deployment > Deployment Checks**, escolha **Add Checks > GitHub** e selecione `Verificar API` e `Verificar site`. Eles aparecem depois de rodarem ao menos uma vez na `main`. A partir da publicação seguinte, a Vercel [espera os dois](https://vercel.com/docs/deployment-checks) antes de trocar a versão no ar.
+
+## 5. Cadastro, reCAPTCHA e recuperação de senha
+
+Enquanto as variáveis abaixo não existirem, o login funciona sem a verificação, e **Criar nova conta** e **Esqueci a senha** não aparecem.
+
+1. **Atualize o banco primeiro.** Na pasta `backend/`, com a versão nova do código, rode de novo `uv run --env-file .env.producao python -m scripts.importar_json`. Ele cria a coleção `recuperacoes` e aceita o e-mail e o perfil de consulta, sem mexer nos dados. Sem isso, o banco recusa o cadastro.
+2. **reCAPTCHA.** Em [google.com/recaptcha/admin/create](https://www.google.com/recaptcha/admin/create), crie uma chave **v2**, do tipo caixa **Não sou um robô**, com o domínio do site, sem `https://`. Pelo console do Google Cloud, a chave secreta fica em [**Integration > Use legacy key**](https://docs.cloud.google.com/recaptcha/docs/reconcile-legacy-terminology). São 10 mil verificações grátis por mês. Sem conta de cobrança, passar disso não gera custo: o Google [aprova todos](https://docs.cloud.google.com/recaptcha/docs/verify) até o mês virar.
+3. **E-mail.** Crie uma conta do Gmail só para o projeto, ligue a verificação em duas etapas e gere uma [senha de app](https://support.google.com/accounts/answer/185833). Qualquer servidor SMTP com TLS direto, em geral na porta 465, também serve.
+4. **Variáveis**, na Vercel, só para **Production**. Depois, publique de novo, porque elas só valem nas próximas publicações:
+
+| Variável | Valor |
+|---|---|
+| `RECAPTCHA_CHAVE_DO_SITE` | Chave do site, que é pública |
+| `RECAPTCHA_CHAVE_SECRETA` | Chave secreta |
+| `SITE_URL` | `https://harborflow-seven.vercel.app` |
+| `SMTP_SERVIDOR` | `smtp.gmail.com` |
+| `SMTP_USUARIO` | Endereço do Gmail do projeto |
+| `SMTP_SENHA` | Senha de app |
+
+Só com as duas do reCAPTCHA, o cadastro já funciona. A recuperação de senha precisa de todas.
+
+As contas criadas antes não têm e-mail. Informe-o em **Administração > Usuários**, a começar pela sua, para poder recuperar a senha.
 
 ## Testar a configuração localmente
 

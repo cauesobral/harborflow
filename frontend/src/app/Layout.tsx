@@ -1,5 +1,5 @@
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
-import type { Porto, Usuario } from '@/api/cliente'
+import type { Perfil, Porto, Usuario } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Consulta } from '@/componentes/Estados'
@@ -15,9 +15,16 @@ const PAGINAS: { caminho: string; nome: string; soAdministrador?: boolean }[] = 
   { caminho: 'administracao', nome: 'Administração', soAdministrador: true },
 ]
 
+const AVISOS_DE_CONSULTA: Partial<Record<Perfil, string>> = {
+  VISITANTE: 'Esta é uma demonstração: você pode ver tudo, mas não alterar.',
+  CONSULTA:
+    'Sua conta é só para consulta. Para operar um porto, peça a um administrador o perfil de operador.',
+}
+
 export function Layout({ usuario }: { usuario: Usuario }) {
   const { portoId } = useParams()
   const portos = usePortos()
+  const aviso = AVISOS_DE_CONSULTA[usuario.perfil]
 
   return (
     <Consulta consulta={portos}>
@@ -27,12 +34,12 @@ export function Layout({ usuario }: { usuario: Usuario }) {
         return (
           <>
             <Cabecalho porto={porto} portos={lista} usuario={usuario} />
-            {usuario.perfil === 'VISITANTE' && (
+            {aviso && (
               <aside
-                aria-label="Demonstração"
+                aria-label="Só consulta"
                 className="border-laranja border-y-2 px-5 py-2 text-center"
               >
-                Esta é uma demonstração: você pode ver tudo, mas não alterar.
+                {aviso}
               </aside>
             )}
             <main key={porto.id}>

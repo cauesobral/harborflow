@@ -20,8 +20,8 @@ export function Usuarios() {
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-suave">
-          O operador acessa um porto. O administrador acessa todos e gerencia os cadastros. O
-          visitante, da demonstração, só consulta.
+          Quem se cadastra pelo site só consulta, até você trocar o perfil para operador e escolher
+          o porto. O administrador acessa todos os portos e gerencia os cadastros.
         </p>
         <Botao onClick={() => setJanela({})}>Criar usuário</Botao>
       </div>
@@ -33,6 +33,7 @@ export function Usuarios() {
             chave={(usuario) => usuario.id}
             colunas={[
               { nome: 'Usuário', valor: (u) => u.nome_usuario },
+              { nome: 'E-mail', valor: (u) => u.email ?? '—' },
               { nome: 'Perfil', valor: (u) => PERFIS[u.perfil] },
               {
                 nome: 'Porto',

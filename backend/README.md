@@ -15,6 +15,7 @@ Isso cria as coleções, importa os portos, navios e berços do app de desktop e
 - Site: http://localhost:8080
 - Saúde: http://localhost:8000/api/v1/saude
 - Documentação interativa: http://localhost:8000/docs
+- E-mails enviados: http://localhost:8025
 
 Para entrar, crie o primeiro administrador:
 
@@ -30,16 +31,18 @@ docker compose exec api python -m scripts.criar_visitante
 
 ## Desenvolver
 
-Requer [uv](https://docs.astral.sh/uv/) e Docker. Na raiz, suba só o banco e entre na pasta:
+Requer [uv](https://docs.astral.sh/uv/) e Docker. Na raiz, suba só o banco e o Mailpit e entre na pasta:
 
 ```bash
-docker compose up -d banco
+docker compose up -d banco correio
 cd backend
 cp .env.example .env
 uv sync
 uv run python -m scripts.importar_json
 uv run uvicorn app.main:app --reload
 ```
+
+O `.env.example` já liga o cadastro e a recuperação de senha, com as chaves de teste do Google. Os e-mails não são entregues: aparecem em http://localhost:8025, no Mailpit.
 
 Verificações, as mesmas do CI:
 
@@ -54,7 +57,7 @@ Os testes usam o banco `harborflow_teste`, separado do banco de desenvolvimento.
 
 ## Banco
 
-`app/colecoes.py` define a validação e os índices das seis coleções, no papel que o Flyway teria em um banco relacional. O script de importação aplica essas regras e pode rodar de novo sem duplicar dados nem desfazer mudanças. Para recomeçar do zero, use `docker compose down -v`.
+`app/colecoes.py` define a validação e os índices das sete coleções, no papel que o Flyway teria em um banco relacional. O script de importação aplica essas regras e pode rodar de novo sem duplicar dados nem desfazer mudanças. Para recomeçar do zero, use `docker compose down -v`.
 
 Para explorar os dados com o `mongosh`:
 
@@ -81,6 +84,9 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | --- | --- | --- |
 | `POST /sessao` | Entrar | Todos |
 | `POST /sessao/visitante` | Abrir a demonstração | Todos |
+| `GET /contas/opcoes` | Saber se há cadastro, recuperação de senha e reCAPTCHA | Todos |
+| `POST /contas` | Criar uma conta só para consulta | Todos |
+| `POST /contas/recuperacao`, `POST /contas/nova-senha` | Pedir o link por e-mail e trocar a senha | Todos |
 | `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
 | `GET`, `POST /usuarios`, `PATCH /usuarios/{id}` | Gerenciar usuários | Administrador |
 | `GET /acessos` | Consultar entradas, falhas e saídas | Administrador |
@@ -89,10 +95,14 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - Cada requisição recarrega o usuário. Desativar alguém ou trocar sua senha encerra as sessões na hora.
 - Cinco falhas em 15 minutos, para o mesmo nome e IP, bloqueiam novas tentativas.
 - O visitante vê todos os portos, mas toda rota que altera um porto responde `403` para ele. As visitas não são registradas, porque a rota é pública e permitiria encher o banco. Para fechar a demonstração, desative o usuário `visitante`.
+- Quem se cadastra pelo site recebe o perfil `CONSULTA`: vê todos os portos e não altera nada, até um administrador trocar o perfil para operador e escolher o porto.
+- Com as chaves do reCAPTCHA configuradas, o login, o cadastro e o pedido de recuperação exigem a caixa "Não sou um robô". Se o Google estiver fora do ar, o login continua, protegido pelo limite de falhas, e os outros dois respondem `503`. Sem as chaves, o cadastro e a recuperação ficam desligados.
+- O link de recuperação vale por 1 hora e uma única vez, e o banco guarda só o hash do código. São no máximo três e-mails por hora para cada conta. A resposta é a mesma quando o e-mail não tem conta.
+- O e-mail do cadastro não é confirmado.
 - Os acessos são apagados após 90 dias. O nome digitado em uma tentativa não é gravado, porque pode ser uma senha no campo errado; fica só um código (HMAC) que permite contar as falhas.
 - `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento.
 
-Na página `/docs`, basta executar `POST /sessao`: o navegador guarda o cookie e o envia nas outras rotas.
+Na página `/docs`, basta executar `POST /sessao` (com as chaves de teste do Google, qualquer texto serve em `recaptcha`): o navegador guarda o cookie e o envia nas outras rotas.
 
 ## Operação
 

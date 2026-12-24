@@ -12,9 +12,10 @@ from pymongo.database import Database
 from app.banco import Documento
 from app.dominio.escala import SituacaoDaEscala, TipoCarga
 from app.dominio.politicas import NomeDaPolitica
-from app.dominio.usuario import EventoDeAcesso, Perfil
+from app.dominio.usuario import PERFIS_DE_CONSULTA, EventoDeAcesso, Perfil
 
 RETENCAO_DE_ACESSOS_S = 90 * 24 * 60 * 60
+VALIDADE_DA_RECUPERACAO_S = 60 * 60
 
 TEXTO = {"bsonType": "string", "minLength": 1}
 NUMERO = {"bsonType": "number"}
@@ -131,16 +132,18 @@ ESCALA = objeto(
 USUARIO = objeto(
     {
         "nome_usuario": TEXTO,
+        "email": ou_nulo(TEXTO),
         "senha_hash": TEXTO,
         "senha_definida_em": DATA,
         "perfil": {"enum": list(Perfil)},
         "porto_id": ou_nulo(TEXTO),
         "ativo": BOOLEANO,
         "criado_em": DATA,
-    }
+    },
+    opcionais=("email",),  # as contas anteriores ao cadastro pelo site não têm
 ) | {
     "anyOf": [
-        {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR, Perfil.VISITANTE]}}},
+        {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR, *PERFIS_DE_CONSULTA]}}},
         {"properties": {"porto_id": TEXTO}},
     ]
 }
@@ -155,6 +158,8 @@ ACESSO = objeto(
         "navegador": ou_nulo(TEXTO),
     }
 )
+
+RECUPERACAO = objeto({"usuario_id": ID, "email": TEXTO, "token_hash": TEXTO, "criada_em": DATA})
 
 PREVISAO = objeto(
     {
@@ -199,7 +204,19 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
             ),
         ],
     ),
-    "usuarios": (USUARIO, [IndexModel("nome_usuario", name="nome_unico", unique=True)]),
+    "usuarios": (
+        USUARIO,
+        [
+            IndexModel("nome_usuario", name="nome_unico", unique=True),
+            IndexModel(
+                "email",
+                name="email_unico",
+                unique=True,
+                # Várias contas podem não ter e-mail
+                partialFilterExpression={"email": {"$type": "string"}},
+            ),
+        ],
+    ),
     "acessos": (
         ACESSO,
         [
@@ -212,6 +229,14 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
                 [("conta", ASCENDING), ("ip", ASCENDING), ("ocorrido_em", DESCENDING)],
                 name="tentativas_da_conta",
             ),
+        ],
+    ),
+    "recuperacoes": (
+        RECUPERACAO,
+        [
+            IndexModel("criada_em", name="expiracao", expireAfterSeconds=VALIDADE_DA_RECUPERACAO_S),
+            IndexModel("token_hash", name="token_unico", unique=True),
+            IndexModel("usuario_id", name="pedidos_do_usuario"),
         ],
     ),
     "previsoes": (

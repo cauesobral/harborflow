@@ -57,6 +57,15 @@ class ServicoDeSessao:
         self._acessos.confirmar_login(acesso_id)
         return usuario, criar_token(usuario["_id"], self._segredo, agora)
 
+    def abrir(self, usuario: Documento, origem: Origem, agora: datetime) -> str:
+        """Abre a sessão de quem acabou de criar a conta ou de redefinir a senha.
+
+        Fica registrada como login, o que também zera as falhas de quem esqueceu a senha.
+        """
+        conta = identificar_conta(usuario["nome_usuario"], self._segredo)
+        self._registrar(EventoDeAcesso.LOGIN, usuario, conta, origem, agora)
+        return criar_token(usuario["_id"], self._segredo, agora)
+
     def entrar_como_visitante(self, agora: datetime) -> tuple[Documento, str]:
         """Abre a demonstração sem senha.
 

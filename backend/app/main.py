@@ -5,9 +5,11 @@ from fastapi import FastAPI
 
 from app.banco import criar_cliente
 from app.config import Config
+from app.integracoes.correio import criar_correio
 from app.integracoes.open_meteo import OpenMeteo, criar_cliente_http
+from app.integracoes.recaptcha import criar_recaptcha
 from app.repositorios.previsoes import RepositorioDePrevisoes
-from app.rotas import bercos, operacao, portos, saude, sessao, usuarios
+from app.rotas import bercos, contas, operacao, portos, saude, sessao, usuarios
 from app.rotas.erros import registrar_erros
 from app.servicos.previsao import ServicoDePrevisao
 
@@ -20,10 +22,12 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         app.state.config = config
         app.state.banco = banco
         app.state.previsoes = ServicoDePrevisao(RepositorioDePrevisoes(banco), OpenMeteo(http))
+        app.state.recaptcha = criar_recaptcha(config, http)
+        app.state.correio = criar_correio(config)
         yield
 
 
 app = FastAPI(title="HarborFlow", version="0.1.0", lifespan=ciclo_de_vida)
 registrar_erros(app)
-for modulo in (saude, sessao, usuarios, portos, bercos, operacao):
+for modulo in (saude, sessao, contas, usuarios, portos, bercos, operacao):
     app.include_router(modulo.rotas, prefix="/api/v1")

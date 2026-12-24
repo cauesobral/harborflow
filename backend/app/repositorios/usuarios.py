@@ -16,6 +16,9 @@ class RepositorioDeUsuarios:
     def por_nome(self, nome_usuario: str) -> Documento | None:
         return self._usuarios.find_one({"nome_usuario": nome_usuario})
 
+    def por_email(self, email: str) -> Documento | None:
+        return self._usuarios.find_one({"email": email})
+
     def visitante_ativo(self) -> Documento | None:
         return self._usuarios.find_one({"perfil": Perfil.VISITANTE, "ativo": True})
 
@@ -23,7 +26,8 @@ class RepositorioDeUsuarios:
         return self._usuarios.find({}, {"senha_hash": 0}).sort("nome_usuario").to_list()
 
     def inserir(self, usuario: Documento) -> Documento:
-        """Grava o usuário. O índice único lança `DuplicateKeyError` se o nome já existir."""
+        """Grava o usuário. O índice único lança `DuplicateKeyError` se o nome ou o
+        e-mail já existir."""
         self._usuarios.insert_one(usuario)
         return usuario
 

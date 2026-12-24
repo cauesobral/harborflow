@@ -72,6 +72,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contas/opcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Opcoes
+         * @description Diz se o login exige o reCAPTCHA e se há cadastro e recuperação de senha.
+         */
+        get: operations["ver_opcoes_api_v1_contas_opcoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criar Conta
+         * @description Cria uma conta só para consulta e já abre a sessão.
+         */
+        post: operations["criar_conta_api_v1_contas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contas/recuperacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir Recuperacao
+         * @description Envia o link de troca de senha. A resposta é a mesma quando o e-mail não tem conta.
+         */
+        post: operations["pedir_recuperacao_api_v1_contas_recuperacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contas/nova-senha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Definir Nova Senha
+         * @description Troca a senha com o código recebido por e-mail e já abre a sessão.
+         */
+        post: operations["definir_nova_senha_api_v1_contas_nova_senha_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/usuarios": {
         parameters: {
             query?: never;
@@ -515,6 +595,26 @@ export interface components {
             limites?: components["schemas"]["Limites"] | null;
             politica_padrao?: components["schemas"]["NomeDaPolitica"] | null;
         };
+        /** ContaEntrada */
+        ContaEntrada: {
+            /** Nome Usuario */
+            nome_usuario: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Senha
+             * Format: password
+             */
+            senha: string;
+            /**
+             * Recaptcha
+             * @description Código gerado pelo reCAPTCHA no navegador
+             */
+            recaptcha?: string | null;
+        };
         /** CredenciaisEntrada */
         CredenciaisEntrada: {
             /** Nome Usuario */
@@ -524,6 +624,11 @@ export interface components {
              * Format: password
              */
             senha: string;
+            /**
+             * Recaptcha
+             * @description Código gerado pelo reCAPTCHA no navegador
+             */
+            recaptcha?: string | null;
         };
         /**
          * EscalaAlteracao
@@ -657,6 +762,34 @@ export interface components {
          * @enum {string}
          */
         NomeDaPolitica: "ORDEM_DE_CHEGADA" | "PRIORIDADE_DE_CARGA" | "MARE";
+        /** NovaSenhaEntrada */
+        NovaSenhaEntrada: {
+            /**
+             * Token
+             * Format: password
+             */
+            token: string;
+            /**
+             * Senha
+             * Format: password
+             */
+            senha: string;
+        };
+        /**
+         * OpcoesDeAcesso
+         * @description O que a tela de login pode oferecer, conforme a configuração da API.
+         */
+        OpcoesDeAcesso: {
+            /**
+             * Recaptcha Chave
+             * @description Chave pública; nula se não for exigido
+             */
+            recaptcha_chave: string | null;
+            /** Cadastro */
+            cadastro: boolean;
+            /** Recuperacao */
+            recuperacao: boolean;
+        };
         /**
          * PainelSaida
          * @description `clima` ou `mare` nulos significam previsão indisponível: o risco não foi avaliado.
@@ -675,7 +808,7 @@ export interface components {
          * Perfil
          * @enum {string}
          */
-        Perfil: "ADMINISTRADOR" | "OPERADOR" | "VISITANTE";
+        Perfil: "ADMINISTRADOR" | "OPERADOR" | "CONSULTA" | "VISITANTE";
         /** PortoSaida */
         PortoSaida: {
             /** Id */
@@ -690,6 +823,19 @@ export interface components {
             profundidade_canal_m: number;
             limites: components["schemas"]["Limites"];
             politica_padrao: components["schemas"]["NomeDaPolitica"];
+        };
+        /** RecuperacaoEntrada */
+        RecuperacaoEntrada: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Recaptcha
+             * @description Código gerado pelo reCAPTCHA no navegador
+             */
+            recaptcha?: string | null;
         };
         /** SaudeSaida */
         SaudeSaida: {
@@ -742,6 +888,8 @@ export interface components {
          * @description Só os campos informados mudam.
          */
         UsuarioAlteracao: {
+            /** Email */
+            email?: string | null;
             /** Senha */
             senha?: string | null;
             perfil?: components["schemas"]["Perfil"] | null;
@@ -754,6 +902,11 @@ export interface components {
         UsuarioEntrada: {
             /** Nome Usuario */
             nome_usuario: string;
+            /**
+             * Email
+             * @description Necessário para recuperar a senha
+             */
+            email?: string | null;
             /**
              * Senha
              * Format: password
@@ -773,6 +926,8 @@ export interface components {
             id: string;
             /** Nome Usuario */
             nome_usuario: string;
+            /** Email */
+            email?: string | null;
             perfil: components["schemas"]["Perfil"];
             /** Porto Id */
             porto_id: string | null;
@@ -940,6 +1095,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsuarioSaida"];
+                };
+            };
+        };
+    };
+    ver_opcoes_api_v1_contas_opcoes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpcoesDeAcesso"];
+                };
+            };
+        };
+    };
+    criar_conta_api_v1_contas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pedir_recuperacao_api_v1_contas_recuperacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecuperacaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definir_nova_senha_api_v1_contas_nova_senha_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaSenhaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

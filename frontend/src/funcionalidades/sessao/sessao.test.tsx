@@ -22,7 +22,7 @@ test('sem sessão, leva ao login e volta à página pedida depois de entrar', as
   await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
 
   expect(await screen.findByRole('heading', { name: /Próxima atracação/ })).toBeVisible()
-  expect(recebido).toEqual({ nome_usuario: 'marina', senha: 'segredo' })
+  expect(recebido).toEqual({ nome_usuario: 'marina', senha: 'segredo', recaptcha: null })
 })
 
 test('mostra a mensagem da API quando a senha está errada', async () => {

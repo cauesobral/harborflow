@@ -8,32 +8,30 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MarcarOpcao, MensagemDeErro, Selecao } from '@/componentes/Campo'
 import { Dialogo } from '@/componentes/Dialogo'
+import { email, nomeDeUsuario, novaSenha } from '@/componentes/validacao'
 
 export const CHAVE_DOS_USUARIOS = ['usuarios'] as const
 export const PERFIS: Record<Perfil, string> = {
   OPERADOR: 'Operador',
   ADMINISTRADOR: 'Administrador',
+  CONSULTA: 'Consulta',
   VISITANTE: 'Visitante',
 }
 // O visitante nasce de um script, entra sem senha e não muda de perfil
-const PERFIS_COM_SENHA = ['OPERADOR', 'ADMINISTRADOR'] as const
+const PERFIS_COM_SENHA = ['CONSULTA', 'OPERADOR', 'ADMINISTRADOR'] as const
 
-const senha = z.string().min(8, 'Use ao menos 8 caracteres.').max(128, 'Até 128 caracteres.')
 const base = z.object({
-  nome_usuario: z
-    .string()
-    .trim()
-    .regex(
-      /^[A-Za-z0-9._-]{3,40}$/,
-      'De 3 a 40 letras sem acento, números, ponto, hífen ou sublinhado.',
-    ),
+  nome_usuario: nomeDeUsuario,
+  email: z.union([z.literal(''), email]),
   perfil: z.enum([...PERFIS_COM_SENHA, 'VISITANTE']),
   porto_id: z.string(),
   ativo: z.boolean(),
 })
-const novo = base.extend({ senha })
+const novo = base.extend({ senha: novaSenha })
 // Na edição, a senha vazia mantém a atual
-const edicao = base.extend({ senha: z.union([z.literal(''), senha]) })
+const edicao = base.extend({ senha: z.union([z.literal(''), novaSenha]) })
+// Um e-mail já cadastrado pode ser trocado, mas não apagado
+const edicaoComEmail = edicao.extend({ email })
 type Dados = z.infer<typeof edicao>
 
 export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFechar: () => void }) {
@@ -45,8 +43,12 @@ export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFech
   const visitante = alvo?.perfil === 'VISITANTE'
 
   const salvar = useMutation({
-    mutationFn: ({ nome_usuario, senha, perfil, porto_id, ativo }: Dados) => {
-      const acesso = { perfil, porto_id: perfil === 'OPERADOR' ? porto_id : null }
+    mutationFn: ({ nome_usuario, email, senha, perfil, porto_id, ativo }: Dados) => {
+      const acesso = {
+        perfil,
+        porto_id: perfil === 'OPERADOR' ? porto_id : null,
+        email: email || null,
+      }
       return alvo
         ? ler(
             api.PATCH('/api/v1/usuarios/{usuario_id}', {
@@ -63,9 +65,10 @@ export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFech
     },
   })
   const { register, handleSubmit, watch, formState } = useForm<Dados>({
-    resolver: zodResolver(alvo ? edicao : novo),
+    resolver: zodResolver(alvo?.email ? edicaoComEmail : alvo ? edicao : novo),
     defaultValues: {
       nome_usuario: alvo?.nome_usuario ?? '',
+      email: alvo?.email ?? '',
       senha: '',
       perfil: alvo?.perfil ?? 'OPERADOR',
       porto_id: alvo?.porto_id ?? porto.id,
@@ -95,18 +98,28 @@ export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFech
             demonstração.
           </p>
         ) : (
-          <Campo
-            rotulo={alvo ? 'Nova senha' : 'Senha'}
-            type="password"
-            autoComplete="new-password"
-            dica={
-              alvo
-                ? 'Deixe em branco para manter a atual. Trocar a senha encerra as sessões abertas.'
-                : 'Ao menos 8 caracteres.'
-            }
-            erro={errors.senha?.message}
-            {...register('senha')}
-          />
+          <>
+            <Campo
+              rotulo="E-mail"
+              type="email"
+              autoComplete="off"
+              dica="Necessário para recuperar a senha."
+              erro={errors.email?.message}
+              {...register('email')}
+            />
+            <Campo
+              rotulo={alvo ? 'Nova senha' : 'Senha'}
+              type="password"
+              autoComplete="new-password"
+              dica={
+                alvo
+                  ? 'Deixe em branco para manter a atual. Trocar a senha encerra as sessões abertas.'
+                  : 'Ao menos 8 caracteres.'
+              }
+              erro={errors.senha?.message}
+              {...register('senha')}
+            />
+          </>
         )}
         {propriaConta ? (
           <p className="text-suave">

@@ -9,7 +9,10 @@ import { PaginaDeNavios } from '@/funcionalidades/escalas/PaginaDeNavios'
 import { PaginaDeHistorico } from '@/funcionalidades/historico/PaginaDeHistorico'
 import { PaginaDoPainel } from '@/funcionalidades/painel/PaginaDoPainel'
 import { PaginaDePoliticas } from '@/funcionalidades/politicas/PaginaDePoliticas'
+import { PaginaDeCadastro } from '@/funcionalidades/sessao/PaginaDeCadastro'
 import { PaginaDeLogin } from '@/funcionalidades/sessao/PaginaDeLogin'
+import { PaginaDeNovaSenha } from '@/funcionalidades/sessao/PaginaDeNovaSenha'
+import { PaginaDeRecuperacao } from '@/funcionalidades/sessao/PaginaDeRecuperacao'
 import { useSessao } from '@/funcionalidades/sessao/sessao'
 import { Layout } from './Layout'
 import { usePorto, usePortos } from './porto'
@@ -18,6 +21,9 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<PaginaDeLogin />} />
+      <Route path="/cadastro" element={<PaginaDeCadastro />} />
+      <Route path="/esqueci-a-senha" element={<PaginaDeRecuperacao />} />
+      <Route path="/nova-senha" element={<PaginaDeNovaSenha />} />
       <Route path="*" element={<AreaRestrita />} />
     </Routes>
   )

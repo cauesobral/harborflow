@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, Response, status
 
-from app.dependencias import COOKIE_DA_SESSAO, OrigemDaRequisicao, Sessoes, UsuarioAtual
+from app.dependencias import COOKIE_DA_SESSAO, OrigemDaRequisicao, Robos, Sessoes, UsuarioAtual
 from app.esquemas.usuarios import CredenciaisEntrada, UsuarioSaida
 from app.seguranca import DURACAO_DA_SESSAO
 
@@ -24,17 +24,20 @@ rotas = APIRouter(prefix="/sessao", tags=["sessão"])
 def entrar(
     credenciais: CredenciaisEntrada,
     sessoes: Sessoes,
+    robos: Robos,
     origem: OrigemDaRequisicao,
     resposta: Response,
 ) -> Any:
     """Confere a senha e grava o cookie da sessão, válido por 8 horas."""
+    # Se o Google estiver fora do ar, o limite de falhas ainda protege o login
+    robos.conferir(credenciais.recaptcha, origem.ip, tolerar_queda=True)
     usuario, token = sessoes.entrar(
         credenciais.nome_usuario,
         credenciais.senha.get_secret_value(),
         origem,
         datetime.now(UTC),
     )
-    _gravar_cookie(resposta, token)
+    gravar_cookie(resposta, token)
     return usuario
 
 
@@ -42,7 +45,7 @@ def entrar(
 def entrar_como_visitante(sessoes: Sessoes, resposta: Response) -> Any:
     """Abre a demonstração, sem senha e só para consulta."""
     usuario, token = sessoes.entrar_como_visitante(datetime.now(UTC))
-    _gravar_cookie(resposta, token)
+    gravar_cookie(resposta, token)
     return usuario
 
 
@@ -61,7 +64,7 @@ def sair(
     resposta.delete_cookie(**ATRIBUTOS_DO_COOKIE)
 
 
-def _gravar_cookie(resposta: Response, token: str) -> None:
+def gravar_cookie(resposta: Response, token: str) -> None:
     resposta.set_cookie(
         value=token, max_age=int(DURACAO_DA_SESSAO.total_seconds()), **ATRIBUTOS_DO_COOKIE
     )

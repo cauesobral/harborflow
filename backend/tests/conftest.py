@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 os.environ.setdefault("MONGODB_URI", "mongodb://localhost:27017")
 os.environ["JWT_SEGREDO"] = "segredo-usado-apenas-nos-testes-automatizados"
 os.environ["MONGODB_BANCO"] = "harborflow_teste"
+os.environ["SITE_URL"] = "http://localhost:5173"
 
 import httpx2
 import pytest
@@ -15,7 +16,9 @@ from pymongo.database import Database
 from app.banco import Documento, criar_cliente
 from app.colecoes import preparar_banco
 from app.config import Config
+from app.integracoes.correio import FalhaNoEnvio
 from app.integracoes.open_meteo import URL_CLIMA, OpenMeteo
+from app.integracoes.recaptcha import Recaptcha
 from app.main import app
 from app.repositorios.previsoes import RepositorioDePrevisoes
 from app.seguranca import gerar_hash
@@ -64,9 +67,9 @@ class OpenMeteoFalsa:
         return ServicoDePrevisao(RepositorioDePrevisoes(banco), OpenMeteo(self.cliente_http()))
 
     def cliente_http(self) -> httpx2.Client:
-        return httpx2.Client(transport=httpx2.MockTransport(self._responder))
+        return httpx2.Client(transport=httpx2.MockTransport(self.responder))
 
-    def _responder(self, pedido: httpx2.Request) -> httpx2.Response:
+    def responder(self, pedido: httpx2.Request) -> httpx2.Response:
         self.consultas += 1
         if str(pedido.url).startswith(URL_CLIMA):
             dados = {"wind_speed_10m": self.vento_ms, "precipitation": self.chuva_mm}
@@ -90,7 +93,54 @@ def cliente(pronto: Database[Documento], open_meteo: OpenMeteoFalsa) -> Iterator
     # https: o cookie da sessão é Secure
     with TestClient(app, base_url="https://testserver") as cliente:
         app.state.previsoes = open_meteo.servico(pronto)
+        # O .env do desenvolvedor pode ligar os dois
+        app.state.recaptcha = app.state.correio = None
         yield cliente
+
+
+class GoogleFalso:
+    """Responde no lugar do reCAPTCHA. Só aceita a resposta `humano`."""
+
+    def __init__(self) -> None:
+        self.status = 200
+        self.chave_recusada = False
+
+    def recaptcha(self) -> Recaptcha:
+        http = httpx2.Client(transport=httpx2.MockTransport(self.responder))
+        return Recaptcha(http, "chave-do-site", "chave-secreta")
+
+    def responder(self, pedido: httpx2.Request) -> httpx2.Response:
+        if self.chave_recusada:
+            dados = {"success": False, "error-codes": ["invalid-input-secret"]}
+        else:
+            dados = {"success": b"response=humano" in pedido.content}
+        return httpx2.Response(self.status, json=dados)
+
+
+class CorreioFalso:
+    def __init__(self) -> None:
+        self.enviados: list[tuple[str, str]] = []
+        self.fora_do_ar = False
+
+    def enviar(self, destinatario: str, assunto: str, texto: str) -> None:
+        if self.fora_do_ar:
+            raise FalhaNoEnvio("SMTPException")
+        self.enviados.append((destinatario, texto))
+
+
+@pytest.fixture
+def google(cliente: TestClient) -> GoogleFalso:
+    """Liga o reCAPTCHA."""
+    google = GoogleFalso()
+    app.state.recaptcha = google.recaptcha()
+    return google
+
+
+@pytest.fixture
+def correio(google: GoogleFalso) -> CorreioFalso:
+    """Liga o reCAPTCHA e o e-mail."""
+    app.state.correio = correio = CorreioFalso()
+    return correio
 
 
 def entrar(cliente: TestClient, nome: str, senha: str = SENHA) -> int:

@@ -1,0 +1,32 @@
+import type { FormEventHandler, ReactNode } from 'react'
+import { useTitulo } from '@/componentes/useTitulo'
+
+export const ESTILO_DO_LINK = 'font-medium underline underline-offset-4 hover:text-laranja'
+
+/** Moldura das telas abertas a quem não está conectado: a marca de um lado, o formulário do outro. */
+export function TelaDeAcesso({
+  titulo,
+  aoEnviar,
+  children,
+}: {
+  titulo: string
+  aoEnviar?: FormEventHandler
+  children: ReactNode
+}) {
+  useTitulo(titulo)
+  return (
+    <main className="grid min-h-dvh grid-rows-[16rem_1fr] md:grid-cols-[1.1fr_1fr] md:grid-rows-1">
+      <div className="grid place-items-center bg-linear-to-b from-creme from-46% to-agua to-46% p-8">
+        <img src="/logo.svg" alt="HarborFlow" className="max-h-full w-[min(26rem,90%)]" />
+      </div>
+      <form
+        noValidate
+        onSubmit={aoEnviar}
+        className="mx-auto grid w-full max-w-sm content-center gap-4 px-5 py-8"
+      >
+        <h1>{titulo}</h1>
+        {children}
+      </form>
+    </main>
+  )
+}
