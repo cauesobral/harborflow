@@ -3,6 +3,7 @@ from pymongo import ReturnDocument
 from pymongo.database import Database
 
 from app.banco import Documento
+from app.dominio.usuario import Perfil
 
 
 class RepositorioDeUsuarios:
@@ -14,6 +15,9 @@ class RepositorioDeUsuarios:
 
     def por_nome(self, nome_usuario: str) -> Documento | None:
         return self._usuarios.find_one({"nome_usuario": nome_usuario})
+
+    def visitante_ativo(self) -> Documento | None:
+        return self._usuarios.find_one({"perfil": Perfil.VISITANTE, "ativo": True})
 
     def listar(self) -> list[Documento]:
         return self._usuarios.find({}, {"senha_hash": 0}).sort("nome_usuario").to_list()

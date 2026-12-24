@@ -19,11 +19,18 @@ export function useSessao() {
   })
 }
 
+type Credenciais = { nome_usuario: string; senha: string }
+
+/** Entra com usuário e senha ou, sem credenciais, como visitante da demonstração. */
 export function useEntrar() {
   const consultas = useQueryClient()
   return useMutation({
-    mutationFn: (credenciais: { nome_usuario: string; senha: string }) =>
-      ler(api.POST('/api/v1/sessao', { body: credenciais })),
+    mutationFn: (credenciais?: Credenciais) =>
+      ler(
+        credenciais
+          ? api.POST('/api/v1/sessao', { body: credenciais })
+          : api.POST('/api/v1/sessao/visitante'),
+      ),
     onSuccess: (usuario) => {
       // Nada do usuário anterior pode sobrar no cache
       consultas.removeQueries({ predicate: (c) => c.queryKey[0] !== 'sessao' })

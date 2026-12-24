@@ -33,6 +33,7 @@ cp .env.example .env
 uv sync
 uv run python -m scripts.importar_json   # coleções, índices e dados iniciais
 uv run python -m scripts.criar_admin admin  # primeiro usuário
+uv run python -m scripts.criar_visitante    # opcional: demonstração sem senha
 uv run uvicorn app.main:app --reload
 
 # verificações, as mesmas do CI
@@ -144,9 +145,11 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 
 ### Acesso
 
-O operador só acessa o próprio porto; o administrador acessa todos e gerencia os cadastros. Senhas em Argon2 (`pwdlib`) e JWT em cookie `HttpOnly`. Cada requisição recarrega o usuário do banco.
+O operador só acessa o próprio porto; o administrador acessa todos e gerencia os cadastros; o visitante vê todos os portos e não altera nada. Senhas em Argon2 (`pwdlib`) e JWT em cookie `HttpOnly`. Cada requisição recarrega o usuário do banco.
 
 - Rotas que exigem login recebem `UsuarioAtual`; as de cadastro, `AdministradorAtual`. Rotas sob `/portos/{porto_id}` recebem `PortoPermitido`, que barra o operador de outro porto.
+- O visitante entra por `POST /sessao/visitante`, sem senha. `porto_permitido` barra todo método que não seja de consulta, então uma rota nova de porto que altere dados precisa recebê-lo. As visitas não vão para `acessos`.
+- O perfil `VISITANTE` não pode ser trocado por outro: as sessões abertas sem senha ganhariam as permissões.
 - Um token emitido antes de `senha_definida_em` é recusado.
 - Cada tentativa de login é gravada como `FALHA` antes de conferir a senha e vira `LOGIN` se ela estiver certa. É isso que mantém o limite de cinco falhas sob pedidos simultâneos.
 - `acessos.conta` é um HMAC do nome digitado. Nunca grave o nome em si.
@@ -159,6 +162,7 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Chamadas passam por `ler()`, que lança `ErroDaApi` com a mensagem da API. Um 401 em qualquer consulta limpa a sessão e leva ao login.
 - Consultas de um porto usam a chave `['porto', portoId, ...]`; toda operação recarrega o porto inteiro, também quando falha.
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
+- `usePodeOperar()` esconde do visitante os botões que alteram dados.
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
 - Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 

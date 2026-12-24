@@ -13,7 +13,10 @@ export const CHAVE_DOS_USUARIOS = ['usuarios'] as const
 export const PERFIS: Record<Perfil, string> = {
   OPERADOR: 'Operador',
   ADMINISTRADOR: 'Administrador',
+  VISITANTE: 'Visitante',
 }
+// O visitante nasce de um script, entra sem senha e não muda de perfil
+const PERFIS_COM_SENHA = ['OPERADOR', 'ADMINISTRADOR'] as const
 
 const senha = z.string().min(8, 'Use ao menos 8 caracteres.').max(128, 'Até 128 caracteres.')
 const base = z.object({
@@ -24,7 +27,7 @@ const base = z.object({
       /^[A-Za-z0-9._-]{3,40}$/,
       'De 3 a 40 letras sem acento, números, ponto, hífen ou sublinhado.',
     ),
-  perfil: z.enum(['OPERADOR', 'ADMINISTRADOR']),
+  perfil: z.enum([...PERFIS_COM_SENHA, 'VISITANTE']),
   porto_id: z.string(),
   ativo: z.boolean(),
 })
@@ -39,6 +42,7 @@ export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFech
   const avisar = useAvisar()
   const consultas = useQueryClient()
   const propriaConta = alvo?.id === autor.id
+  const visitante = alvo?.perfil === 'VISITANTE'
 
   const salvar = useMutation({
     mutationFn: ({ nome_usuario, senha, perfil, porto_id, ativo }: Dados) => {
@@ -85,31 +89,40 @@ export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFech
             {...register('nome_usuario')}
           />
         )}
-        <Campo
-          rotulo={alvo ? 'Nova senha' : 'Senha'}
-          type="password"
-          autoComplete="new-password"
-          dica={
-            alvo
-              ? 'Deixe em branco para manter a atual. Trocar a senha encerra as sessões abertas.'
-              : 'Ao menos 8 caracteres.'
-          }
-          erro={errors.senha?.message}
-          {...register('senha')}
-        />
+        {visitante ? (
+          <p className="text-suave">
+            Conta da demonstração, que abre sem senha e só para consulta. Desative-a para fechar a
+            demonstração.
+          </p>
+        ) : (
+          <Campo
+            rotulo={alvo ? 'Nova senha' : 'Senha'}
+            type="password"
+            autoComplete="new-password"
+            dica={
+              alvo
+                ? 'Deixe em branco para manter a atual. Trocar a senha encerra as sessões abertas.'
+                : 'Ao menos 8 caracteres.'
+            }
+            erro={errors.senha?.message}
+            {...register('senha')}
+          />
+        )}
         {propriaConta ? (
           <p className="text-suave">
             Você não pode desativar a própria conta nem mudar o próprio perfil.
           </p>
         ) : (
           <>
-            <Selecao rotulo="Perfil" {...register('perfil')}>
-              {Object.entries(PERFIS).map(([perfil, nome]) => (
-                <option key={perfil} value={perfil}>
-                  {nome}
-                </option>
-              ))}
-            </Selecao>
+            {!visitante && (
+              <Selecao rotulo="Perfil" {...register('perfil')}>
+                {PERFIS_COM_SENHA.map((perfil) => (
+                  <option key={perfil} value={perfil}>
+                    {PERFIS[perfil]}
+                  </option>
+                ))}
+              </Selecao>
+            )}
             {watch('perfil') === 'OPERADOR' && (
               <Selecao rotulo="Porto" {...register('porto_id')}>
                 {portos.map((p) => (

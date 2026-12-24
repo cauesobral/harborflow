@@ -33,6 +33,7 @@ def main() -> None:
         importar(banco, DESKTOP, agora)
         usuarios = ServicoDeUsuarios(RepositorioDeUsuarios(banco), RepositorioDePortos(banco))
         usuarios.criar("admin", SENHA_DO_ADMIN, Perfil.ADMINISTRADOR, None, agora)
+        usuarios.criar("visitante", SENHA_DO_ADMIN, Perfil.VISITANTE, None, agora)
 
     open_meteo = OpenMeteoFalsa()
     open_meteo.vento_ms, open_meteo.mare_m = 4.2, 0.33

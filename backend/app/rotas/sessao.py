@@ -34,9 +34,15 @@ def entrar(
         origem,
         datetime.now(UTC),
     )
-    resposta.set_cookie(
-        value=token, max_age=int(DURACAO_DA_SESSAO.total_seconds()), **ATRIBUTOS_DO_COOKIE
-    )
+    _gravar_cookie(resposta, token)
+    return usuario
+
+
+@rotas.post("/visitante", response_model=UsuarioSaida)
+def entrar_como_visitante(sessoes: Sessoes, resposta: Response) -> Any:
+    """Abre a demonstração, sem senha e só para consulta."""
+    usuario, token = sessoes.entrar_como_visitante(datetime.now(UTC))
+    _gravar_cookie(resposta, token)
     return usuario
 
 
@@ -53,3 +59,9 @@ def sair(
     """Registra a saída e apaga o cookie."""
     sessoes.sair(usuario, origem, datetime.now(UTC))
     resposta.delete_cookie(**ATRIBUTOS_DO_COOKIE)
+
+
+def _gravar_cookie(resposta: Response, token: str) -> None:
+    resposta.set_cookie(
+        value=token, max_age=int(DURACAO_DA_SESSAO.total_seconds()), **ATRIBUTOS_DO_COOKIE
+    )

@@ -5,11 +5,11 @@ from datetime import datetime, timedelta
 from bson import ObjectId
 
 from app.banco import Documento
-from app.dominio.usuario import EventoDeAcesso, normalizar_nome
+from app.dominio.usuario import EventoDeAcesso, Perfil, normalizar_nome
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.seguranca import criar_token, identificar_conta, ler_token, verificar_senha
-from app.servicos.erros import MuitasTentativas, NaoAutenticado
+from app.servicos.erros import MuitasTentativas, NaoAutenticado, NaoEncontrado
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +57,16 @@ class ServicoDeSessao:
         self._acessos.confirmar_login(acesso_id)
         return usuario, criar_token(usuario["_id"], self._segredo, agora)
 
+    def entrar_como_visitante(self, agora: datetime) -> tuple[Documento, str]:
+        """Abre a demonstração sem senha.
+
+        A visita não vai para `acessos`: a rota é pública e permitiria encher o banco.
+        """
+        visitante = self._usuarios.visitante_ativo()
+        if visitante is None:
+            raise NaoEncontrado("A demonstração não está disponível no momento.")
+        return visitante, criar_token(visitante["_id"], self._segredo, agora)
+
     def usuario_do_token(self, token: str | None) -> Documento:
         """Recarrega o usuário do banco: desativar alguém ou trocar a senha vale na hora."""
         sessao = ler_token(token, self._segredo) if token else None
@@ -68,7 +78,8 @@ class ServicoDeSessao:
         raise NaoAutenticado("Entre para continuar.")
 
     def sair(self, usuario: Documento, origem: Origem, agora: datetime) -> None:
-        self._registrar(EventoDeAcesso.SAIDA, usuario, None, origem, agora)
+        if usuario["perfil"] != Perfil.VISITANTE:
+            self._registrar(EventoDeAcesso.SAIDA, usuario, None, origem, agora)
 
     def _registrar(
         self,

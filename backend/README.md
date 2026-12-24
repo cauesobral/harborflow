@@ -22,6 +22,12 @@ Para entrar, crie o primeiro administrador:
 docker compose exec api python -m scripts.criar_admin admin
 ```
 
+Para ligar também a demonstração, que abre sem senha e só para consulta:
+
+```bash
+docker compose exec api python -m scripts.criar_visitante
+```
+
 ## Desenvolver
 
 Requer [uv](https://docs.astral.sh/uv/) e Docker. Na raiz, suba só o banco e entre na pasta:
@@ -74,6 +80,7 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | Rota em `/api/v1` | O que faz | Quem pode |
 | --- | --- | --- |
 | `POST /sessao` | Entrar | Todos |
+| `POST /sessao/visitante` | Abrir a demonstração | Todos |
 | `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
 | `GET`, `POST /usuarios`, `PATCH /usuarios/{id}` | Gerenciar usuários | Administrador |
 | `GET /acessos` | Consultar entradas, falhas e saídas | Administrador |
@@ -81,6 +88,7 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - A senha é guardada em Argon2, e a sessão é um JWT de 8 horas em cookie `HttpOnly`, `Secure` e `SameSite=Strict`.
 - Cada requisição recarrega o usuário. Desativar alguém ou trocar sua senha encerra as sessões na hora.
 - Cinco falhas em 15 minutos, para o mesmo nome e IP, bloqueiam novas tentativas.
+- O visitante vê todos os portos, mas toda rota que altera um porto responde `403` para ele. As visitas não são registradas, porque a rota é pública e permitiria encher o banco. Para fechar a demonstração, desative o usuário `visitante`.
 - Os acessos são apagados após 90 dias. O nome digitado em uma tentativa não é gravado, porque pode ser uma senha no campo errado; fica só um código (HMAC) que permite contar as falhas.
 - `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento.
 
@@ -88,7 +96,7 @@ Na página `/docs`, basta executar `POST /sessao`: o navegador guarda o cookie e
 
 ## Operação
 
-As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio porto; o administrador, todos.
+As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio porto; o administrador, todos. O visitante só consulta.
 
 | Rota | O que faz |
 | --- | --- |

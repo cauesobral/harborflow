@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import { abrir } from '@/testes/abrir'
-import { API, admin, marina, santos, servidor } from '@/testes/servidor'
+import { API, admin, escala, marina, painel, santos, servidor, visitante } from '@/testes/servidor'
 
 const semSessao = () => HttpResponse.json({ detail: 'Entre para continuar.' }, { status: 401 })
 
@@ -60,4 +60,46 @@ test('o administrador escolhe o porto, e o operador só vê o seu', async () => 
 
   expect(await screen.findByLabelText('Porto')).toHaveValue('santos')
   expect(screen.getByRole('option', { name: rio.nome })).toBeInTheDocument()
+})
+
+test('o visitante entra sem senha e vê o painel e os navios sem botões de operação', async () => {
+  const atracado = { ...painel().bercos[1], escala: escala('Boreal') }
+  servidor.use(
+    http.get(`${API}/sessao`, semSessao),
+    http.post(`${API}/sessao/visitante`, () => HttpResponse.json(visitante)),
+    http.get(`${API}/portos/santos/painel`, () =>
+      HttpResponse.json({ ...painel(), bercos: [painel().bercos[0], atracado] }),
+    ),
+    http.get(`${API}/portos/santos/fila`, () => HttpResponse.json([escala('Aurora')])),
+  )
+  const usuario = abrir('/login')
+
+  await usuario.click(await screen.findByRole('button', { name: 'Ver demonstração' }))
+
+  expect(await screen.findByRole('heading', { name: /Próxima atracação/ })).toBeVisible()
+  expect(screen.getByText(/Esta é uma demonstração/)).toBeVisible()
+  expect(screen.getByText('Pode atracar')).toBeVisible()
+  const botoes = () => screen.getAllByRole('button').map((botao) => botao.textContent)
+  expect(botoes()).toEqual(['Sair'])
+
+  await usuario.click(screen.getByRole('link', { name: 'Navios' }))
+  expect(await screen.findByRole('cell', { name: 'Aurora' })).toBeVisible()
+  expect(botoes()).toEqual(['Sair'])
+})
+
+test('avisa quando a demonstração está desligada', async () => {
+  servidor.use(
+    http.get(`${API}/sessao`, semSessao),
+    http.post(`${API}/sessao/visitante`, () =>
+      HttpResponse.json(
+        { detail: 'A demonstração não está disponível no momento.' },
+        { status: 404 },
+      ),
+    ),
+  )
+  const usuario = abrir('/login')
+
+  await usuario.click(await screen.findByRole('button', { name: 'Ver demonstração' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('A demonstração não está disponível')
 })

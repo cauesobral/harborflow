@@ -140,7 +140,7 @@ USUARIO = objeto(
     }
 ) | {
     "anyOf": [
-        {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR]}}},
+        {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR, Perfil.VISITANTE]}}},
         {"properties": {"porto_id": TEXTO}},
     ]
 }

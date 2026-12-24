@@ -20,6 +20,7 @@ from app.servicos.usuarios import ServicoDeUsuarios
 
 COOKIE_DA_SESSAO = "sessao"
 NAVEGADOR_MAX = 300
+METODOS_DE_CONSULTA = {"GET", "HEAD"}
 
 
 def obter_config(request: Request) -> Config:
@@ -94,9 +95,17 @@ def administrador_atual(usuario: UsuarioAtual) -> Documento:
 AdministradorAtual = Annotated[Documento, Depends(administrador_atual)]
 
 
-def porto_permitido(porto_id: str, usuario: UsuarioAtual, portos: Portos) -> Documento:
-    """Porto da URL, se o usuário puder acessá-lo: o operador só acessa o próprio."""
-    if usuario["perfil"] != Perfil.ADMINISTRADOR and usuario["porto_id"] != porto_id:
+def porto_permitido(
+    porto_id: str, request: Request, usuario: UsuarioAtual, portos: Portos
+) -> Documento:
+    """Porto da URL, se o usuário puder acessá-lo.
+
+    O operador só acessa o próprio, e o visitante só consulta. A regra do visitante fica aqui,
+    e não em cada rota, para valer também nas que forem criadas depois.
+    """
+    if usuario["perfil"] == Perfil.VISITANTE and request.method not in METODOS_DE_CONSULTA:
+        raise SemPermissao("Na demonstração, você pode ver tudo, mas não alterar.")
+    if usuario["perfil"] == Perfil.OPERADOR and usuario["porto_id"] != porto_id:
         raise SemPermissao("Você não tem acesso a este porto.")
     porto = portos.por_id(porto_id)
     if porto is None:

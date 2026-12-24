@@ -14,6 +14,13 @@ export const marina: Usuario = {
 }
 export const admin: Usuario = { ...marina, nome_usuario: 'admin', perfil: 'ADMINISTRADOR' }
 
+export const visitante: Usuario = {
+  ...marina,
+  nome_usuario: 'visitante',
+  perfil: 'VISITANTE',
+  porto_id: null,
+}
+
 export const santos: Porto = {
   id: 'santos',
   nome: 'Porto de Santos',

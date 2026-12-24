@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Escala } from '@/api/cliente'
-import { usePorto } from '@/app/porto'
+import { usePodeOperar, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Confirmacao } from '@/componentes/Dialogo'
@@ -15,6 +15,7 @@ type Janela = { tipo: 'incluir' } | { tipo: 'editar' | 'cancelar'; escala: Escal
 
 export function PaginaDeNavios() {
   const { porto } = usePorto()
+  const podeOperar = usePodeOperar()
   const avisar = useAvisar()
   const fila = useFila(porto.id, 'ORDEM_DE_CHEGADA')
   const cancelar = useCancelarEscala(porto.id)
@@ -24,12 +25,14 @@ export function PaginaDeNavios() {
     <Pagina
       titulo="Navios"
       descricao="Navios que esperam atracação, por ordem de chegada."
-      acao={<Botao onClick={() => setJanela({ tipo: 'incluir' })}>Incluir navio</Botao>}
+      acao={
+        podeOperar && <Botao onClick={() => setJanela({ tipo: 'incluir' })}>Incluir navio</Botao>
+      }
     >
       <Consulta consulta={fila}>
         {(navios) =>
           navios.length === 0 ? (
-            <Vazio>Nenhum navio na fila. Inclua o primeiro.</Vazio>
+            <Vazio>Nenhum navio na fila.</Vazio>
           ) : (
             <Tabela
               legenda="Navios na fila"
@@ -47,29 +50,33 @@ export function PaginaDeNavios() {
                 { nome: 'Destino', valor: (e) => e.carga.destino || 'Não informado' },
                 { nome: 'Chegada', valor: (e) => momento(e.chegou_em) },
               ]}
-              acoes={(escala) => (
-                <>
-                  <Botao
-                    variante="secundario"
-                    tamanho="pequeno"
-                    aria-label={`Editar ${escala.navio.nome}`}
-                    onClick={() => setJanela({ tipo: 'editar', escala })}
-                  >
-                    Editar
-                  </Botao>
-                  <Botao
-                    variante="secundario"
-                    tamanho="pequeno"
-                    aria-label={`Cancelar ${escala.navio.nome}`}
-                    onClick={() => {
-                      cancelar.reset()
-                      setJanela({ tipo: 'cancelar', escala })
-                    }}
-                  >
-                    Cancelar
-                  </Botao>
-                </>
-              )}
+              acoes={
+                podeOperar
+                  ? (escala) => (
+                      <>
+                        <Botao
+                          variante="secundario"
+                          tamanho="pequeno"
+                          aria-label={`Editar ${escala.navio.nome}`}
+                          onClick={() => setJanela({ tipo: 'editar', escala })}
+                        >
+                          Editar
+                        </Botao>
+                        <Botao
+                          variante="secundario"
+                          tamanho="pequeno"
+                          aria-label={`Cancelar ${escala.navio.nome}`}
+                          onClick={() => {
+                            cancelar.reset()
+                            setJanela({ tipo: 'cancelar', escala })
+                          }}
+                        >
+                          Cancelar
+                        </Botao>
+                      </>
+                    )
+                  : undefined
+              }
             />
           )
         }

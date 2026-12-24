@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { EscalaNaFila, Painel } from '@/api/cliente'
+import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { Vazio } from '@/componentes/Estados'
 import { CARGAS, comprimento, horas, metros, volume } from '@/componentes/formatos'
@@ -62,6 +63,7 @@ function Linha({
   aoAtracar: () => void
 }) {
   const { navio, carga, calado_m } = escala
+  const podeOperar = usePodeOperar()
   const motivo = impedimento(escala)
   return (
     <li className="grid grid-cols-[1.75rem_1fr_auto] items-center gap-x-4 gap-y-2 border-linha border-t py-2.5 lg:grid-cols-[1.75rem_1.3fr_1fr_1.6fr_5rem_10rem]">
@@ -87,6 +89,8 @@ function Linha({
           <span className={motivo.passageiro ? 'text-suave' : 'font-semibold text-erro'}>
             {motivo.texto}
           </span>
+        ) : !podeOperar ? (
+          <span>Pode atracar</span>
         ) : (
           <Botao
             variante="secundario"

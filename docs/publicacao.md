@@ -36,6 +36,14 @@ uv run --env-file .env.producao python -m scripts.criar_admin admin
 
 Os dois comandos também servem para aplicar mudanças de `app/colecoes.py` e criar outros administradores.
 
+Para ligar a demonstração sem senha, só para consulta:
+
+```bash
+uv run --env-file .env.producao python -m scripts.criar_visitante
+```
+
+Rode este comando depois que a versão com o perfil de visitante estiver no ar.
+
 ## 3. Projeto na Vercel
 
 1. Em [vercel.com/new](https://vercel.com/new), importe o repositório.

@@ -84,3 +84,21 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
 })
+
+test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ver demonstração' }).click()
+  await expect(page.getByLabel('Porto', { exact: true })).toBeVisible()
+
+  for (const caminho of ['painel', 'navios', 'politicas', 'historico']) {
+    await page.goto(`/portos/rio/${caminho}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByText('Carregando…')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Atracar|Liberar|Incluir|Editar/ })).toHaveCount(
+      0,
+    )
+    await conferirAcessibilidade(page)
+  }
+  const resposta = await page.request.post('/api/v1/portos/rio/turnos')
+  expect(resposta.status()).toBe(403)
+})

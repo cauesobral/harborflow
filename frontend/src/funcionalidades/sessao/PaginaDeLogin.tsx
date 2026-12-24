@@ -53,6 +53,16 @@ export function PaginaDeLogin() {
         <Botao type="submit" ocupado={entrar.isPending}>
           Entrar
         </Botao>
+        <div className="mt-2 grid gap-2 border-linha border-t pt-5">
+          <p className="text-suave">Só quer conhecer o sistema? Entre sem senha, para consulta.</p>
+          <Botao
+            variante="secundario"
+            ocupado={entrar.isPending}
+            onClick={() => entrar.mutate(undefined)}
+          >
+            Ver demonstração
+          </Botao>
+        </div>
       </form>
     </main>
   )

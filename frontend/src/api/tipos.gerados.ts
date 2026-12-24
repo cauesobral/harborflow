@@ -52,6 +52,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessao/visitante": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar Como Visitante
+         * @description Abre a demonstração, sem senha e só para consulta.
+         */
+        post: operations["entrar_como_visitante_api_v1_sessao_visitante_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/usuarios": {
         parameters: {
             query?: never;
@@ -655,7 +675,7 @@ export interface components {
          * Perfil
          * @enum {string}
          */
-        Perfil: "ADMINISTRADOR" | "OPERADOR";
+        Perfil: "ADMINISTRADOR" | "OPERADOR" | "VISITANTE";
         /** PortoSaida */
         PortoSaida: {
             /** Id */
@@ -900,6 +920,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entrar_como_visitante_api_v1_sessao_visitante_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioSaida"];
                 };
             };
         };

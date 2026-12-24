@@ -17,6 +17,9 @@ export type ContextoDoPorto = { porto: Porto; usuario: Usuario }
 /** Porto da URL e usuário conectado, já validados pelo layout. */
 export const usePorto = () => useOutletContext<ContextoDoPorto>()
 
+/** Falso para o visitante, que só consulta. Quem barra as alterações é a API. */
+export const usePodeOperar = () => usePorto().usuario.perfil !== 'VISITANTE'
+
 /** Recarrega o porto também quando falha: um 409 indica que outra pessoa mudou a fila. */
 export function useOperacao<Entrada, Saida>(
   portoId: string,

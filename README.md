@@ -7,6 +7,8 @@
 
 **Sistema Inteligente de Gestão de Atracações de Navios**
 
+**[Abrir a demonstração](https://harborflow-seven.vercel.app)**: clique em **Ver demonstração** na tela de login, sem cadastro nem senha.
+
 Atividade apresentada no componente curricular **Programação Orientada a Objetos**.
 
 ## 👥 Autores
@@ -37,7 +39,9 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 
 ## 🌐 Versão web
 
-Requer só o Docker. Na raiz do repositório:
+No ar em **https://harborflow-seven.vercel.app**. O visitante vê os quatro portos, com clima e maré atuais, e só não altera nada.
+
+Para rodar na sua máquina e operar o porto, basta o Docker. Na raiz do repositório:
 
 ```bash
 docker compose up --build -d

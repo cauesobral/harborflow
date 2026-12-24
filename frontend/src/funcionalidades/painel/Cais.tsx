@@ -1,4 +1,5 @@
 import type { Berco, EscalaNaFila, Painel } from '@/api/cliente'
+import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { metros, metrosExatos } from '@/componentes/formatos'
 
@@ -18,6 +19,7 @@ type Props = {
 
 /** Corte do cais: cada navio aparece em escala de calado e comprimento sobre a profundidade. */
 export function Cais({ painel, sugerido, aoLiberar }: Props) {
+  const podeOperar = usePodeOperar()
   const { bercos, mare, porto, sugestao } = painel
   const profundidade = mare?.profundidade_disponivel_m ?? porto.profundidade_canal_m
   const maiorBerco = Math.max(...bercos.map((b) => b.comprimento_max_m))
@@ -41,7 +43,7 @@ export function Cais({ painel, sugerido, aoLiberar }: Props) {
                   profundidade={profundidade}
                   maiorBerco={maiorBerco}
                 />
-                {berco.escala && (
+                {podeOperar && berco.escala && (
                   <Botao
                     variante="secundario"
                     tamanho="pequeno"

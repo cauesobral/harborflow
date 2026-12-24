@@ -27,6 +27,14 @@ export function Layout({ usuario }: { usuario: Usuario }) {
         return (
           <>
             <Cabecalho porto={porto} portos={lista} usuario={usuario} />
+            {usuario.perfil === 'VISITANTE' && (
+              <aside
+                aria-label="Demonstração"
+                className="border-laranja border-y-2 px-5 py-2 text-center"
+              >
+                Esta é uma demonstração: você pode ver tudo, mas não alterar.
+              </aside>
+            )}
             <main key={porto.id}>
               <Outlet context={{ porto, usuario } satisfies ContextoDoPorto} />
             </main>

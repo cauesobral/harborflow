@@ -13,9 +13,9 @@ rotas = APIRouter(prefix="/portos", tags=["portos"])
 def listar_portos(usuario: UsuarioAtual, portos: Portos) -> Any:
     """Portos que o usuário pode acessar."""
     todos = portos.listar()
-    if usuario["perfil"] == Perfil.ADMINISTRADOR:
-        return todos
-    return [porto for porto in todos if porto["_id"] == usuario["porto_id"]]
+    if usuario["perfil"] == Perfil.OPERADOR:
+        return [porto for porto in todos if porto["_id"] == usuario["porto_id"]]
+    return todos
 
 
 @rotas.patch(

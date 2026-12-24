@@ -55,6 +55,9 @@ class ServicoDeUsuarios:
         if usuario_id == autor_id and (ativo is False or perfil_novo != atual["perfil"]):
             # Evita que o último administrador fique trancado para fora
             raise Conflito("Você não pode desativar a própria conta nem mudar o próprio perfil.")
+        if perfil_novo != atual["perfil"] and Perfil.VISITANTE in (perfil_novo, atual["perfil"]):
+            # As sessões de visitante são abertas sem senha e ganhariam o novo perfil
+            raise Conflito("O perfil de visitante não pode ser trocado. Crie outro usuário.")
 
         campos: Documento = {
             "perfil": perfil_novo,
@@ -70,7 +73,7 @@ class ServicoDeUsuarios:
         return alterado
 
     def _porto_do_perfil(self, perfil: Perfil, porto_id: str | None) -> str | None:
-        if perfil == Perfil.ADMINISTRADOR:
+        if perfil != Perfil.OPERADOR:
             return None
         if porto_id is None:
             raise DadosInvalidos("O operador precisa de um porto.")

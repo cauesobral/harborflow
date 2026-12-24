@@ -99,6 +99,23 @@ def entrar(cliente: TestClient, nome: str, senha: str = SENHA) -> int:
 
 
 @pytest.fixture
+def visitante(cliente: TestClient, pronto: Database[Documento]) -> TestClient:
+    pronto["usuarios"].insert_one(
+        {
+            "nome_usuario": "visitante",
+            "perfil": "VISITANTE",
+            "porto_id": None,
+            "senha_hash": HASH,
+            "senha_definida_em": ONTEM,
+            "ativo": True,
+            "criado_em": ONTEM,
+        }
+    )
+    assert cliente.post("/api/v1/sessao/visitante").status_code == 200
+    return cliente
+
+
+@pytest.fixture
 def admin(cliente: TestClient) -> TestClient:
     assert entrar(cliente, "admin") == 200
     return cliente
