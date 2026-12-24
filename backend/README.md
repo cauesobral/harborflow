@@ -104,6 +104,8 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 
 `GET /api/v1/portos` lista os portos que o usuário pode acessar.
 
+Cada navio da fila traz os berços livres que o aceitam, e a maré traz o maior calado que passa agora. Assim, quem consome a API não precisa repetir as regras de atracação.
+
 Atracar é uma única escrita: o filtro só aceita a escala que ainda está na fila, e o índice único em `atracacao.berco_id` recusa um segundo navio no mesmo berço. Por isso não é preciso transação, mesmo com pedidos simultâneos.
 
 ## Clima e maré

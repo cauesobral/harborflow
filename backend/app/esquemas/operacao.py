@@ -72,6 +72,10 @@ class EscalaSaida(BaseModel):
 class EscalaNaFila(EscalaSaida):
     risco: StatusDeRisco
     bloqueios: list[Fonte] = Field(description="O que impede atracar agora")
+    cabe_no_porto: bool = Field(
+        description="Se algum berço aceita a carga e o comprimento, livre ou não"
+    )
+    bercos_livres: list[str] = Field(description="Berços livres que aceitam este navio")
     tempo_estimado_h: float
 
 
@@ -148,6 +152,7 @@ class ClimaSaida(BaseModel):
 class MareSaida(BaseModel):
     altura_m: float = Field(description="Acima do nível de redução, a referência das cartas")
     profundidade_disponivel_m: float
+    calado_maximo_m: float = Field(description="Maior calado que passa agora com a folga mínima")
     nivel: Nivel
     obtido_em: datetime
 

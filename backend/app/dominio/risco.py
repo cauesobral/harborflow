@@ -94,6 +94,11 @@ class JanelaDeMare(EventoDeRisco):
     def profundidade_disponivel_m(self) -> float:
         return self.profundidade_canal_m + self.altura_m
 
+    @property
+    def calado_maximo_m(self) -> float:
+        """Maior calado que passa agora com a folga mínima."""
+        return self.profundidade_disponivel_m / (1 + FOLGA_MINIMA_SOB_QUILHA)
+
     def bloqueia(self, escala: Escala) -> bool:
         folga_m = self.profundidade_disponivel_m - escala.calado_m
         return folga_m < escala.calado_m * FOLGA_MINIMA_SOB_QUILHA

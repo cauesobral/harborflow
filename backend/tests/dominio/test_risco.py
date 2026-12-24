@@ -95,6 +95,14 @@ def test_profundidade_disponivel_soma_canal_e_mare() -> None:
     assert mare(altura_m=1.0).profundidade_disponivel_m == pytest.approx(14.5)
 
 
+def test_calado_maximo_e_o_limite_do_bloqueio() -> None:
+    janela = mare(altura_m=1.0)
+    limite = janela.calado_maximo_m
+    assert limite == pytest.approx(14.5 / 1.1)
+    assert not janela.bloqueia(escala(calado_m=limite - 0.01))
+    assert janela.bloqueia(escala(calado_m=limite + 0.01))
+
+
 def test_status_normal() -> None:
     assert CondicoesDoPorto(clima(), mare()).status(escala()) == StatusDeRisco.NORMAL
 

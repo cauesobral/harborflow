@@ -149,6 +149,24 @@ def test_turno_libera_so_os_bercos_do_porto(
     assert pronto["escalas"].count_documents({"situacao": "ATRACADA"}) == 1
 
 
+def test_fila_informa_os_bercos_de_cada_navio(operador: TestClient, bercos: list[str]) -> None:
+    b2, _ = bercos
+    longo = {"nome": "Longo", "comprimento_m": 301, "capacidade": 9000}
+    primeiro = incluir(operador, "Primeiro")
+    incluir(operador, "Segundo")
+    incluir(operador, navio=longo)
+
+    def situacao(rota: str) -> dict[str, tuple[bool, list[str]]]:
+        resposta = operador.get(f"{SANTOS}/{rota}").json()
+        fila = resposta["fila"] if rota == "painel" else resposta
+        return {e["navio"]["nome"]: (e["cabe_no_porto"], e["bercos_livres"]) for e in fila}
+
+    assert situacao("fila")["Primeiro"] == (True, [b2])
+    atracar(operador, primeiro, b2)
+    for rota in ("fila", "painel"):
+        assert situacao(rota) == {"Segundo": (True, []), "Longo": (False, [])}
+
+
 def test_previa_da_fila_por_politica(operador: TestClient) -> None:
     incluir(operador, "Conteineiro", "CONTEINERES", calado_m=14)
     incluir(operador, "Petroleiro", "PETROLEO", calado_m=10)

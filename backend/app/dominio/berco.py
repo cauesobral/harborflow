@@ -12,10 +12,12 @@ class Berco:
     em_manutencao: bool = False
     id: str | None = None
 
-    def aceita(self, escala: Escala) -> bool:
+    def comporta(self, escala: Escala) -> bool:
+        """Se o navio cabe no berço, mesmo que ele não esteja livre agora."""
         return (
-            not self.ocupado
-            and not self.em_manutencao
-            and escala.carga.tipo in self.tipos_carga
+            escala.carga.tipo in self.tipos_carga
             and escala.navio.comprimento_m <= self.comprimento_max_m
         )
+
+    def aceita(self, escala: Escala) -> bool:
+        return not self.ocupado and not self.em_manutencao and self.comporta(escala)

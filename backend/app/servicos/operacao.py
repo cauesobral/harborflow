@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import datetime
 from typing import Any
 
@@ -5,6 +6,7 @@ from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 
 from app.banco import Documento
+from app.dominio.berco import Berco
 from app.dominio.escala import SituacaoDaEscala
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
@@ -112,8 +114,11 @@ class ServicoDeOperacao:
 
     def fila(self, porto: Documento, politica: NomeDaPolitica, agora: datetime) -> list[Documento]:
         """Fila na ordem da política, com o risco e o tempo estimado de cada navio."""
-        fila = self._escalas.listar(porto["_id"], SituacaoDaEscala.NA_FILA)
-        return _ordenar(fila, politica, self._condicoes(porto, agora))
+        porto_id = porto["_id"]
+        fila = self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA)
+        atracadas = self._escalas.atracadas_por_berco(porto_id)
+        bercos = _para_bercos(self._bercos.listar(porto_id), atracadas)
+        return _ordenar(fila, politica, self._condicoes(porto, agora), bercos)
 
     def painel(self, porto: Documento, agora: datetime) -> dict[str, Any]:
         porto_id = porto["_id"]
@@ -121,11 +126,12 @@ class ServicoDeOperacao:
         fila = self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA)
         atracadas = self._escalas.atracadas_por_berco(porto_id)
         bercos = self._bercos.listar(porto_id)
+        bercos_do_dominio = _para_bercos(bercos, atracadas)
         clima, mare = self._previsoes.obter(porto, agora)
         condicoes = para_condicoes(porto, clima, mare)
         sugestao = POLITICAS[politica].sugerir(
             [para_escala(escala) for escala in fila],
-            [para_berco(berco, ocupado=berco["_id"] in atracadas) for berco in bercos],
+            bercos_do_dominio,
             condicoes,
         )
         return {
@@ -141,10 +147,11 @@ class ServicoDeOperacao:
             and {
                 "altura_m": condicoes.mare.altura_m,
                 "profundidade_disponivel_m": condicoes.mare.profundidade_disponivel_m,
+                "calado_maximo_m": condicoes.mare.calado_maximo_m,
                 "nivel": condicoes.mare.nivel.name,
                 "obtido_em": mare["obtido_em"],
             },
-            "fila": _ordenar(fila, politica, condicoes),
+            "fila": _ordenar(fila, politica, condicoes, bercos_do_dominio),
             "bercos": [{**berco, "escala": atracadas.get(berco["_id"])} for berco in bercos],
             "sugestao": sugestao
             and {
@@ -166,8 +173,15 @@ class ServicoDeOperacao:
         return escala
 
 
+def _para_bercos(bercos: list[Documento], atracadas: Mapping[ObjectId, Documento]) -> list[Berco]:
+    return [para_berco(berco, ocupado=berco["_id"] in atracadas) for berco in bercos]
+
+
 def _ordenar(
-    fila: list[Documento], politica: NomeDaPolitica, condicoes: CondicoesDoPorto
+    fila: list[Documento],
+    politica: NomeDaPolitica,
+    condicoes: CondicoesDoPorto,
+    bercos: list[Berco],
 ) -> list[Documento]:
     documentos = {str(escala["_id"]): escala for escala in fila}
     return [
@@ -175,6 +189,8 @@ def _ordenar(
             **documentos[escala.id],
             "risco": condicoes.status(escala),
             "bloqueios": [evento.fonte for evento in condicoes.bloqueios(escala)],
+            "cabe_no_porto": any(berco.comporta(escala) for berco in bercos),
+            "bercos_livres": [berco.id for berco in bercos if berco.aceita(escala)],
             "tempo_estimado_h": escala.tempo_estimado_h,
         }
         for escala in POLITICAS[politica].ordenar(map(para_escala, fila), condicoes)

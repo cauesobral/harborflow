@@ -45,6 +45,7 @@ def test_painel_mostra_clima_e_mare(cliente: TestClient, open_meteo: OpenMeteoFa
     # 0,5 m acima do nível médio, que em Santos fica 0,78 m acima do nível de redução
     assert painel["mare"]["altura_m"] == 1.28
     assert painel["mare"]["profundidade_disponivel_m"] == pytest.approx(16.28)
+    assert painel["mare"]["calado_maximo_m"] == pytest.approx(14.8)
     assert painel["fila"][0]["risco"] == "NORMAL"
 
 

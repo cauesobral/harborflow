@@ -46,6 +46,11 @@ def test_berco_recusa_carga_incompativel() -> None:
     assert not berco().aceita(escala(tipo=TipoCarga.PETROLEO))
 
 
+def test_berco_ocupado_ainda_comporta_o_navio() -> None:
+    assert berco(ocupado=True).comporta(escala())
+    assert not berco(ocupado=True).comporta(escala(comprimento_m=300.1))
+
+
 def test_berco_ocupado_ou_em_manutencao_nao_aceita_navio() -> None:
     assert not berco(ocupado=True).aceita(escala())
     assert not berco(em_manutencao=True).aceita(escala())
