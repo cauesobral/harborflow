@@ -39,7 +39,7 @@ export function PaginaDeNovaSenha() {
           {
             onSuccess: () => {
               avisar('Senha trocada.')
-              navegar('/', { replace: true })
+              void navegar('/', { replace: true })
             },
           },
         ),

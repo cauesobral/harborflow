@@ -50,7 +50,7 @@ export function Limites() {
       onSubmit={handleSubmit((dados) =>
         salvar.mutate(dados, {
           onSuccess: () => {
-            consultas.invalidateQueries({ queryKey: ['portos'] })
+            void consultas.invalidateQueries({ queryKey: ['portos'] })
             avisar(`Limites do ${porto.nome} salvos.`)
           },
         }),

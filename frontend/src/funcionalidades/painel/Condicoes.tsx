@@ -5,7 +5,9 @@ const ALERTA = { BAIXO: '', MEDIO: 'Atenção', ALTO: 'Alerta' } as const
 
 export function Condicoes({ painel }: { painel: Painel }) {
   const { clima, mare, porto } = painel
-  const consultas = [clima?.obtido_em, mare?.obtido_em].filter((d) => d !== undefined).sort()
+  const consultas = [clima?.obtido_em, mare?.obtido_em]
+    .filter((d) => d !== undefined)
+    .sort((a, b) => a.localeCompare(b))
 
   return (
     <section aria-label="Condições do porto" className="mx-auto max-w-7xl px-5 py-6">

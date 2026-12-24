@@ -89,7 +89,7 @@ function BotaoDeUso({ politica }: { politica: Politica }) {
       onClick={() =>
         usar.mutate(undefined, {
           onSuccess: () => {
-            consultas.invalidateQueries({ queryKey: ['portos'] })
+            void consultas.invalidateQueries({ queryKey: ['portos'] })
             avisar(`${nome} agora é a política do ${porto.nome}.`)
           },
           onError: (erro) => avisar(erro.message),

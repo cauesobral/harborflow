@@ -59,7 +59,7 @@ export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFech
         : ler(api.POST('/api/v1/usuarios', { body: { ...acesso, nome_usuario, senha } }))
     },
     onSuccess: ({ nome_usuario }) => {
-      consultas.invalidateQueries({ queryKey: CHAVE_DOS_USUARIOS })
+      void consultas.invalidateQueries({ queryKey: CHAVE_DOS_USUARIOS })
       aoFechar()
       avisar(`Usuário ${nome_usuario} ${alvo ? 'atualizado' : 'criado'}.`)
     },
