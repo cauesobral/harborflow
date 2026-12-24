@@ -79,31 +79,20 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 
 ```
 .
-├── main.py                  # Interface gráfica (App) e ponto de entrada
-├── configuracoes.json       # Preferências do operador
-├── docs/
-│   └── diagrama_classes_siga.jpg
-└── model/
-    ├── ApiClima.py
-    ├── ApiMare.py
-    ├── Berco.py
-    ├── Carga.py
-    ├── CondicaoClimatica.py
-    ├── EventoDeRisco.py
-    ├── Gerenciador.py
-    ├── Historico.py
-    ├── JanelaDeMare.py
-    ├── Navio.py
-    ├── PoliticaDeAtracacao.py
-    ├── Repositorio.py
-    ├── StatusOperacional.py
-    ├── Usuarios.py          # Cadastro de usuários e hash de senhas
-    ├── usuarios.json        # Gerado localmente, fora do Git
-    ├── historico.json
-    ├── info.json            # Porto de Santos
-    ├── info_rio.json        # Porto do Rio de Janeiro
-    ├── info_paranagua.json  # Porto de Paranaguá
-    └── info_suape.json      # Porto de Suape
+├── desktop/                 # Aplicativo em Tkinter
+│   ├── main.py              # Interface gráfica (App) e ponto de entrada
+│   ├── Usuarios.py          # Cadastro de usuários e hash de senhas
+│   ├── Navio.py, Berco.py…  # Uma classe por arquivo
+│   ├── configuracoes.json   # Preferências do operador
+│   ├── historico.json       # Atracações e liberações
+│   ├── info.json            # Porto de Santos
+│   ├── info_rio.json        # Porto do Rio de Janeiro
+│   ├── info_paranagua.json  # Porto de Paranaguá
+│   ├── info_suape.json      # Porto de Suape
+│   └── tests/
+├── backend/                 # Nova API em FastAPI e MongoDB
+├── docs/                    # Diagrama de classes
+└── compose.yaml             # API e MongoDB para desenvolvimento
 ```
 
 ## ⚙️ Requisitos
@@ -121,7 +110,7 @@ pip install requests-cache retry-requests
 Na primeira vez, crie os usuários de demonstração. As senhas são aleatórias e aparecem uma única vez no terminal:
 
 ```bash
-cd Siga/model
+cd desktop
 python Usuarios.py demo
 ```
 

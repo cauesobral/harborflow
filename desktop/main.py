@@ -2,15 +2,12 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import threading
 import tkinter as tk
 from collections.abc import Callable
 from datetime import date, datetime
 from tkinter import messagebox, ttk
 from typing import Any, ClassVar
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "model"))
 
 VERDE: str = "#1a8a1a"
 VERDE_ESCURO: str = "#126b12"

@@ -10,7 +10,7 @@ O SIGA Porto ajuda o operador portuário a decidir qual navio atracar, em qual b
 
 O repositório tem duas partes:
 
-- **`Siga/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
+- **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
 - **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Por enquanto tem a rota de saúde, as regras de atracação em `app/dominio/` e o banco com os dados iniciais, ainda sem rotas que os usem.
 
 O front web ainda não existe.
@@ -40,7 +40,7 @@ uv run pytest                        # precisa do banco no ar
 uv run pytest tests/dominio          # só as regras, sem precisar do banco
 ```
 
-### App desktop (`Siga/`)
+### App desktop (`desktop/`)
 
 Python 3.10+ com Tkinter. Não há `requirements.txt`, linter nem build para ele. A partir da raiz:
 
@@ -48,29 +48,27 @@ Python 3.10+ com Tkinter. Não há `requirements.txt`, linter nem build para ele
 pip install requests-cache retry-requests
 
 # abrir o app
-python Siga/model/main.py
+python desktop/main.py
 
 # todos os testes (não precisam de internet nem de tela)
-python -m unittest discover -s Siga/tests
+python -m unittest discover -s desktop/tests
 
 # uma classe ou um teste
-python -m unittest discover -s Siga/tests -k TestGerenciador
-python -m unittest discover -s Siga/tests -k test_prioridade_de_carga
+python -m unittest discover -s desktop/tests -k TestGerenciador
+python -m unittest discover -s desktop/tests -k test_prioridade_de_carga
 ```
-
-O README mostra `main.py` na raiz, mas ele fica em `Siga/model/`.
 
 #### Login local
 
-`Siga/model/usuarios.json` não é versionado, e sem ele ninguém entra no app. Gere-o com `Usuarios.py`, que grava as senhas em hash scrypt:
+`desktop/usuarios.json` não é versionado, e sem ele ninguém entra no app. Gere-o com `Usuarios.py`, que grava as senhas em hash scrypt:
 
 ```bash
-python Siga/model/Usuarios.py demo   # cria usuários de demonstração e mostra as senhas uma vez
+python desktop/Usuarios.py demo   # cria usuários de demonstração e mostra as senhas uma vez
 ```
 
 ## Arquitetura do app desktop
 
-Tudo fica em `Siga/model/`, apesar do nome da pasta. Os módulos se importam sem pacote (`from Navio import Navio`), o que só funciona com essa pasta no `sys.path`; os testes a inserem manualmente.
+Tudo fica em `desktop/`, com os testes em `desktop/tests/`. Os módulos se importam sem pacote (`from Navio import Navio`), o que só funciona com essa pasta no `sys.path`; os testes a inserem manualmente.
 
 - **`main.py`** concentra a classe `App` (Tkinter) com telas, login, configurações e estado da sessão (`fila`, `bercos`, `eventos`). Também guarda regra de negócio que terá de sair daí na refatoração, principalmente `_aplicar_cfg_eventos`.
 - **Domínio**, sem dependência de Tkinter: `Navio`, `Carga`, `Berco`, `EventoDeRisco` (base de `CondicaoClimatica` e `JanelaDeMare`), `PoliticaDeAtracacao` (Strategy com três políticas) e `GerenciadorDeAtracacao`. `JanelaDeMare` também importa `ApiMare`. Essas regras já foram migradas para `backend/app/dominio/`.
@@ -87,7 +85,7 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 - O limite de vento nas configurações é em km/h; a API e as classes usam m/s.
 - O bloqueio por maré é geométrico (folga sob a quilha de pelo menos 10% do calado). O limite de maré mínima só muda o nível do alerta.
 - JSON ausente ou inválido faz `Repositorio.carregar` gravar os dados padrão por cima.
-- Usar o app altera JSONs versionados (`info*.json`, `historico.json`, `configuracoes.json`), e rodar o código altera `.pyc` versionados em `__pycache__/`. Confira o `git status` e não inclua essas mudanças em commits sem querer.
+- Usar o app altera JSONs versionados (`info*.json`, `historico.json`, `configuracoes.json`). Confira o `git status` e não inclua essas mudanças em commits sem querer.
 
 ## Arquitetura da API
 
@@ -127,7 +125,7 @@ O operador só acessa o próprio porto; o administrador acessa todos e gerencia 
 ### Decidido
 
 - Back-end em FastAPI, em camadas, com MongoDB (Atlas gratuito em produção) e PyMongo.
-- pytest, Ruff e GitHub Actions no back-end; os testes de `Siga/` continuam em `unittest`.
+- pytest, Ruff e GitHub Actions no back-end; os testes de `desktop/` continuam em `unittest`.
 - JWT + Argon2 para autenticação.
 - Front-end separado do back-end, em React + TypeScript.
 - Docker para desenvolvimento local.

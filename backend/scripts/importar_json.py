@@ -93,7 +93,7 @@ def main() -> None:
     parser.add_argument(
         "--pasta",
         type=Path,
-        default=Path(__file__).parents[2] / "Siga" / "model",
+        default=Path(__file__).parents[2] / "desktop",
         help="pasta com os arquivos info*.json",
     )
     pasta = parser.parse_args().pasta

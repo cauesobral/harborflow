@@ -8,7 +8,7 @@ from app.banco import Documento
 from scripts.importar_json import importar
 
 AGORA = datetime(2026, 1, 1, 12, tzinfo=UTC)
-PASTA = Path(__file__).parents[2] / "Siga" / "model"
+PASTA = Path(__file__).parents[2] / "desktop"
 
 
 @pytest.fixture

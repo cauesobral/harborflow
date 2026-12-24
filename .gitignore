@@ -1,2 +1,5 @@
-# Credenciais locais, geradas por Usuarios.py
+# Credenciais locais do app desktop, geradas por Usuarios.py
 usuarios.json
+
+__pycache__/
+.cache.sqlite

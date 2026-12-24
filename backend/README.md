@@ -1,6 +1,6 @@
 # API do SIGA
 
-Back-end do SIGA em FastAPI e MongoDB. Está em construção: por enquanto há a rota de saúde, as regras de atracação e o banco com os dados iniciais, ainda sem rotas que os usem. O aplicativo completo ainda é o de desktop, em `Siga/`.
+Back-end do SIGA em FastAPI e MongoDB. Está em construção: por enquanto há a rota de saúde, as regras de atracação e o banco com os dados iniciais, ainda sem rotas que os usem. O aplicativo completo ainda é o de desktop, em `desktop/`.
 
 ## Rodar com Docker
 

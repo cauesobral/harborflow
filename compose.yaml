@@ -20,7 +20,7 @@ services:
       MONGODB_URI: mongodb://banco:27017
       MONGODB_BANCO: siga
     volumes:
-      - ./Siga/model:/dados:ro
+      - ./desktop:/dados:ro
     depends_on:
       banco:
         condition: service_healthy
