@@ -50,7 +50,7 @@ class EventoDeRisco(ABC):
 
 @dataclass(frozen=True)
 class CondicaoClimatica(EventoDeRisco):
-    fonte = Fonte.CLIMA
+    fonte: ClassVar[Fonte] = Fonte.CLIMA
 
     vento_ms: float
     chuva_mm: float
@@ -82,7 +82,7 @@ class JanelaDeMare(EventoDeRisco):
     O bloqueio depende só da folga sob a quilha; a maré mínima do porto muda apenas o alerta.
     """
 
-    fonte = Fonte.MARE
+    fonte: ClassVar[Fonte] = Fonte.MARE
 
     altura_m: float
     profundidade_canal_m: float

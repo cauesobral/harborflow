@@ -7,6 +7,9 @@
 
 **Sistema Inteligente de Gestão de Atracações de Navios**
 
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=cauesobral_harborflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=cauesobral_harborflow)
+[![Cobertura de testes](https://sonarcloud.io/api/project_badges/measure?project=cauesobral_harborflow&metric=coverage)](https://sonarcloud.io/summary/new_code?id=cauesobral_harborflow)
+
 **[Abrir a demonstração](https://harborflow-seven.vercel.app)**: clique em **Ver demonstração** na tela de login, sem cadastro nem senha.
 
 Atividade apresentada no componente curricular **Programação Orientada a Objetos**.
@@ -56,6 +59,7 @@ Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com n
 | API | Python, FastAPI, Pydantic, PyMongo | [`backend/`](backend/README.md) |
 | Banco | MongoDB | [Modelo e consultas](backend/README.md#banco) |
 | Testes | pytest, Vitest, Playwright, axe | GitHub Actions |
+| Qualidade | Ruff, Biome, SonarQube Cloud | [Painel do projeto](https://sonarcloud.io/project/overview?id=cauesobral_harborflow) |
 | Publicação | Vercel e MongoDB Atlas, nos planos gratuitos | [`docs/publicacao.md`](docs/publicacao.md) |
 
 As seções abaixo descrevem o app desktop.
