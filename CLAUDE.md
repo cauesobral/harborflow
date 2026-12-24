@@ -137,7 +137,8 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `previsoes` e `recuperacoes` (links de troca de senha, apagados após 1 hora).
 
-- A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `ESPERADA` (anunciado, ainda não chegou) ou `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`. Escalas concluídas são o histórico de operações.
+- A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `ESPERADA` (anunciado, ainda não chegou) ou `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`.
+- O **histórico** traz toda escala com `chegou_em`, em qualquer situação: quem só foi anunciado, ou foi cancelado antes de chegar, fica de fora. O período filtra pela chegada.
 - Um índice único parcial em `atracacao.berco_id`, válido para `situacao: "ATRACADA"`, garante um navio por berço sem transação. A ocupação é calculada a partir das escalas ativas; nunca a grave também no berço.
 
 - Toda mudança de situação confere a situação atual no filtro da própria escrita (`repositorios/escalas.py`). Não troque por ler e depois gravar.
@@ -181,6 +182,7 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Consultas de um porto usam a chave `['porto', portoId, ...]`; toda operação recarrega o porto inteiro, também quando falha.
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
 - `usePodeOperar()` esconde do visitante e do perfil de consulta os botões que alteram dados.
+- Os filtros do Histórico ficam no endereço (`historico/filtros.ts`). Por isso o `BrowserRouter` usa `useTransitions={false}`: em transição, a caixa marcada voltava por um instante ao estado anterior.
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
 - Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 
@@ -240,5 +242,10 @@ Depois delas, Cauê pediu regras iguais às dos portos reais, em três pacotes:
 1. ~~A: tela Movimentação, com a hora real de cada evento, no lugar de "Avançar turno"; navios esperados, IMO e perfis de carga da ANTAQ.~~ Concluído.
 2. ~~B: tipos de atracação, motivo para sair da ordem, vento por porto, calado por berço, anuências e chuva sobre a operação.~~ Concluído, com base na norma de Santos de 2021; falta conferir a de 2026 (NAP SUPOP.OPR.021.2026).
 3. ~~C: paradas, produtividade mínima, mudança de berço, plano de berços, práticos e rebocadores.~~ Concluído.
+
+Pedido seguinte de Cauê (F5), em duas partes:
+
+1. ~~Histórico em grade, com status, horários e filtros de várias opções.~~ Concluída.
+2. Relatório entre datas por mensageria, com aviso no sino do cabeçalho e download. Decidido: RabbitMQ. Em aberto: onde rodar o consumidor em produção.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

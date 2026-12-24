@@ -30,6 +30,12 @@ Anuencias = Annotated[set[Anuente], PlainSerializer(sorted, return_type=list[Anu
 TiposDeCarga = Annotated[set[TipoCarga], Field(min_length=1)]
 
 Pranchas = dict[TipoCarga, Positivo]
+SituacaoDepoisDaChegada = Literal[
+    SituacaoDaEscala.NA_FILA,
+    SituacaoDaEscala.ATRACADA,
+    SituacaoDaEscala.CONCLUIDA,
+    SituacaoDaEscala.CANCELADA,
+]
 Quantidade = Annotated[int, Field(ge=0, le=20)]
 
 
@@ -219,6 +225,36 @@ class EscalaSaida(BaseModel):
     tempos: TemposSaida
     produtividade: ProdutividadeSaida | None = Field(description="Nula sem operação ou sem prancha")
     manobra_minima: ManobraSaida
+
+
+class ConsultaDoHistorico(Entrada):
+    """Cada lista aceita vários valores; vazia, não filtra."""
+
+    situacao: list[SituacaoDepoisDaChegada] = Field([])
+    navio: list[Texto] = Field([], max_length=100)
+    carga: list[TipoCarga] = Field([])
+    berco: list[IdRecebido] = Field(
+        [], max_length=100, description="Inclui os berços por onde o navio só passou"
+    )
+    de: AwareDatetime | None = Field(None, description="Chegada a partir deste instante")
+    ate: AwareDatetime | None = Field(None, description="Chegada antes deste instante")
+    pagina: int = Field(1, ge=1, le=10_000)
+    limite: int = Field(50, ge=1, le=100)
+
+
+class HistoricoSaida(BaseModel):
+    total: int = Field(description="Navios que atendem aos filtros, em todas as páginas")
+    escalas: list[EscalaSaida]
+
+
+class BercoDoFiltro(BaseModel):
+    id: IdDoBanco = Field(validation_alias="_id")
+    identificador: str
+
+
+class OpcoesDoHistorico(BaseModel):
+    navios: list[str]
+    bercos: list[BercoDoFiltro]
 
 
 class EscalaAtracada(EscalaSaida):

@@ -482,9 +482,30 @@ export interface paths {
         };
         /**
          * Ver Historico
-         * @description Operações concluídas, das mais recentes para as mais antigas.
+         * @description Navios que já chegaram ao porto, estejam onde estiverem, da chegada mais recente à mais
+         *     antiga.
          */
         get: operations["ver_historico_api_v1_portos__porto_id__historico_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portos/{porto_id}/historico/opcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Opcoes Do Historico
+         * @description Navios e berços que podem ser escolhidos nos filtros do histórico.
+         */
+        get: operations["ver_opcoes_do_historico_api_v1_portos__porto_id__historico_opcoes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -618,6 +639,13 @@ export interface components {
             em_manutencao: boolean;
             /** @description Navio atracado agora */
             escala: components["schemas"]["EscalaAtracada"] | null;
+        };
+        /** BercoDoFiltro */
+        BercoDoFiltro: {
+            /** Id */
+            id: string;
+            /** Identificador */
+            identificador: string;
         };
         /** BercoEntrada */
         BercoEntrada: {
@@ -1020,6 +1048,16 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HistoricoSaida */
+        HistoricoSaida: {
+            /**
+             * Total
+             * @description Navios que atendem aos filtros, em todas as páginas
+             */
+            total: number;
+            /** Escalas */
+            escalas: components["schemas"]["EscalaSaida"][];
+        };
         /** Limites */
         Limites: {
             /**
@@ -1166,6 +1204,13 @@ export interface components {
             cadastro: boolean;
             /** Recuperacao */
             recuperacao: boolean;
+        };
+        /** OpcoesDoHistorico */
+        OpcoesDoHistorico: {
+            /** Navios */
+            navios: string[];
+            /** Bercos */
+            bercos: components["schemas"]["BercoDoFiltro"][];
         };
         /**
          * PainelSaida
@@ -2361,6 +2406,15 @@ export interface operations {
     ver_historico_api_v1_portos__porto_id__historico_get: {
         parameters: {
             query?: {
+                situacao?: ("NA_FILA" | "ATRACADA" | "CONCLUIDA" | "CANCELADA")[];
+                navio?: string[];
+                carga?: components["schemas"]["TipoCarga"][];
+                /** @description Inclui os berços por onde o navio só passou */
+                berco?: string[];
+                /** @description Chegada a partir deste instante */
+                de?: string | null;
+                /** @description Chegada antes deste instante */
+                ate?: string | null;
                 pagina?: number;
                 limite?: number;
             };
@@ -2378,7 +2432,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EscalaSaida"][];
+                    "application/json": components["schemas"]["HistoricoSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_opcoes_do_historico_api_v1_portos__porto_id__historico_opcoes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpcoesDoHistorico"];
                 };
             };
             /** @description Validation Error */

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 
 from bson import ObjectId
@@ -5,7 +7,7 @@ from pymongo import ASCENDING, DESCENDING, ReturnDocument
 from pymongo.database import Database
 
 from app.banco import Documento
-from app.dominio.escala import SituacaoDaEscala
+from app.dominio.escala import SituacaoDaEscala, TipoCarga
 
 CAMPOS_CONFERIDOS = (
     "_id",
@@ -22,6 +24,18 @@ CAMPOS_CONFERIDOS = (
     "atracacao",
     "atracacoes_anteriores",
 )
+
+
+@dataclass(frozen=True, slots=True)
+class FiltroDoHistorico:
+    """Lista vazia não filtra. O período é o da chegada, sem incluir o instante final."""
+
+    situacoes: Sequence[SituacaoDaEscala] = ()
+    navios: Sequence[str] = ()
+    cargas: Sequence[TipoCarga] = ()
+    bercos: Sequence[ObjectId] = ()
+    de: datetime | None = None
+    ate: datetime | None = None
 
 
 class RepositorioDeEscalas:
@@ -54,14 +68,23 @@ class RepositorioDeEscalas:
         atracadas = self.listar(porto_id, SituacaoDaEscala.ATRACADA)
         return {escala["atracacao"]["berco_id"]: escala for escala in atracadas}
 
-    def historico(self, porto_id: str, pular: int, limite: int) -> list[Documento]:
-        return (
-            self._escalas.find({"porto_id": porto_id, "situacao": SituacaoDaEscala.CONCLUIDA})
-            .sort([("atracacao.inicio", DESCENDING), ("_id", DESCENDING)])
+    def historico(
+        self, porto_id: str, filtro: FiltroDoHistorico, pular: int, limite: int
+    ) -> tuple[list[Documento], int]:
+        """Uma página de quem já chegou, da chegada mais nova para a mais antiga, e o total."""
+        consulta = _consulta_do_historico(porto_id, filtro)
+        escalas = (
+            self._escalas.find(consulta)
+            .sort([("chegou_em", DESCENDING), ("_id", DESCENDING)])
             .skip(pular)
             .limit(limite)
             .to_list()
         )
+        return escalas, self._escalas.count_documents(consulta)
+
+    def navios_do_historico(self, porto_id: str) -> list[str]:
+        consulta = _consulta_do_historico(porto_id, FiltroDoHistorico())
+        return sorted(self._escalas.distinct("navio.nome", consulta), key=str.casefold)
 
     def usa_berco(self, porto_id: str, berco_id: ObjectId, *, so_atracadas: bool = False) -> bool:
         filtro: Documento = {"porto_id": porto_id}
@@ -108,3 +131,26 @@ class RepositorioDeEscalas:
             mudanca,
             return_document=ReturnDocument.AFTER,
         )
+
+
+def _consulta_do_historico(porto_id: str, filtro: FiltroDoHistorico) -> Documento:
+    # Quem só foi anunciado, ou foi cancelado antes de chegar, não tem `chegou_em`
+    chegada: Documento = {"$type": "date"}
+    if filtro.de:
+        chegada["$gte"] = filtro.de
+    if filtro.ate:
+        chegada["$lt"] = filtro.ate
+    consulta: Documento = {"porto_id": porto_id, "chegou_em": chegada}
+    listas = {
+        "situacao": filtro.situacoes,
+        "navio.nome": filtro.navios,
+        "carga.tipo": filtro.cargas,
+    }
+    consulta |= {campo: {"$in": list(valores)} for campo, valores in listas.items() if valores}
+    if filtro.bercos:
+        no_berco = {"$in": list(filtro.bercos)}
+        consulta["$or"] = [
+            {"atracacao.berco_id": no_berco},
+            {"atracacoes_anteriores.berco_id": no_berco},
+        ]
+    return consulta

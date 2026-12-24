@@ -18,6 +18,9 @@ LIMITES_ANTIGOS = {"limites.vento_critico_ms": 16.7, "limites.chuva_critica_mm":
 
 def atualizar_dados(banco: Database[Documento]) -> None:
     _atualizar_portos(banco)
+    # O histórico passou a ser ordenado pela chegada, com outro índice
+    if "historico_do_porto" in banco["escalas"].index_information():
+        banco["escalas"].drop_index("historico_do_porto")
     # A validação confere o documento inteiro: tudo o que mudou nele vai em uma escrita só
     antigas = {
         "$or": [

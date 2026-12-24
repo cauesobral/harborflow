@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from app.dependencias import Operacao, PortoPermitido, UsuarioAtual
 from app.dominio.escala import SituacaoDaEscala
@@ -10,16 +10,20 @@ from app.dominio.politicas import NomeDaPolitica
 from app.esquemas.comum import IdRecebido, Limite, Pagina
 from app.esquemas.operacao import (
     AtracacaoEntrada,
+    ConsultaDoHistorico,
     CorrecaoEntrada,
     EscalaAlteracao,
     EscalaEntrada,
     EscalaNaFila,
     EscalaSaida,
     EventoEntrada,
+    HistoricoSaida,
     MudancaEntrada,
+    OpcoesDoHistorico,
     PainelSaida,
     PlanoSaida,
 )
+from app.repositorios.escalas import FiltroDoHistorico
 
 rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
 
@@ -146,9 +150,25 @@ def atracar(
     )
 
 
-@rotas.get("/historico", response_model=list[EscalaSaida])
+@rotas.get("/historico", response_model=HistoricoSaida)
 def ver_historico(
-    porto: PortoPermitido, operacao: Operacao, pagina: Pagina = 1, limite: Limite = 50
+    porto: PortoPermitido, operacao: Operacao, consulta: Annotated[ConsultaDoHistorico, Query()]
 ) -> Any:
-    """Operações concluídas, das mais recentes para as mais antigas."""
-    return operacao.historico(porto["_id"], (pagina - 1) * limite, limite)
+    """Navios que já chegaram ao porto, estejam onde estiverem, da chegada mais recente à mais
+    antiga."""
+    filtro = FiltroDoHistorico(
+        situacoes=consulta.situacao,
+        navios=consulta.navio,
+        cargas=consulta.carga,
+        bercos=consulta.berco,
+        de=consulta.de,
+        ate=consulta.ate,
+    )
+    pular = (consulta.pagina - 1) * consulta.limite
+    return operacao.historico(porto["_id"], filtro, pular, consulta.limite)
+
+
+@rotas.get("/historico/opcoes", response_model=OpcoesDoHistorico)
+def ver_opcoes_do_historico(porto: PortoPermitido, operacao: Operacao) -> Any:
+    """Navios e berços que podem ser escolhidos nos filtros do histórico."""
+    return operacao.opcoes_do_historico(porto["_id"])

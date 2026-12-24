@@ -119,7 +119,8 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `POST /escalas/{id}/eventos` | Registrar chegada, perda da vez, início, parada, retomada e fim da operação ou saída, com a hora em que aconteceu |
 | `PATCH /escalas/{id}/eventos/{evento}` | Corrigir um horário, com o motivo |
 | `POST /escalas/{id}/mudanca-de-berco` | Levar o navio atracado a outro berço |
-| `GET /historico` | Operações concluídas |
+| `GET /historico` | Navios que já chegaram, com filtros por situação, navio, carga, berço e período da chegada; cada filtro aceita vários valores |
+| `GET /historico/opcoes` | Navios e berços que podem ser escolhidos nos filtros |
 | `GET /bercos` | Berços e quem está em cada um |
 | `POST /bercos`, `PATCH` e `DELETE /bercos/{id}` | Gerenciar berços (administrador) |
 | `PATCH /configuracao` | Limites de alerta e política padrão (administrador) |

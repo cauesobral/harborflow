@@ -276,8 +276,8 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
                 name="fila_do_porto",
             ),
             IndexModel(
-                [("porto_id", ASCENDING), ("atracacao.inicio", DESCENDING)],
-                name="historico_do_porto",
+                [("porto_id", ASCENDING), ("chegou_em", DESCENDING), ("_id", DESCENDING)],
+                name="chegadas_do_porto",
             ),
         ],
     ),

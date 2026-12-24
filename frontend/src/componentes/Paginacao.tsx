@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { Botao } from './Botao'
 import { Consulta, Vazio } from './Estados'
 
-const POR_PAGINA = 20
+export const POR_PAGINA = 20
 
 type Props<T> = {
   chave: QueryKey
@@ -29,27 +29,44 @@ export function ListaPaginada<T>({ chave, buscar, vazio, children }: Props<T>) {
           ) : (
             <Vazio>{pagina === 1 ? vazio : 'Não há mais registros.'}</Vazio>
           )}
-          {(pagina > 1 || itens.length === POR_PAGINA) && (
-            <nav aria-label="Páginas" className="mt-5 flex items-center gap-4">
-              <Botao
-                variante="secundario"
-                disabled={pagina === 1}
-                onClick={() => setPagina(pagina - 1)}
-              >
-                Anterior
-              </Botao>
-              <span>Página {pagina}</span>
-              <Botao
-                variante="secundario"
-                disabled={itens.length < POR_PAGINA || consulta.isPlaceholderData}
-                onClick={() => setPagina(pagina + 1)}
-              >
-                Próxima
-              </Botao>
-            </nav>
-          )}
+          <Paginas
+            pagina={pagina}
+            haProxima={itens.length === POR_PAGINA}
+            carregando={consulta.isPlaceholderData}
+            aoMudar={setPagina}
+          />
         </>
       )}
     </Consulta>
+  )
+}
+
+/** Botões de página. Some quando tudo cabe em uma só. */
+export function Paginas({
+  pagina,
+  haProxima,
+  carregando,
+  aoMudar,
+}: {
+  pagina: number
+  haProxima: boolean
+  carregando: boolean
+  aoMudar: (pagina: number) => void
+}) {
+  if (pagina === 1 && !haProxima) return null
+  return (
+    <nav aria-label="Páginas" className="mt-5 flex items-center gap-4">
+      <Botao variante="secundario" disabled={pagina === 1} onClick={() => aoMudar(pagina - 1)}>
+        Anterior
+      </Botao>
+      <span>Página {pagina}</span>
+      <Botao
+        variante="secundario"
+        disabled={!haProxima || carregando}
+        onClick={() => aoMudar(pagina + 1)}
+      >
+        Próxima
+      </Botao>
+    </nav>
   )
 }

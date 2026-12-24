@@ -45,7 +45,7 @@ def test_da_chegada_ao_historico(operador: TestClient, bercos: list[str]) -> Non
 
     for evento in ("INICIO_DA_OPERACAO", "FIM_DA_OPERACAO", "DESATRACACAO"):
         assert registrar(operador, escala, evento).status_code == 200
-    assert [e["id"] for e in operador.get(f"{SANTOS}/historico").json()] == [escala]
+    assert [e["id"] for e in operador.get(f"{SANTOS}/historico").json()["escalas"]] == [escala]
     assert registrar(operador, escala, "DESATRACACAO").status_code == 409
 
 

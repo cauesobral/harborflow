@@ -16,7 +16,8 @@ if (!raiz) throw new Error('Elemento #raiz não encontrado')
 
 createRoot(raiz).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* Em transição, uma caixa ligada ao endereço (filtros do Histórico) desmarcaria por um instante */}
+    <BrowserRouter useTransitions={false}>
       <Provedores>
         <App />
       </Provedores>

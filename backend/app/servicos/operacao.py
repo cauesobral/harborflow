@@ -16,7 +16,7 @@ from app.dominio.plano import Ocupacao, planejar
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
 from app.repositorios.bercos import RepositorioDeBercos
-from app.repositorios.escalas import RepositorioDeEscalas
+from app.repositorios.escalas import FiltroDoHistorico, RepositorioDeEscalas
 from app.servicos.conversao import (
     campos_do_evento,
     com_andamento,
@@ -61,8 +61,17 @@ class ServicoDeOperacao:
     ) -> list[Documento]:
         return _com_andamento(self._escalas.listar(porto_id, situacao, pular, limite))
 
-    def historico(self, porto_id: str, pular: int, limite: int) -> list[Documento]:
-        return _com_andamento(self._escalas.historico(porto_id, pular, limite))
+    def historico(
+        self, porto_id: str, filtro: FiltroDoHistorico, pular: int, limite: int
+    ) -> dict[str, Any]:
+        escalas, total = self._escalas.historico(porto_id, filtro, pular, limite)
+        return {"total": total, "escalas": _com_andamento(escalas)}
+
+    def opcoes_do_historico(self, porto_id: str) -> dict[str, Any]:
+        return {
+            "navios": self._escalas.navios_do_historico(porto_id),
+            "bercos": self._bercos.listar(porto_id),
+        }
 
     def incluir(
         self, porto_id: str, dados: Documento, usuario_id: ObjectId, agora: datetime
