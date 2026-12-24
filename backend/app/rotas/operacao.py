@@ -22,8 +22,8 @@ rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
 
 @rotas.get("/painel", response_model=PainelSaida)
 def ver_painel(porto: PortoPermitido, operacao: Operacao) -> Any:
-    """Fila na ordem da política padrão, berços e próxima atracação sugerida."""
-    return operacao.painel(porto)
+    """Clima, maré, fila na ordem da política padrão, berços e próxima atracação sugerida."""
+    return operacao.painel(porto, datetime.now(UTC))
 
 
 @rotas.get("/fila", response_model=list[EscalaNaFila])
@@ -31,7 +31,8 @@ def ver_fila(
     porto: PortoPermitido, operacao: Operacao, politica: NomeDaPolitica | None = None
 ) -> Any:
     """Prévia da fila com outra política, sem mudar a configuração do porto."""
-    return operacao.fila(porto["_id"], politica or NomeDaPolitica(porto["politica_padrao"]))
+    politica = politica or NomeDaPolitica(porto["politica_padrao"])
+    return operacao.fila(porto, politica, datetime.now(UTC))
 
 
 @rotas.get("/escalas", response_model=list[EscalaSaida])
@@ -62,9 +63,12 @@ def alterar_escala(
 def atracar(
     entrada: AtracacaoEntrada, porto: PortoPermitido, usuario: UsuarioAtual, operacao: Operacao
 ) -> Any:
-    """Atraca um navio da fila. Responde 409 se o berço já estiver ocupado."""
+    """Atraca um navio da fila.
+
+    Responde 409 se o berço estiver ocupado ou se o clima ou a maré impedirem.
+    """
     return operacao.atracar(
-        porto["_id"],
+        porto,
         entrada.escala_id,
         entrada.berco_id,
         entrada.politica,

@@ -58,8 +58,10 @@ def obter_portos(banco: Banco) -> RepositorioDePortos:
     return RepositorioDePortos(banco)
 
 
-def obter_servico_de_operacao(banco: Banco) -> ServicoDeOperacao:
-    return ServicoDeOperacao(RepositorioDeEscalas(banco), RepositorioDeBercos(banco))
+def obter_servico_de_operacao(banco: Banco, request: Request) -> ServicoDeOperacao:
+    return ServicoDeOperacao(
+        RepositorioDeEscalas(banco), RepositorioDeBercos(banco), request.app.state.previsoes
+    )
 
 
 def obter_servico_de_bercos(banco: Banco) -> ServicoDeBercos:

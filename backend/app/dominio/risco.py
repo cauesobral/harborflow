@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
+from typing import ClassVar
 
 from app.dominio.escala import Escala
 
@@ -11,6 +12,11 @@ class NivelDeImpacto(IntEnum):
     BAIXO = 1
     MEDIO = 2
     ALTO = 3
+
+
+class Fonte(StrEnum):
+    CLIMA = "CLIMA"
+    MARE = "MARE"
 
 
 class StatusDeRisco(StrEnum):
@@ -30,6 +36,8 @@ class LimitesDeAlerta:
 
 
 class EventoDeRisco(ABC):
+    fonte: ClassVar[Fonte]
+
     @property
     @abstractmethod
     def nivel(self) -> NivelDeImpacto: ...
@@ -40,6 +48,8 @@ class EventoDeRisco(ABC):
 
 @dataclass(frozen=True)
 class CondicaoClimatica(EventoDeRisco):
+    fonte = Fonte.CLIMA
+
     vento_ms: float
     chuva_mm: float
     limites: LimitesDeAlerta
@@ -65,6 +75,8 @@ class JanelaDeMare(EventoDeRisco):
 
     O bloqueio depende só da folga sob a quilha; a maré mínima do porto muda apenas o alerta.
     """
+
+    fonte = Fonte.MARE
 
     altura_m: float
     profundidade_canal_m: float

@@ -7,22 +7,28 @@ from pymongo.errors import DuplicateKeyError
 from app.banco import Documento
 from app.dominio.escala import SituacaoDaEscala
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
-from app.dominio.risco import CondicoesDoPorto
+from app.dominio.risco import CondicoesDoPorto, Fonte
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
-from app.servicos.conversao import para_berco, para_escala
+from app.servicos.conversao import para_berco, para_condicoes, para_escala
 from app.servicos.erros import Conflito, DadosInvalidos, NaoEncontrado
+from app.servicos.previsao import ServicoDePrevisao
 
-# Até a etapa de clima e maré, o risco de todos os navios é NAO_AVALIADO
-SEM_PREVISAO = CondicoesDoPorto(clima=None, mare=None)
+MOTIVOS = {Fonte.CLIMA: "clima", Fonte.MARE: "maré"}
 
 
 class ServicoDeOperacao:
     """Fila, atracações e painel de um porto."""
 
-    def __init__(self, escalas: RepositorioDeEscalas, bercos: RepositorioDeBercos) -> None:
+    def __init__(
+        self,
+        escalas: RepositorioDeEscalas,
+        bercos: RepositorioDeBercos,
+        previsoes: ServicoDePrevisao,
+    ) -> None:
         self._escalas = escalas
         self._bercos = bercos
+        self._previsoes = previsoes
 
     def listar(
         self, porto_id: str, situacao: SituacaoDaEscala, pular: int, limite: int
@@ -54,13 +60,14 @@ class ServicoDeOperacao:
 
     def atracar(
         self,
-        porto_id: str,
+        porto: Documento,
         escala_id: ObjectId,
         berco_id: ObjectId,
         politica: NomeDaPolitica | None,
         operador_id: ObjectId,
         agora: datetime,
     ) -> Documento:
+        porto_id = porto["_id"]
         documento = self._buscar(porto_id, escala_id)
         if documento["situacao"] != SituacaoDaEscala.NA_FILA:
             raise Conflito("O navio não está mais na fila.")
@@ -72,8 +79,9 @@ class ServicoDeOperacao:
         escala = para_escala(documento)
         if not para_berco(berco).aceita(escala):
             raise DadosInvalidos("O berço não aceita o tipo de carga ou o comprimento do navio.")
-        if SEM_PREVISAO.bloqueios(escala):
-            raise Conflito("As condições do porto não permitem atracar este navio agora.")
+        if bloqueios := self._condicoes(porto, agora).bloqueios(escala):
+            motivos = " e ".join(MOTIVOS[evento.fonte] for evento in bloqueios)
+            raise Conflito(f"As condições do porto impedem esta atracação agora: {motivos}.")
 
         atracacao = {
             "berco_id": berco_id,
@@ -102,24 +110,41 @@ class ServicoDeOperacao:
         """Libera todos os berços ocupados e devolve quantos foram."""
         return self._escalas.liberar_todas(porto_id, agora)
 
-    def fila(self, porto_id: str, politica: NomeDaPolitica) -> list[Documento]:
+    def fila(self, porto: Documento, politica: NomeDaPolitica, agora: datetime) -> list[Documento]:
         """Fila na ordem da política, com o risco e o tempo estimado de cada navio."""
-        return self._ordenar(self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA), politica)
+        fila = self._escalas.listar(porto["_id"], SituacaoDaEscala.NA_FILA)
+        return _ordenar(fila, politica, self._condicoes(porto, agora))
 
-    def painel(self, porto: Documento) -> dict[str, Any]:
+    def painel(self, porto: Documento, agora: datetime) -> dict[str, Any]:
         porto_id = porto["_id"]
         politica = NomeDaPolitica(porto["politica_padrao"])
         fila = self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA)
         atracadas = self._escalas.atracadas_por_berco(porto_id)
         bercos = self._bercos.listar(porto_id)
+        clima, mare = self._previsoes.obter(porto, agora)
+        condicoes = para_condicoes(porto, clima, mare)
         sugestao = POLITICAS[politica].sugerir(
             [para_escala(escala) for escala in fila],
             [para_berco(berco, ocupado=berco["_id"] in atracadas) for berco in bercos],
-            SEM_PREVISAO,
+            condicoes,
         )
         return {
             "porto": porto,
-            "fila": self._ordenar(fila, politica),
+            "clima": condicoes.clima
+            and {
+                "vento_ms": condicoes.clima.vento_ms,
+                "chuva_mm": condicoes.clima.chuva_mm,
+                "nivel": condicoes.clima.nivel.name,
+                "obtido_em": clima["obtido_em"],
+            },
+            "mare": condicoes.mare
+            and {
+                "altura_m": condicoes.mare.altura_m,
+                "profundidade_disponivel_m": condicoes.mare.profundidade_disponivel_m,
+                "nivel": condicoes.mare.nivel.name,
+                "obtido_em": mare["obtido_em"],
+            },
+            "fila": _ordenar(fila, politica, condicoes),
             "bercos": [{**berco, "escala": atracadas.get(berco["_id"])} for berco in bercos],
             "sugestao": sugestao
             and {
@@ -131,20 +156,26 @@ class ServicoDeOperacao:
             },
         }
 
-    def _ordenar(self, fila: list[Documento], politica: NomeDaPolitica) -> list[Documento]:
-        documentos = {str(escala["_id"]): escala for escala in fila}
-        ordenada = POLITICAS[politica].ordenar(map(para_escala, fila), SEM_PREVISAO)
-        return [
-            {
-                **documentos[escala.id],
-                "risco": SEM_PREVISAO.status(escala),
-                "tempo_estimado_h": escala.tempo_estimado_h,
-            }
-            for escala in ordenada
-        ]
+    def _condicoes(self, porto: Documento, agora: datetime) -> CondicoesDoPorto:
+        return para_condicoes(porto, *self._previsoes.obter(porto, agora))
 
     def _buscar(self, porto_id: str, escala_id: ObjectId) -> Documento:
         escala = self._escalas.por_id(porto_id, escala_id)
         if escala is None:
             raise NaoEncontrado("Escala não encontrada.")
         return escala
+
+
+def _ordenar(
+    fila: list[Documento], politica: NomeDaPolitica, condicoes: CondicoesDoPorto
+) -> list[Documento]:
+    documentos = {str(escala["_id"]): escala for escala in fila}
+    return [
+        {
+            **documentos[escala.id],
+            "risco": condicoes.status(escala),
+            "bloqueios": [evento.fonte for evento in condicoes.bloqueios(escala)],
+            "tempo_estimado_h": escala.tempo_estimado_h,
+        }
+        for escala in POLITICAS[politica].ordenar(map(para_escala, fila), condicoes)
+    ]

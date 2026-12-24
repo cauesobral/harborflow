@@ -5,6 +5,7 @@ description = "API do HarborFlow"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi",
+    "httpx2",
     "pwdlib[argon2]",
     "pydantic-settings",
     "pyjwt",
@@ -14,7 +15,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx2",
     "pytest",
     "ruff",
 ]

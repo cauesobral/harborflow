@@ -5,9 +5,10 @@ from pydantic import BaseModel, Field
 
 from app.dominio.escala import SituacaoDaEscala, TipoCarga
 from app.dominio.politicas import NomeDaPolitica
-from app.dominio.risco import StatusDeRisco
+from app.dominio.risco import Fonte, StatusDeRisco
 from app.esquemas.comum import EntradaDeCadastro, IdDoBanco, IdRecebido, Positivo, Texto
 
+Nivel = Literal["BAIXO", "MEDIO", "ALTO"]
 TiposDeCarga = Annotated[set[TipoCarga], Field(min_length=1)]
 
 
@@ -70,6 +71,7 @@ class EscalaSaida(BaseModel):
 
 class EscalaNaFila(EscalaSaida):
     risco: StatusDeRisco
+    bloqueios: list[Fonte] = Field(description="O que impede atracar agora")
     tempo_estimado_h: float
 
 
@@ -136,8 +138,26 @@ class SugestaoSaida(BaseModel):
     politica: NomeDaPolitica
 
 
+class ClimaSaida(BaseModel):
+    vento_ms: float
+    chuva_mm: float
+    nivel: Nivel
+    obtido_em: datetime
+
+
+class MareSaida(BaseModel):
+    altura_m: float = Field(description="Acima do nível de redução, a referência das cartas")
+    profundidade_disponivel_m: float
+    nivel: Nivel
+    obtido_em: datetime
+
+
 class PainelSaida(BaseModel):
+    """`clima` ou `mare` nulos significam previsão indisponível: o risco não foi avaliado."""
+
     porto: PortoSaida
+    clima: ClimaSaida | None
+    mare: MareSaida | None
     fila: list[EscalaNaFila]
     bercos: list[BercoComEscala]
     sugestao: SugestaoSaida | None

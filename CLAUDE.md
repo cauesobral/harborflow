@@ -11,7 +11,7 @@ O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual b
 O repositório tem duas partes:
 
 - **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
-- **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários, fila, berços, atracação e histórico. Falta o clima e a maré.
+- **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários, fila, berços, atracação, histórico, clima e maré.
 
 O front web ainda não existe. A logo, o símbolo, o favicon e as cores que ele deve usar estão em `docs/marca/`.
 
@@ -90,8 +90,6 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 ## Arquitetura da API
 
-Só falta criar `integracoes/`, que entra na etapa 6.
-
 `rotas/` (HTTP) → `servicos/` (caso de uso) → `dominio/` (regras puras, sem banco nem HTTP), `repositorios/` (MongoDB) e `integracoes/` (Open-Meteo). `esquemas/` valida entrada e saída com Pydantic. O serviço busca os dados, entrega ao domínio para decidir e grava pelo repositório.
 
 - PyMongo **síncrono**, com rotas `def` comuns. Consultas escritas à mão, sem ODM como o Beanie, para que fiquem explícitas. Não use Motor, que foi descontinuado.
@@ -105,7 +103,6 @@ Só falta criar `integracoes/`, que entra na etapa 6.
 - `risco.py`: `CondicaoClimatica` e `JanelaDeMare` recebem os `LimitesDeAlerta` do porto e calculam o próprio nível. Não há reclassificação posterior, como no app desktop.
 - `politicas.py`: as três estratégias. Empates seguem `chegou_em`.
 - Vento sempre em m/s; converta de km/h antes de chegar ao domínio.
-- `ServicoDeOperacao` usa `SEM_PREVISAO` no lugar das condições do porto até a etapa 6.
 - Clima ou maré ausente resulta em `NAO_AVALIADO`, nunca em `NORMAL`, mas não impede a sugestão de atracação.
 
 ### Dados no MongoDB
@@ -120,6 +117,12 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `app/colecoes.py` guarda validação (`$jsonSchema`) e índices de todas as coleções. Mudou o formato de um documento, mude lá também; `preparar_banco` reaplica as regras e pode rodar várias vezes.
 - `scripts/importar_json.py` lê os `info*.json` do app desktop. A `chegou_em` importada é fictícia, porque o JSON só guarda a ordem da fila. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
 - A profundidade do canal parte do nível de redução, e a Open-Meteo mede a maré a partir do nível médio do mar. Some `nivel_medio_m` do porto à altura recebida antes de criar a `JanelaDeMare`.
+
+### Clima e maré
+
+- `ServicoDePrevisao` tem uma instância por processo, criada em `main.py`, porque guarda travas e a espera após falhas. O cache de 1 hora fica em `previsoes`.
+- Falha da Open-Meteo nunca derruba uma rota: usa a previsão de até 6 horas atrás ou devolve None.
+- Os testes trocam a Open-Meteo pela `OpenMeteoFalsa` de `tests/conftest.py`; nenhum teste usa a rede.
 
 ### Acesso
 
@@ -159,7 +162,7 @@ Os commits saem com a identidade Git de Cauê, como autor e committer, e a mensa
 3. ~~Banco: coleções, índices, validação e importação dos JSON atuais.~~ Concluída.
 4. ~~Acesso: login, perfis e histórico de acessos.~~ Concluída.
 5. ~~Operação: escalas, berços, atracação e histórico.~~ Concluída.
-6. Clima e maré: previsão por porto, com cache no banco.
+6. ~~Clima e maré: previsão por porto, com cache no banco.~~ Concluída.
 7. Deploy: Atlas e Vercel.
 
 O front em React entra depois da etapa 5, em proposta própria.

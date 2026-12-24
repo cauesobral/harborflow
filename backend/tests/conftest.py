@@ -7,6 +7,7 @@ os.environ.setdefault("MONGODB_URI", "mongodb://localhost:27017")
 os.environ["JWT_SEGREDO"] = "segredo-usado-apenas-nos-testes-automatizados"
 os.environ["MONGODB_BANCO"] = "harborflow_teste"
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from pymongo.database import Database
@@ -14,8 +15,11 @@ from pymongo.database import Database
 from app.banco import Documento, criar_cliente
 from app.colecoes import preparar_banco
 from app.config import Config
+from app.integracoes.open_meteo import URL_CLIMA, OpenMeteo
 from app.main import app
+from app.repositorios.previsoes import RepositorioDePrevisoes
 from app.seguranca import gerar_hash
+from app.servicos.previsao import ServicoDePrevisao
 from scripts.portos_iniciais import PORTOS_INICIAIS
 
 SENHA = "maré-alta-123"
@@ -47,10 +51,43 @@ def pronto(banco: Database[Documento]) -> Database[Documento]:
     return banco
 
 
+class OpenMeteoFalsa:
+    """Responde no lugar da Open-Meteo. Um dado None simula a API fora do ar."""
+
+    def __init__(self) -> None:
+        self.vento_ms: float | None = None
+        self.chuva_mm: float | None = 0.0
+        self.mare_m: float | None = None
+        self.consultas = 0
+
+    def servico(self, banco: Database[Documento]) -> ServicoDePrevisao:
+        http = httpx2.Client(transport=httpx2.MockTransport(self._responder))
+        return ServicoDePrevisao(RepositorioDePrevisoes(banco), OpenMeteo(http))
+
+    def _responder(self, pedido: httpx2.Request) -> httpx2.Response:
+        self.consultas += 1
+        if str(pedido.url).startswith(URL_CLIMA):
+            dados = {"wind_speed_10m": self.vento_ms, "precipitation": self.chuva_mm}
+        else:
+            dados = {"sea_level_height_msl": self.mare_m}
+        if None in dados.values():
+            return httpx2.Response(429, json={"error": True, "reason": "limite"})
+        inicio = int(datetime.now(UTC).timestamp()) // 3600 * 3600
+        horas = [inicio + 3600 * i for i in range(-1, 24)]  # a hora pode virar no meio do teste
+        series = {campo: [valor] * 25 for campo, valor in dados.items()}
+        return httpx2.Response(200, json={"hourly": {"time": horas, **series}})
+
+
 @pytest.fixture
-def cliente(pronto: Database[Documento]) -> Iterator[TestClient]:
+def open_meteo() -> OpenMeteoFalsa:
+    return OpenMeteoFalsa()
+
+
+@pytest.fixture
+def cliente(pronto: Database[Documento], open_meteo: OpenMeteoFalsa) -> Iterator[TestClient]:
     # https: o cookie da sessão é Secure
     with TestClient(app, base_url="https://testserver") as cliente:
+        app.state.previsoes = open_meteo.servico(pronto)
         yield cliente
 
 

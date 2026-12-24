@@ -1,6 +1,6 @@
 # API do HarborFlow
 
-Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: já tem login, usuários, fila, berços, atracação e histórico. Falta o clima e a maré, por isso o risco de todos os navios aparece como `NAO_AVALIADO`. O aplicativo completo ainda é o de desktop, em `desktop/`.
+Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: já tem login, usuários, fila, berços, atracação, histórico, clima e maré. O aplicativo completo ainda é o de desktop, em `desktop/`.
 
 ## Rodar com Docker
 
@@ -91,10 +91,10 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 
 | Rota | O que faz |
 | --- | --- |
-| `GET /painel` | Fila, berços e próxima atracação sugerida |
+| `GET /painel` | Clima, maré, fila, berços e próxima atracação sugerida |
 | `GET /fila?politica=` | Prévia da fila com outra política |
 | `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios na fila |
-| `POST /atracacoes` | Atracar; responde `409` se o berço já estiver ocupado |
+| `POST /atracacoes` | Atracar; responde `409` se o berço estiver ocupado ou se o clima ou a maré impedirem |
 | `POST /atracacoes/{escala_id}/liberacao` | Liberar um berço |
 | `POST /turnos` | Avançar o turno, liberando todos os berços do porto |
 | `GET /historico` | Operações concluídas |
@@ -105,6 +105,15 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 `GET /api/v1/portos` lista os portos que o usuário pode acessar.
 
 Atracar é uma única escrita: o filtro só aceita a escala que ainda está na fila, e o índice único em `atracacao.berco_id` recusa um segundo navio no mesmo berço. Por isso não é preciso transação, mesmo com pedidos simultâneos.
+
+## Clima e maré
+
+A previsão vem da [Open-Meteo](https://open-meteo.com/), sem chave, com as coordenadas de cada porto. A coleção `previsoes` guarda um documento por porto e hora e serve de cache por 1 hora. As horas passadas são mantidas, como base para análises futuras.
+
+- O vento e a chuva bloqueiam a atracação acima dos limites do porto. A maré bloqueia quando a folga sob a quilha fica abaixo de 10% do calado.
+- Se a consulta falhar, a API usa a última previsão por até 6 horas e só tenta de novo depois de 5 minutos. Sem previsão, o painel traz `clima` ou `mare` nulo e o risco aparece como `NAO_AVALIADO`, sem impedir a atracação.
+- O plano gratuito é para uso não comercial e tem limite diário por IP. Em servidores com IP compartilhado, o limite pode já ter sido gasto por outros.
+- Os dados são da Open-Meteo, sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), e não servem para navegação.
 
 ## Camadas
 
@@ -117,4 +126,4 @@ Atracar é uma única escrita: o filtro só aceita a escala que ainda está na f
 | `app/repositorios/` | Ler e gravar no MongoDB | `@Repository` |
 | `app/integracoes/` | Consultar serviços externos | Cliente HTTP |
 
-`integracoes` será criada na etapa de clima e maré. `app/dependencias.py` monta os serviços para as rotas, o papel do contêiner do Spring, e `app/rotas/erros.py` traduz os erros de negócio em status HTTP, como um `@ControllerAdvice`.
+`app/dependencias.py` monta os serviços para as rotas, o papel do contêiner do Spring, e `app/rotas/erros.py` traduz os erros de negócio em status HTTP, como um `@ControllerAdvice`.
