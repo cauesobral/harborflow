@@ -25,7 +25,7 @@
       "entrypoint": "app.main:app",
       "functions": {
         "app/main.py": {
-          "maxDuration": 30,
+          "maxDuration": 120,
           "excludeFiles": "{tests/**,.venv/**,.env*,.pytest_cache/**,.ruff_cache/**}"
         }
       }

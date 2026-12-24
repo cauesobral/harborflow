@@ -21,6 +21,19 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  # Fila de relatórios. O painel fica em http://localhost:15672, com harborflow nos dois campos
+  fila:
+    image: rabbitmq:4-management-alpine
+    hostname: fila # o RabbitMQ guarda os dados com o nome da máquina
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: harborflow
+      RABBITMQ_DEFAULT_PASS: harborflow
+    volumes:
+      - dados-fila:/var/lib/rabbitmq
+
   # Cria coleções e índices, importa os dados de demonstração e encerra
   dados:
     build: ./backend
@@ -36,6 +49,7 @@ services:
       SMTP_SERVIDOR: correio
       SMTP_PORTA: "1025"
       SMTP_REMETENTE: harborflow@localhost
+      RABBITMQ_URL: amqp://harborflow:harborflow@fila:5672/%2F
     volumes:
       - ./desktop:/dados:ro
     depends_on:
@@ -53,6 +67,22 @@ services:
       correio:
         condition: service_started
 
+  # Dois consumidores na mesma fila: cada relatório vai para o que estiver livre.
+  # Para ter mais: docker compose up -d --scale consumidor=4
+  consumidor:
+    build: ./backend
+    command: python -m app.consumidor
+    environment: *ambiente
+    init: true
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+    depends_on:
+      dados:
+        condition: service_completed_successfully
+      fila:
+        condition: service_started
+
   site:
     build: ./frontend
     ports:
@@ -62,3 +92,4 @@ services:
 
 volumes:
   dados-mongo:
+  dados-fila:

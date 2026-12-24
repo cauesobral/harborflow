@@ -18,7 +18,7 @@ from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.usuarios import ServicoDeUsuarios
 from scripts.importar_json import importar
-from tests.conftest import CorreioFalso, GoogleFalso, OpenMeteoFalsa
+from tests.conftest import CorreioFalso, FilaFalsa, GoogleFalso, OpenMeteoFalsa
 
 BANCO = "harborflow_navegador"
 DESKTOP = Path(__file__).parents[2] / "desktop"
@@ -29,6 +29,7 @@ def main() -> None:
     os.environ["MONGODB_BANCO"] = BANCO
     os.environ["RECAPTCHA_CHAVE_DO_SITE"] = "chave-do-site"
     os.environ["RECAPTCHA_CHAVE_SECRETA"] = "chave-secreta"
+    os.environ["VERCEL"] = "1"  # sem consumidor ligado, a própria API gera os relatórios
     agora = datetime.now(UTC)
     with criar_cliente(Config()) as cliente:
         cliente.drop_database(BANCO)
@@ -47,6 +48,7 @@ def main() -> None:
         return servico.responder(pedido)
 
     api.criar_cliente_http = lambda: httpx2.Client(transport=httpx2.MockTransport(responder))
+    api.criar_fila = lambda _: FilaFalsa()
     api.criar_correio = lambda _: CorreioFalso()
     uvicorn.run(api.app, port=8001, log_level="warning")
 

@@ -26,8 +26,8 @@ Requer [uv](https://docs.astral.sh/uv/) e Docker. Detalhes em `backend/README.md
 # site (http://localhost:8080), API (http://localhost:8000/docs) e MongoDB, a partir da raiz
 docker compose up --build
 
-# desenvolvimento: só o banco e o Mailpit (e-mails em http://localhost:8025) no Docker
-docker compose up -d banco correio
+# desenvolvimento: só o banco, o Mailpit (e-mails em http://localhost:8025) e o RabbitMQ (painel em http://localhost:15672) no Docker
+docker compose up -d banco correio fila
 cd backend
 cp .env.example .env
 uv sync
@@ -35,11 +35,12 @@ uv run python -m scripts.importar_json   # coleções, índices e dados iniciais
 uv run python -m scripts.criar_admin admin  # primeiro usuário
 uv run python -m scripts.criar_visitante    # opcional: demonstração sem senha
 uv run uvicorn app.main:app --reload
+uv run python -m app.consumidor             # em outro terminal, para gerar os relatórios
 
 # verificações, as mesmas do CI
 uv run ruff check .
 uv run ruff format --check .
-uv run pytest                        # precisa do banco no ar
+uv run pytest                        # precisa do banco no ar; sem o RabbitMQ, pula a fila
 uv run pytest tests/dominio          # só as regras, sem precisar do banco
 ```
 
@@ -135,7 +136,7 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 ### Dados no MongoDB
 
-Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `previsoes` e `recuperacoes` (links de troca de senha, apagados após 1 hora).
+Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `relatorios` (pedidos e planilhas, apagados após 7 dias), `previsoes` e `recuperacoes` (links de troca de senha, apagados após 1 hora).
 
 - A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `ESPERADA` (anunciado, ainda não chegou) ou `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`.
 - O **histórico** traz toda escala com `chegou_em`, em qualquer situação: quem só foi anunciado, ou foi cancelado antes de chegar, fica de fora. O período filtra pela chegada.
@@ -156,6 +157,15 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `ServicoDePrevisao` tem uma instância por processo, criada em `main.py`, porque guarda travas e a espera após falhas. O cache de 1 hora fica em `previsoes`.
 - Falha da Open-Meteo nunca derruba uma rota: usa a previsão de até 6 horas atrás ou devolve None.
 - Os testes trocam a Open-Meteo pela `OpenMeteoFalsa` de `tests/conftest.py`; nenhum teste usa a rede.
+
+### Relatórios
+
+- `ServicoDeRelatorios.pedir` grava e publica; `gerar` consome. A mensagem leva só o id do pedido, e pode chegar repetida: `iniciar` ignora o que já terminou e conta as tentativas.
+- No Docker, `app/consumidor.py` fica ligado, com duas réplicas. Na Vercel (`VERCEL=1`), quem consome é a API, em `POST /relatorios/processar`, que o site chama enquanto houver pedido pendente. Decisão de Cauê: a Vercel não mantém um consumidor ligado de graça o mês todo.
+- Sem `RABBITMQ_URL`, o sino e o botão somem. Os perfis de consulta também não os veem.
+- A planilha usa a hora de Brasília e nunca trata texto como fórmula. É enviada em partes, porque a Vercel recusa respostas inteiras acima de 4,5 MB.
+- Os testes usam a `FilaFalsa` de `tests/conftest.py`; só `tests/test_fila.py` usa o RabbitMQ de verdade.
+- Não use `rabbitmq-diagnostics` para saber se o contêiner subiu: antes da hora, ele cria um arquivo que impede a partida.
 
 ### Acesso
 
@@ -204,6 +214,7 @@ Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no me
 - SonarQube Cloud, no plano gratuito, para qualidade e cobertura.
 - pytest, Ruff e GitHub Actions no back-end; os testes de `desktop/` continuam em `unittest`.
 - JWT + Argon2 para autenticação.
+- RabbitMQ com `pika` para os relatórios: Docker em desenvolvimento, CloudAMQP gratuito em produção.
 - Front-end separado do back-end, em React + TypeScript.
 - Docker para desenvolvimento local.
 - Custo zero: sem AWS; deploy no máximo na Vercel.
@@ -246,6 +257,6 @@ Depois delas, Cauê pediu regras iguais às dos portos reais, em três pacotes:
 Pedido seguinte de Cauê (F5), em duas partes:
 
 1. ~~Histórico em grade, com status, horários e filtros de várias opções.~~ Concluída.
-2. Relatório entre datas por mensageria, com aviso no sino do cabeçalho e download. Decidido: RabbitMQ. Em aberto: onde rodar o consumidor em produção.
+2. ~~Relatório entre datas por mensageria (RabbitMQ), com aviso no sino do cabeçalho e download.~~ Concluída; falta Cauê criar o CloudAMQP e definir `RABBITMQ_URL` na Vercel.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

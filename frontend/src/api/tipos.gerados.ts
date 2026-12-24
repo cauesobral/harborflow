@@ -514,6 +514,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portos/{porto_id}/relatorios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir Relatorio
+         * @description Põe na fila uma planilha com os navios que chegaram no período.
+         */
+        post: operations["pedir_relatorio_api_v1_portos__porto_id__relatorios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Relatorios
+         * @description Os últimos relatórios de quem está conectado, de todos os portos.
+         */
+        get: operations["listar_relatorios_api_v1_relatorios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/vistos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar Vistos
+         * @description Tira os relatórios da contagem de notificações.
+         */
+        post: operations["marcar_vistos_api_v1_relatorios_vistos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/processar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Processar Relatorios
+         * @description Na Vercel, consome a fila até esvaziar. Onde há consumidores ligados, não faz nada.
+         */
+        post: operations["processar_relatorios_api_v1_relatorios_processar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/relatorios/{relatorio_id}/arquivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baixar Relatorio */
+        get: operations["baixar_relatorio_api_v1_relatorios__relatorio_id__arquivo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1331,6 +1428,63 @@ export interface components {
             /** Motivo */
             motivo: string | null;
         };
+        /**
+         * RelatorioEntrada
+         * @description Dias da chegada dos navios, no horário de Brasília. Os dois entram no relatório.
+         */
+        RelatorioEntrada: {
+            /**
+             * De
+             * Format: date
+             */
+            de: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+        };
+        /** RelatorioSaida */
+        RelatorioSaida: {
+            /** Id */
+            id: string;
+            /** Porto Nome */
+            porto_nome: string;
+            /**
+             * De
+             * Format: date
+             */
+            de: string;
+            /**
+             * Ate
+             * Format: date
+             */
+            ate: string;
+            situacao: components["schemas"]["SituacaoDoRelatorio"];
+            /**
+             * Pedido Em
+             * Format: date-time
+             */
+            pedido_em: string;
+            /** Concluido Em */
+            concluido_em?: string | null;
+            /** Navios */
+            navios?: number | null;
+            /** Motivo Da Falha */
+            motivo_da_falha?: string | null;
+            /** Visto */
+            visto: boolean;
+        };
+        /** RelatoriosSaida */
+        RelatoriosSaida: {
+            /**
+             * Disponivel
+             * @description Falso se a API não tiver uma fila configurada
+             */
+            disponivel: boolean;
+            /** Relatorios */
+            relatorios: components["schemas"]["RelatorioSaida"][];
+        };
         /** SaudeSaida */
         SaudeSaida: {
             /**
@@ -1350,6 +1504,11 @@ export interface components {
          * @enum {string}
          */
         SituacaoDaEscala: "ESPERADA" | "NA_FILA" | "ATRACADA" | "CONCLUIDA" | "CANCELADA";
+        /**
+         * SituacaoDoRelatorio
+         * @enum {string}
+         */
+        SituacaoDoRelatorio: "NA_FILA" | "PROCESSANDO" | "PRONTO" | "FALHOU";
         /**
          * StatusDeRisco
          * @enum {string}
@@ -1465,6 +1624,11 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VistosEntrada */
+        VistosEntrada: {
+            /** Ids */
+            ids: string[];
         };
     };
     responses: never;
@@ -2464,6 +2628,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpcoesDoHistorico"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pedir_relatorio_api_v1_portos__porto_id__relatorios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelatorioEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_relatorios_api_v1_relatorios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatoriosSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    marcar_vistos_api_v1_relatorios_vistos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VistosEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    processar_relatorios_api_v1_relatorios_processar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    baixar_relatorio_api_v1_relatorios__relatorio_id__arquivo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                relatorio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description Validation Error */

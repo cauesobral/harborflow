@@ -35,6 +35,7 @@ def test_visitante_nao_altera_nada(visitante: TestClient) -> None:
             escala_id=ObjectId(),
             berco_id=ObjectId(),
             usuario_id=ObjectId(),
+            relatorio_id=ObjectId(),
             evento="CHEGADA",
         )
         assert visitante.request(metodo, url, json={}).status_code == 403, (metodo, rota)

@@ -79,6 +79,18 @@ Só com as duas do reCAPTCHA, o cadastro já funciona. A recuperação de senha 
 
 As contas criadas antes não têm e-mail. Informe-o em **Administração > Usuários**, a começar pela sua, para poder recuperar a senha.
 
+## 6. Relatórios com RabbitMQ
+
+Enquanto `RABBITMQ_URL` não existir, o sino e o botão **Gerar relatório** não aparecem.
+
+1. **Atualize o banco primeiro.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele cria a coleção `relatorios`, que apaga cada planilha depois de 7 dias, e o índice do Histórico.
+2. **RabbitMQ.** Em [customer.cloudamqp.com](https://customer.cloudamqp.com/), crie uma instância no plano gratuito **Little Lemur**, que não pede cartão, em uma região perto de São Paulo. Escolha RabbitMQ, não LavinMQ.
+3. **Variável.** Na página da instância, copie a **URL**, que começa com `amqps://` e contém a senha. Na Vercel, crie `RABBITMQ_URL` com ela, só para **Production**, e publique de novo.
+
+Na Vercel não há um consumidor sempre ligado. Depois de cada pedido, o site chama `POST /relatorios/processar`, e a API consome a fila até esvaziar. Os consumidores que ficam ligados e dividem o trabalho rodam no Docker.
+
+O plano gratuito aceita [20 conexões e 1 milhão de mensagens por mês](https://cloudamqp.com/pricing). A instância é apagada depois de dois meses sem uso, com aviso por e-mail.
+
 ## Testar a configuração localmente
 
 Com o banco do Docker no ar e as variáveis do `backend/.env.example` definidas no terminal, na raiz:

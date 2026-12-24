@@ -50,7 +50,8 @@ As regras seguem as dos portos brasileiros:
 - a fila respeita o tipo de atracação e a ordem de chegada, e sair da ordem exige um motivo;
 - o navio só atraca com as anuências dos seis órgãos, calado compatível e vento dentro do limite do porto;
 - a operação tem paradas, produtividade mínima e mudança de berço;
-- o plano de berços prevê quem ocupa cada berço nos próximos dias.
+- o plano de berços prevê quem ocupa cada berço nos próximos dias;
+- o histórico tem filtros combinados e gera planilhas por período, processadas em uma fila do RabbitMQ.
 
 Para rodar na sua máquina e operar o porto, basta o Docker. Na raiz do repositório:
 
@@ -66,6 +67,7 @@ Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com n
 | Site | React, TypeScript, Vite, React Query, Tailwind | [`frontend/`](frontend/README.md) |
 | API | Python, FastAPI, Pydantic, PyMongo | [`backend/`](backend/README.md) |
 | Banco | MongoDB | [Modelo e consultas](backend/README.md#banco) |
+| Mensageria | RabbitMQ, com vários consumidores | [Relatórios](backend/README.md#relatórios) |
 | Testes | pytest, Vitest, Playwright, axe | GitHub Actions |
 | Qualidade | Ruff, Biome, SonarQube Cloud | [Painel do projeto](https://sonarcloud.io/project/overview?id=cauesobral_harborflow) |
 | Publicação | Vercel e MongoDB Atlas, nos planos gratuitos | [`docs/publicacao.md`](docs/publicacao.md) |

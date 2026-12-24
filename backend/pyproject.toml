@@ -7,15 +7,19 @@ dependencies = [
     "email-validator",
     "fastapi",
     "httpx2",
+    "pika",
     "pwdlib[argon2]",
     "pydantic-settings",
     "pyjwt",
     "pymongo",
+    "tzdata ; sys_platform == 'win32'",
     "uvicorn",
+    "xlsxwriter",
 ]
 
 [dependency-groups]
 dev = [
+    "openpyxl",
     "pytest",
     "pytest-cov",
     "ruff",

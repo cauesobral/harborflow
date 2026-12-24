@@ -14,16 +14,19 @@ from app.dominio.escala import Anuente, SituacaoDaEscala, TipoCarga, TipoDeAtrac
 from app.dominio.movimentacao import Evento
 from app.dominio.operacao import MotivoDaParada
 from app.dominio.politicas import NomeDaPolitica
+from app.dominio.relatorio import SituacaoDoRelatorio
 from app.dominio.usuario import PERFIS_DE_CONSULTA, EventoDeAcesso, Perfil
 
 RETENCAO_DE_ACESSOS_S = 90 * 24 * 60 * 60
 VALIDADE_DA_RECUPERACAO_S = 60 * 60
+RETENCAO_DE_RELATORIOS_S = 7 * 24 * 60 * 60
 
 TEXTO = {"bsonType": "string", "minLength": 1}
 NUMERO = {"bsonType": "number"}
 POSITIVO = {"bsonType": "number", "minimum": 0, "exclusiveMinimum": True}
 NAO_NEGATIVO = {"bsonType": "number", "minimum": 0}
 DATA = {"bsonType": "date"}
+DIA = {"bsonType": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
 ID = {"bsonType": "objectId"}
 BOOLEANO = {"bsonType": "bool"}
 TIPO_CARGA = {"enum": list(TipoCarga)}
@@ -249,6 +252,26 @@ PREVISAO = objeto(
     }
 )
 
+RELATORIO = objeto(
+    {
+        "usuario_id": ID,
+        "porto_id": TEXTO,
+        "porto_nome": TEXTO,
+        # Dias, não instantes: o MongoDB só tem data com hora
+        "de": DIA,
+        "ate": DIA,
+        "situacao": {"enum": list(SituacaoDoRelatorio)},
+        "pedido_em": DATA,
+        "concluido_em": DATA,
+        "tentativas": QUANTIDADE,
+        "visto": BOOLEANO,
+        "navios": QUANTIDADE,
+        "motivo_da_falha": TEXTO,
+        "arquivo": {"bsonType": "binData"},
+    },
+    opcionais=("concluido_em", "navios", "motivo_da_falha", "arquivo"),
+)
+
 COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
     "portos": (PORTO, []),
     "bercos": (
@@ -314,6 +337,16 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
             IndexModel("criada_em", name="expiracao", expireAfterSeconds=VALIDADE_DA_RECUPERACAO_S),
             IndexModel("token_hash", name="token_unico", unique=True),
             IndexModel("usuario_id", name="pedidos_do_usuario"),
+        ],
+    ),
+    "relatorios": (
+        RELATORIO,
+        [
+            IndexModel("pedido_em", name="expiracao", expireAfterSeconds=RETENCAO_DE_RELATORIOS_S),
+            IndexModel(
+                [("usuario_id", ASCENDING), ("pedido_em", DESCENDING)],
+                name="relatorios_do_usuario",
+            ),
         ],
     ),
     "previsoes": (

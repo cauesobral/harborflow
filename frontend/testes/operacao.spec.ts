@@ -88,6 +88,22 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
     await page.getByRole('button', { name: 'Diário: MSC Aurora' }).click()
     await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(6)
     await conferirAcessibilidade(page)
+    await page.keyboard.press('Escape')
+  })
+
+  await test.step('pede um relatório e o baixa pelo sino', async () => {
+    const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    await page.getByRole('button', { name: 'Gerar relatório' }).click()
+    await page.getByLabel('Primeiro dia').fill('2026-01-01')
+    await page.getByLabel('Último dia').fill(hoje)
+    await conferirAcessibilidade(page)
+    await page.getByRole('button', { name: 'Gerar', exact: true }).click()
+    await page.getByRole('button', { name: 'Notificações, 1 nova' }).click()
+    await expect(page.getByRole('button', { name: 'Notificações', exact: true })).toBeVisible()
+    await conferirAcessibilidade(page)
+    const download = page.waitForEvent('download')
+    await page.getByRole('link', { name: /Baixar planilha.*Porto de Santos/ }).click()
+    expect((await download).suggestedFilename()).toBe(`navios-santos-2026-01-01-a-${hoje}.xlsx`)
   })
 })
 

@@ -19,6 +19,7 @@ import { Paginas, POR_PAGINA } from '@/componentes/Paginacao'
 import { type Opcao, SelecaoMultipla } from '@/componentes/SelecaoMultipla'
 import { Tabela } from '@/componentes/Tabela'
 import { Diario } from '@/funcionalidades/movimentacao/Diario'
+import { PedirRelatorio } from '@/funcionalidades/relatorios/PedirRelatorio'
 import {
   type Filtros,
   paraConsulta,
@@ -46,6 +47,7 @@ export function PaginaDeHistorico() {
     <Pagina
       titulo="Histórico"
       descricao="Todos os navios que já chegaram ao porto, da chegada mais recente à mais antiga."
+      acao={<PedirRelatorio de={filtros.de} ate={filtros.ate} />}
     >
       <BarraDeFiltros
         portoId={porto.id}
@@ -206,7 +208,13 @@ function Grade({ escalas, aoAbrir }: { escalas: Escala[]; aoAbrir: (escala: Esca
             ),
         },
         { nome: 'Chegou', valor: (e) => e.chegou_em && momento(e.chegou_em) },
-        { nome: 'Atracou', valor: (e) => e.atracacao && momento(e.atracacao.inicio) },
+        {
+          nome: 'Atracou',
+          valor: (e) => {
+            const primeira = e.atracacoes_anteriores[0] ?? e.atracacao
+            return primeira && momento(primeira.inicio)
+          },
+        },
         { nome: 'Saiu', valor: (e) => e.atracacao?.fim && momento(e.atracacao.fim) },
         { nome: 'Espera', valor: (e) => tempo(e.tempos.espera_para_atracar_h) },
         { nome: 'Atracado', valor: (e) => tempo(e.tempos.atracado_h) },

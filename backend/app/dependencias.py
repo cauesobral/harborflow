@@ -3,20 +3,24 @@
 from typing import Annotated
 
 from fastapi import Cookie, Depends, Request
+from pymongo.database import Database
 
 from app.banco import Banco, Documento
 from app.config import Config
 from app.dominio.usuario import PERFIS_DE_CONSULTA, Perfil
+from app.integracoes.fila import FilaDeRelatorios
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
+from app.repositorios.relatorios import RepositorioDeRelatorios
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.bercos import ServicoDeBercos
 from app.servicos.contas import ServicoDeContas
 from app.servicos.erros import NaoEncontrado, SemPermissao
 from app.servicos.operacao import ServicoDeOperacao
+from app.servicos.relatorios import ServicoDeRelatorios
 from app.servicos.robos import ProtecaoContraRobos
 from app.servicos.sessao import Origem, ServicoDeSessao
 from app.servicos.usuarios import ServicoDeUsuarios
@@ -106,6 +110,29 @@ def obter_servico_de_contas(
 Contas = Annotated[ServicoDeContas, Depends(obter_servico_de_contas)]
 
 
+def montar_servico_de_relatorios(
+    banco: Database[Documento], fila: FilaDeRelatorios | None
+) -> ServicoDeRelatorios:
+    """Também usada pelo consumidor da fila, que roda fora da API."""
+    return ServicoDeRelatorios(
+        RepositorioDeRelatorios(banco),
+        RepositorioDeEscalas(banco),
+        fila,
+    )
+
+
+def obter_servico_de_relatorios(banco: Banco, request: Request) -> ServicoDeRelatorios:
+    return montar_servico_de_relatorios(banco, request.app.state.fila)
+
+
+def processa_na_api(config: Annotated[Config, Depends(obter_config)]) -> bool:
+    return config.na_vercel
+
+
+Relatorios = Annotated[ServicoDeRelatorios, Depends(obter_servico_de_relatorios)]
+ProcessaNaApi = Annotated[bool, Depends(processa_na_api)]
+
+
 def usuario_atual(
     sessoes: Sessoes,
     token: Annotated[str | None, Cookie(alias=COOKIE_DA_SESSAO, include_in_schema=False)] = None,
@@ -125,6 +152,22 @@ def administrador_atual(usuario: UsuarioAtual) -> Documento:
 AdministradorAtual = Annotated[Documento, Depends(administrador_atual)]
 
 
+def operador_atual(usuario: UsuarioAtual) -> Documento:
+    """Barra quem só consulta, em rotas que alteram algo fora de um porto."""
+    _conferir_se_opera(usuario)
+    return usuario
+
+
+OperadorAtual = Annotated[Documento, Depends(operador_atual)]
+
+
+def _conferir_se_opera(usuario: Documento) -> None:
+    if usuario["perfil"] == Perfil.VISITANTE:
+        raise SemPermissao("Na demonstração, você pode ver tudo, mas não alterar.")
+    if usuario["perfil"] in PERFIS_DE_CONSULTA:
+        raise SemPermissao("Sua conta é só para consulta. Peça acesso a um administrador.")
+
+
 def porto_permitido(
     porto_id: str, request: Request, usuario: UsuarioAtual, portos: Portos
 ) -> Documento:
@@ -133,10 +176,8 @@ def porto_permitido(
     O operador só acessa o próprio, e os perfis de consulta não alteram nada. Essa regra fica
     aqui, e não em cada rota, para valer também nas que forem criadas depois.
     """
-    if usuario["perfil"] in PERFIS_DE_CONSULTA and request.method not in METODOS_DE_CONSULTA:
-        if usuario["perfil"] == Perfil.VISITANTE:
-            raise SemPermissao("Na demonstração, você pode ver tudo, mas não alterar.")
-        raise SemPermissao("Sua conta é só para consulta. Peça acesso a um administrador.")
+    if request.method not in METODOS_DE_CONSULTA:
+        _conferir_se_opera(usuario)
     if usuario["perfil"] == Perfil.OPERADOR and usuario["porto_id"] != porto_id:
         raise SemPermissao("Você não tem acesso a este porto.")
     porto = portos.por_id(porto_id)

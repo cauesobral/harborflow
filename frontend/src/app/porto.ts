@@ -20,7 +20,8 @@ export const usePorto = () => useOutletContext<ContextoDoPorto>()
 const PERFIS_QUE_OPERAM: Perfil[] = ['OPERADOR', 'ADMINISTRADOR']
 
 /** Falso para quem só consulta. Quem barra as alterações é a API. */
-export const usePodeOperar = () => PERFIS_QUE_OPERAM.includes(usePorto().usuario.perfil)
+export const usePodeOperar = () => podeOperar(usePorto().usuario)
+export const podeOperar = ({ perfil }: Usuario) => PERFIS_QUE_OPERAM.includes(perfil)
 
 /** Recarrega o porto também quando falha: um 409 indica que outra pessoa mudou a fila. */
 export function useOperacao<Entrada, Saida>(

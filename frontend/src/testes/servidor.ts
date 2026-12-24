@@ -126,6 +126,7 @@ export const servidor = setupServer(
     HttpResponse.json({ recaptcha_chave: null, cadastro: false, recuperacao: false }),
   ),
   http.get(`${API}/portos`, () => HttpResponse.json([santos])),
+  http.get(`${API}/relatorios`, () => HttpResponse.json({ disponivel: false, relatorios: [] })),
   http.get(`${API}/portos/santos/escalas`, () => HttpResponse.json([])),
   http.get(`${API}/portos/santos/painel`, () => HttpResponse.json(painel())),
 )

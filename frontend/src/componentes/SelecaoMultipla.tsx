@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { MarcarOpcao } from './Campo'
+import { usePainelSuspenso } from './usePainelSuspenso'
 
 export type Opcao = { valor: string; nome: string }
 
@@ -16,24 +17,8 @@ const MUITAS_OPCOES = 8
 /** Combo em que dá para marcar várias opções. Nenhuma marcada significa todas. */
 export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) {
   const id = useId()
-  const raiz = useRef<HTMLDivElement>(null)
-  const botao = useRef<HTMLButtonElement>(null)
-  const [aberta, setAberta] = useState(false)
+  const { raiz, botao, aberto, setAberto, aoTeclar } = usePainelSuspenso<HTMLDivElement>()
   const [busca, setBusca] = useState('')
-
-  useEffect(() => {
-    if (!aberta) return
-    const fecharFora = (evento: Event) => {
-      if (!raiz.current?.contains(evento.target as Node)) setAberta(false)
-    }
-    // O foco cobre quem sai com o Tab; o toque, quem clica em uma área sem foco
-    document.addEventListener('pointerdown', fecharFora)
-    document.addEventListener('focusin', fecharFora)
-    return () => {
-      document.removeEventListener('pointerdown', fecharFora)
-      document.removeEventListener('focusin', fecharFora)
-    }
-  }, [aberta])
 
   const visiveis = opcoes.filter(({ nome }) => semAcento(nome).includes(semAcento(busca)))
 
@@ -45,15 +30,7 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: só fecha a lista com Esc, vindo dos campos de dentro
-    <div
-      ref={raiz}
-      className="relative grid content-start gap-1"
-      onKeyDown={(evento) => {
-        if (evento.key !== 'Escape' || !aberta) return
-        setAberta(false)
-        botao.current?.focus()
-      }}
-    >
+    <div ref={raiz} className="relative grid content-start gap-1" onKeyDown={aoTeclar}>
       <span id={`${id}-rotulo`} className="font-medium">
         {rotulo}
       </span>
@@ -61,12 +38,12 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
         ref={botao}
         id={`${id}-botao`}
         type="button"
-        aria-expanded={aberta}
-        aria-controls={aberta ? `${id}-lista` : undefined}
+        aria-expanded={aberto}
+        aria-controls={aberto ? `${id}-lista` : undefined}
         aria-labelledby={`${id}-rotulo ${id}-botao`}
         onClick={() => {
           setBusca('')
-          setAberta(!aberta)
+          setAberto(!aberto)
         }}
         className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border-[1.5px] border-suave bg-white px-3 py-2 text-left"
       >
@@ -74,12 +51,12 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
         <svg
           aria-hidden="true"
           viewBox="0 0 12 8"
-          className={`h-2 w-3 shrink-0 fill-none stroke-2 stroke-current ${aberta ? 'rotate-180' : ''}`}
+          className={`h-2 w-3 shrink-0 fill-none stroke-2 stroke-current ${aberto ? 'rotate-180' : ''}`}
         >
           <path d="m1 1 5 5 5-5" />
         </svg>
       </button>
-      {aberta && (
+      {aberto && (
         <fieldset
           id={`${id}-lista`}
           aria-labelledby={`${id}-rotulo`}

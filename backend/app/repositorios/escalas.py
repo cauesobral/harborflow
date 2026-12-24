@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -81,6 +81,14 @@ class RepositorioDeEscalas:
             .to_list()
         )
         return escalas, self._escalas.count_documents(consulta)
+
+    def chegadas(self, porto_id: str, de: datetime, ate: datetime) -> Iterator[Documento]:
+        """Uma escala por vez, da chegada mais antiga à mais nova."""
+        consulta = _consulta_do_historico(porto_id, FiltroDoHistorico(de=de, ate=ate))
+        with self._escalas.find(consulta).sort(
+            [("chegou_em", ASCENDING), ("_id", ASCENDING)]
+        ) as cursor:
+            yield from cursor
 
     def navios_do_historico(self, porto_id: str) -> list[str]:
         consulta = _consulta_do_historico(porto_id, FiltroDoHistorico())

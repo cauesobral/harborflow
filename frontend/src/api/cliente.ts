@@ -23,6 +23,7 @@ export type Politica = Esquemas['NomeDaPolitica']
 export type MotivoDaParada = Esquemas['MotivoDaParada']
 export type Plano = Esquemas['PlanoSaida']
 export type Evento = Esquemas['Evento']
+export type Relatorio = Esquemas['RelatorioSaida']
 export type Perfil = Esquemas['Perfil']
 export type Acesso = Esquemas['AcessoSaida']
 

@@ -25,6 +25,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      fila:
+        image: rabbitmq:4-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: harborflow
+          RABBITMQ_DEFAULT_PASS: harborflow
+        ports:
+          - 5672:5672
+        # Não use rabbitmq-diagnostics: antes da hora, ele cria um arquivo que impede a partida
+        options: >-
+          --health-cmd "nc -z localhost 5672"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
         with:

@@ -16,6 +16,7 @@ Isso cria as coleções, importa os portos, navios e berços do app de desktop e
 - Saúde: http://localhost:8000/api/v1/saude
 - Documentação interativa: http://localhost:8000/docs
 - E-mails enviados: http://localhost:8025
+- Painel do RabbitMQ: http://localhost:15672, com `harborflow` no usuário e na senha
 
 Para entrar, crie o primeiro administrador:
 
@@ -31,10 +32,10 @@ docker compose exec api python -m scripts.criar_visitante
 
 ## Desenvolver
 
-Requer [uv](https://docs.astral.sh/uv/) e Docker. Na raiz, suba só o banco e o Mailpit e entre na pasta:
+Requer [uv](https://docs.astral.sh/uv/) e Docker. Na raiz, suba só o banco, o Mailpit e o RabbitMQ e entre na pasta:
 
 ```bash
-docker compose up -d banco correio
+docker compose up -d banco correio fila
 cd backend
 cp .env.example .env
 uv sync
@@ -44,12 +45,18 @@ uv run uvicorn app.main:app --reload
 
 O `.env.example` já liga o cadastro e a recuperação de senha, com as chaves de teste do Google. Os e-mails não são entregues: aparecem em http://localhost:8025, no Mailpit.
 
+Para gerar os relatórios, deixe um consumidor rodando em outro terminal. Pode haver vários:
+
+```bash
+uv run python -m app.consumidor
+```
+
 Verificações, as mesmas do CI:
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run pytest                  # precisa do banco no ar
+uv run pytest                  # precisa do banco no ar; sem o RabbitMQ, pula os testes da fila
 uv run pytest tests/dominio    # só as regras, sem banco
 uv run pytest --cov            # com a cobertura de testes
 ```
@@ -58,7 +65,7 @@ Os testes usam o banco `harborflow_teste`, separado do banco de desenvolvimento.
 
 ## Banco
 
-`app/colecoes.py` define a validação e os índices das sete coleções, no papel que o Flyway teria em um banco relacional. O script de importação aplica essas regras e pode rodar de novo sem duplicar dados nem desfazer mudanças. Para recomeçar do zero, use `docker compose down -v`.
+`app/colecoes.py` define a validação e os índices das oito coleções, no papel que o Flyway teria em um banco relacional. O script de importação aplica essas regras e pode rodar de novo sem duplicar dados nem desfazer mudanças. Para recomeçar do zero, use `docker compose down -v`.
 
 Para explorar os dados com o `mongosh`:
 
@@ -121,6 +128,7 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `POST /escalas/{id}/mudanca-de-berco` | Levar o navio atracado a outro berço |
 | `GET /historico` | Navios que já chegaram, com filtros por situação, navio, carga, berço e período da chegada; cada filtro aceita vários valores |
 | `GET /historico/opcoes` | Navios e berços que podem ser escolhidos nos filtros |
+| `POST /relatorios` | Pedir uma planilha com os navios que chegaram no período; responde `202` e gera depois |
 | `GET /bercos` | Berços e quem está em cada um |
 | `POST /bercos`, `PATCH` e `DELETE /bercos/{id}` | Gerenciar berços (administrador) |
 | `PATCH /configuracao` | Limites de alerta e política padrão (administrador) |
@@ -140,6 +148,23 @@ Os horários seguem as etapas que a ANTAQ mede: chegada, atracação, início e 
 Cada navio da fila traz os berços livres que o aceitam, e a maré traz o maior calado que passa agora. Assim, quem consome a API não precisa repetir as regras de atracação.
 
 Atracar é uma única escrita: o filtro só aceita a escala que ainda está na fila, e o índice único em `atracacao.berco_id` recusa um segundo navio no mesmo berço. Por isso não é preciso transação, mesmo com pedidos simultâneos.
+
+## Relatórios
+
+Gerar a planilha de um ano pode demorar, então quem pede não espera. A API grava o pedido, publica o id dele no RabbitMQ e responde na hora. Um consumidor recebe a mensagem, lê os navios um a um, monta o `.xlsx` e o guarda no MongoDB. O site mostra o aviso no sino.
+
+| Rota em `/api/v1` | O que faz |
+| --- | --- |
+| `GET /relatorios` | Relatórios de quem está conectado, dos últimos 7 dias |
+| `GET /relatorios/{id}/arquivo` | Baixar a planilha |
+| `POST /relatorios/vistos` | Tirar da contagem do sino |
+| `POST /relatorios/processar` | Consumir a fila dentro da API; só tem efeito na Vercel |
+
+- **Balanceamento.** Vários consumidores escutam a mesma fila, e o RabbitMQ entrega cada pedido a um que esteja livre (`prefetch` de 1). O `compose.yaml` sobe dois; para ter mais, `docker compose up -d --scale consumidor=4`.
+- **Falhas.** A mensagem só é confirmada depois que a planilha está gravada. Se o consumidor cair, o RabbitMQ a entrega a outro. Depois de três tentativas, o relatório é marcado como falho.
+- **Memória.** As escalas são lidas e escritas uma por vez. Em um teste com 20 mil navios, cada planilha levou menos de 4 segundos.
+
+Para quem vem do Java: o `pika` faz o papel do cliente do RabbitMQ, e `app/consumidor.py`, o de um `@RabbitListener`.
 
 ## Clima e maré
 

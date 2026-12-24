@@ -17,6 +17,7 @@ from app.banco import Documento, criar_cliente
 from app.colecoes import preparar_banco
 from app.config import Config
 from app.integracoes.correio import FalhaNoEnvio
+from app.integracoes.fila import FalhaNaFila, FilaDeRelatorios, Tratar
 from app.integracoes.open_meteo import URL_CLIMA, OpenMeteo
 from app.integracoes.recaptcha import Recaptcha
 from app.main import app
@@ -93,8 +94,8 @@ def cliente(pronto: Database[Documento], open_meteo: OpenMeteoFalsa) -> Iterator
     # https: o cookie da sessão é Secure
     with TestClient(app, base_url="https://testserver") as cliente:
         app.state.previsoes = open_meteo.servico(pronto)
-        # O .env do desenvolvedor pode ligar os dois
-        app.state.recaptcha = app.state.correio = None
+        # O .env do desenvolvedor pode ligar todos
+        app.state.recaptcha = app.state.correio = app.state.fila = None
         yield cliente
 
 
@@ -115,6 +116,30 @@ class GoogleFalso:
         else:
             dados = {"success": b"response=humano" in pedido.content}
         return httpx2.Response(self.status, json=dados)
+
+
+class FilaFalsa(FilaDeRelatorios):
+    """No lugar do RabbitMQ: guarda as mensagens na memória."""
+
+    def __init__(self) -> None:
+        self.mensagens: list[str] = []
+        self.fora_do_ar = False
+
+    def publicar(self, relatorio_id: str) -> None:
+        if self.fora_do_ar:
+            raise FalhaNaFila("AMQPConnectionError")
+        self.mensagens.append(relatorio_id)
+
+    def esvaziar(self, tratar: Tratar, segundos: float) -> int:
+        if self.fora_do_ar:
+            raise FalhaNaFila("AMQPConnectionError")
+        tratadas = 0
+        while self.mensagens:
+            mensagem = self.mensagens.pop(0)
+            if not tratar(mensagem):
+                self.mensagens.append(mensagem)
+            tratadas += 1
+        return tratadas
 
 
 class CorreioFalso:

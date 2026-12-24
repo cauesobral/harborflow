@@ -31,6 +31,9 @@ export const doCampo = (valor: string) => new Date(valor).toISOString()
 
 export const momento = (iso: string) => dataHora.format(new Date(iso))
 
+/** Um dia sem hora, como 2026-12-24. Sem passar por Date, que o leria em UTC. */
+export const dia = (iso: string) => iso.split('-').reverse().join('/')
+
 export const CARGAS: Record<TipoCarga, string> = {
   CONTEINERES: 'Contêineres',
   GRANEL_SOLIDO: 'Granel sólido',
