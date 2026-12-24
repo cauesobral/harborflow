@@ -18,7 +18,9 @@ CAMPOS_CONFERIDOS = (
     "anuencias",
     "chegada_prevista",
     "chegou_em",
+    "na_fila_desde",
     "atracacao",
+    "atracacoes_anteriores",
 )
 
 
@@ -62,22 +64,29 @@ class RepositorioDeEscalas:
         )
 
     def usa_berco(self, porto_id: str, berco_id: ObjectId, *, so_atracadas: bool = False) -> bool:
-        filtro: Documento = {"porto_id": porto_id, "atracacao.berco_id": berco_id}
+        filtro: Documento = {"porto_id": porto_id}
         if so_atracadas:
-            filtro["situacao"] = SituacaoDaEscala.ATRACADA
+            filtro |= {"situacao": SituacaoDaEscala.ATRACADA, "atracacao.berco_id": berco_id}
+        else:
+            filtro["$or"] = [
+                {"atracacao.berco_id": berco_id},
+                {"atracacoes_anteriores.berco_id": berco_id},
+            ]
         return self._escalas.find_one(filtro, {"_id": 1}) is not None
 
     def ha_outro_navio(
         self, berco_id: ObjectId, inicio: datetime, fim: datetime | None, exceto: ObjectId
     ) -> bool:
         """Se outra escala ocupou o berço em parte do período. `fim` None vai até agora."""
+        # `$not` com `$lte` também aceita `fim` nulo, de quem ainda está no berço
+        periodo: Documento = {"berco_id": berco_id, "fim": {"$not": {"$lte": inicio}}}
+        if fim:
+            periodo["inicio"] = {"$lt": fim}
+        atual = {f"atracacao.{campo}": condicao for campo, condicao in periodo.items()}
         filtro: Documento = {
             "_id": {"$ne": exceto},
-            "atracacao.berco_id": berco_id,
-            "$or": [{"atracacao.fim": None}, {"atracacao.fim": {"$gt": inicio}}],
+            "$or": [atual, {"atracacoes_anteriores": {"$elemMatch": periodo}}],
         }
-        if fim:
-            filtro["atracacao.inicio"] = {"$lt": fim}
         return self._escalas.find_one(filtro, {"_id": 1}) is not None
 
     def inserir(self, escala: Documento) -> Documento:

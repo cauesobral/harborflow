@@ -65,7 +65,13 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
 
   await test.step('registra a operação e a saída, e a escala vai para o histórico', async () => {
     await page.getByRole('link', { name: 'Movimentação' }).click()
-    for (const acao of ['Iniciar operação', 'Encerrar operação', 'Registrar saída']) {
+    for (const acao of [
+      'Iniciar operação',
+      'Parar operação',
+      'Retomar operação',
+      'Encerrar operação',
+      'Registrar saída',
+    ]) {
       await page.getByRole('button', { name: `${acao}: MSC Aurora` }).click()
       await page.getByRole('dialog').getByRole('button', { name: acao }).click()
       await expect(page.getByRole('dialog')).toBeHidden()
@@ -73,7 +79,7 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
     await page.getByRole('link', { name: 'Histórico' }).click()
     await expect(page.getByRole('row', { name: /MSC Aurora.*B1.*Tipo de atracação/ })).toBeVisible()
     await page.getByRole('button', { name: 'Diário: MSC Aurora' }).click()
-    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(4)
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(6)
     await conferirAcessibilidade(page)
   })
 })
@@ -104,6 +110,7 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
   for (const caminho of [
     'painel',
     'movimentacao',
+    'plano',
     'navios',
     'politicas',
     'historico',
@@ -162,12 +169,14 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   await page.getByRole('button', { name: 'Ver demonstração' }).click()
   await expect(page.getByLabel('Porto', { exact: true })).toBeVisible()
 
-  for (const caminho of ['painel', 'movimentacao', 'navios', 'politicas', 'historico']) {
+  for (const caminho of ['painel', 'movimentacao', 'plano', 'navios', 'politicas', 'historico']) {
     await page.goto(`/portos/rio/${caminho}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText('Carregando…')).toHaveCount(0)
     await expect(
-      page.getByRole('button', { name: /Atracar|Registrar|Iniciar|Encerrar|Incluir|Editar/ }),
+      page.getByRole('button', {
+        name: /Atracar|Registrar|Iniciar|Encerrar|Parar|Mudar|Perdeu|Incluir|Editar/,
+      }),
     ).toHaveCount(0)
     await conferirAcessibilidade(page)
   }

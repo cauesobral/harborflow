@@ -1,15 +1,13 @@
 import { type ReactNode, useState } from 'react'
-import type { Escala, EscalaNaFila, Evento, Painel } from '@/api/cliente'
+import type { Escala, Painel } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { CARGAS, EVENTOS, momento, volume } from '@/componentes/formatos'
+import { CARGAS, EVENTOS, MOTIVOS_DE_PARADA, momento, volume } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { usePainel } from './consultas'
-import { DialogoDeAtracacao } from './DialogoDeAtracacao'
-import { DialogoDeEvento } from './DialogoDeEvento'
-import { Diario } from './Diario'
+import { type Janela, JanelaDaEscala } from './JanelaDaEscala'
 
 export function PaginaDeMovimentacao() {
   const { porto } = usePorto()
@@ -24,27 +22,13 @@ export function PaginaDeMovimentacao() {
   )
 }
 
-type Janela =
-  | { tipo: 'atracar'; escala: EscalaNaFila }
-  | { tipo: 'diario'; escala: Escala }
-  | { tipo: 'registrar'; escala: Escala; evento: Exclude<Evento, 'ATRACACAO'> }
-
 function Listas({ painel }: { painel: Painel }) {
-  const { porto, esperadas, fila, bercos, sugestao } = painel
+  const { esperadas, fila, bercos } = painel
   const [janela, setJanela] = useState<Janela | null>(null)
   const atracadas = bercos.flatMap((berco) => berco.escala ?? [])
-  const fechar = () => setJanela(null)
 
   const acoes = (escala: Escala) => (
-    <Acoes
-      escala={escala}
-      aoRegistrar={(evento) => {
-        const naFila = fila.find((e) => e.id === escala.id)
-        if (evento !== 'ATRACACAO') setJanela({ tipo: 'registrar', escala, evento })
-        else if (naFila) setJanela({ tipo: 'atracar', escala: naFila })
-      }}
-      aoAbrirDiario={() => setJanela({ tipo: 'diario', escala })}
-    />
+    <Acoes escala={escala} aoEscolher={(acao) => setJanela({ escala, acao })} />
   )
   const navio = { nome: 'Navio', valor: (e: Escala) => e.navio.nome }
   const carga = {
@@ -64,7 +48,7 @@ function Listas({ painel }: { painel: Painel }) {
             { nome: 'Berço', valor: (e) => e.atracacao?.berco_identificador },
             carga,
             { nome: 'Atracou', valor: (e) => e.atracacao && momento(e.atracacao.inicio) },
-            { nome: 'Operação', valor: operacao },
+            { nome: 'Operação', valor: (e) => <Operacao escala={e} clima={painel.clima} /> },
           ]}
           acoes={acoes}
         />
@@ -74,11 +58,7 @@ function Listas({ painel }: { painel: Painel }) {
           legenda="Navios fundeados"
           itens={fila}
           chave={(e) => e.id}
-          colunas={[
-            navio,
-            carga,
-            { nome: 'Chegou', valor: (e) => e.chegou_em && momento(e.chegou_em) },
-          ]}
+          colunas={[navio, carga, { nome: 'Chegou', valor: chegada }]}
           acoes={acoes}
         />
       </Secao>
@@ -103,20 +83,8 @@ function Listas({ painel }: { painel: Painel }) {
         />
       </Secao>
 
-      {janela?.tipo === 'atracar' && (
-        <DialogoDeAtracacao
-          escala={fila.find((e) => e.id === janela.escala.id) ?? janela.escala}
-          bercos={bercos}
-          sugestao={sugestao}
-          portoId={porto.id}
-          aoFechar={fechar}
-        />
-      )}
-      {janela?.tipo === 'registrar' && (
-        <DialogoDeEvento {...janela} portoId={porto.id} aoFechar={fechar} />
-      )}
-      {janela?.tipo === 'diario' && (
-        <Diario escala={janela.escala} portoId={porto.id} aoFechar={fechar} />
+      {janela && (
+        <JanelaDaEscala janela={janela} painel={painel} aoFechar={() => setJanela(null)} />
       )}
     </div>
   )
@@ -145,12 +113,10 @@ function Secao({
 
 function Acoes({
   escala,
-  aoRegistrar,
-  aoAbrirDiario,
+  aoEscolher,
 }: {
   escala: Escala
-  aoRegistrar: (evento: Evento) => void
-  aoAbrirDiario: () => void
+  aoEscolher: (acao: Janela['acao']) => void
 }) {
   const podeOperar = usePodeOperar()
   const { nome } = escala.navio
@@ -163,7 +129,7 @@ function Acoes({
             variante="secundario"
             tamanho="pequeno"
             aria-label={`${EVENTOS[evento].acao}: ${nome}`}
-            onClick={() => aoRegistrar(evento)}
+            onClick={() => aoEscolher(evento)}
           >
             {EVENTOS[evento].acao}
           </Botao>
@@ -172,7 +138,7 @@ function Acoes({
         variante="secundario"
         tamanho="pequeno"
         aria-label={`Diário: ${nome}`}
-        onClick={aoAbrirDiario}
+        onClick={() => aoEscolher('DIARIO')}
       >
         Diário
       </Botao>
@@ -180,8 +146,41 @@ function Acoes({
   )
 }
 
-function operacao({ atracacao }: Escala): string {
+function chegada({ chegou_em, na_fila_desde }: Escala): ReactNode {
+  return (
+    <>
+      {chegou_em && momento(chegou_em)}
+      {na_fila_desde && (
+        <span className="block text-sm text-suave">Perdeu a vez em {momento(na_fila_desde)}</span>
+      )}
+    </>
+  )
+}
+
+function Operacao({ escala, clima }: { escala: Escala; clima: Painel['clima'] }) {
+  const { atracacao, produtividade, carga } = escala
   if (atracacao?.operacao_fim) return `Encerrada em ${momento(atracacao.operacao_fim)}`
-  if (atracacao?.operacao_inicio) return `Desde ${momento(atracacao.operacao_inicio)}`
-  return 'Não iniciada'
+  if (!atracacao?.operacao_inicio) return 'Não iniciada'
+  const parada = atracacao.paradas.find((p) => !p.fim)
+  const alertas = [
+    !parada && clima?.cargas_paradas.includes(carga.tipo) && 'Chove: pare a operação',
+    produtividade?.abaixo_da_minima && 'Abaixo da produtividade mínima',
+  ].filter(Boolean)
+  return (
+    <>
+      {parada
+        ? `Parada desde ${momento(parada.inicio)}: ${MOTIVOS_DE_PARADA[parada.motivo].toLowerCase()}`
+        : `Desde ${momento(atracacao.operacao_inicio)}`}
+      {produtividade?.prazo && !produtividade.abaixo_da_minima && (
+        <span className="block text-sm text-suave">
+          Terminar até {momento(produtividade.prazo)}
+        </span>
+      )}
+      {alertas.map((alerta) => (
+        <strong key={String(alerta)} className="block font-semibold text-erro text-sm">
+          {alerta}
+        </strong>
+      ))}
+    </>
+  )
 }

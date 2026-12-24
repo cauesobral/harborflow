@@ -15,22 +15,51 @@ ATRACADO = linha((Evento.CHEGADA, 0), (Evento.ATRACACAO, 3))
 AGORA = CHEGADA + timedelta(hours=10)
 
 
+NO_BERCO = {Evento.INICIO_DA_OPERACAO, Evento.MUDANCA_DE_BERCO, Evento.DESATRACACAO}
+
+
 @pytest.mark.parametrize(
-    ("ate", "situacao", "proximos"),
+    ("ultimo", "situacao", "proximos"),
     [
-        (0, SituacaoDaEscala.ESPERADA, (Evento.CHEGADA,)),
-        (1, SituacaoDaEscala.NA_FILA, (Evento.ATRACACAO,)),
-        (2, SituacaoDaEscala.ATRACADA, (Evento.INICIO_DA_OPERACAO, Evento.DESATRACACAO)),
-        (3, SituacaoDaEscala.ATRACADA, (Evento.FIM_DA_OPERACAO,)),
-        (4, SituacaoDaEscala.ATRACADA, (Evento.DESATRACACAO,)),
-        (5, SituacaoDaEscala.CONCLUIDA, ()),
-        (1, SituacaoDaEscala.CANCELADA, ()),
+        (Evento.CHEGADA, SituacaoDaEscala.ESPERADA, {Evento.CHEGADA}),
+        (Evento.CHEGADA, SituacaoDaEscala.NA_FILA, {Evento.ATRACACAO, Evento.PERDA_DA_VEZ}),
+        (Evento.PERDA_DA_VEZ, SituacaoDaEscala.NA_FILA, {Evento.ATRACACAO, Evento.PERDA_DA_VEZ}),
+        (Evento.ATRACACAO, SituacaoDaEscala.ATRACADA, NO_BERCO),
+        (Evento.MUDANCA_DE_BERCO, SituacaoDaEscala.ATRACADA, NO_BERCO),
+        (
+            Evento.INICIO_DA_OPERACAO,
+            SituacaoDaEscala.ATRACADA,
+            {Evento.FIM_DA_OPERACAO, Evento.PARADA},
+        ),
+        (Evento.PARADA, SituacaoDaEscala.ATRACADA, {Evento.RETOMADA}),
+        (
+            Evento.FIM_DA_OPERACAO,
+            SituacaoDaEscala.ATRACADA,
+            {Evento.DESATRACACAO, Evento.MUDANCA_DE_BERCO},
+        ),
+        (Evento.DESATRACACAO, SituacaoDaEscala.CONCLUIDA, set()),
+        (Evento.CHEGADA, SituacaoDaEscala.CANCELADA, set()),
     ],
 )
-def test_proximos_eventos(ate: int, situacao: SituacaoDaEscala, proximos: tuple) -> None:
-    completa = linha(*[(evento, i) for i, evento in enumerate(Evento)])
+def test_proximos_eventos(ultimo: Evento, situacao: SituacaoDaEscala, proximos: set) -> None:
+    assert set(linha((ultimo, 0)).proximos(situacao)) == proximos
 
-    assert LinhaDoTempo(completa.marcos[:ate]).proximos(situacao) == proximos
+
+def test_tempos_somam_paradas_e_mudancas_de_berco() -> None:
+    tempos = linha(
+        (Evento.CHEGADA, 0),
+        (Evento.PERDA_DA_VEZ, 1),
+        (Evento.ATRACACAO, 4),
+        (Evento.MUDANCA_DE_BERCO, 5),
+        (Evento.INICIO_DA_OPERACAO, 7),
+        (Evento.PARADA, 8),
+        (Evento.RETOMADA, 10),
+        (Evento.FIM_DA_OPERACAO, 11),
+    ).tempos()
+
+    assert tempos.espera_para_atracar_h == 4
+    assert tempos.espera_para_operar_h == 3
+    assert tempos.operacao_h == 4
 
 
 def test_horario_de_um_evento_novo() -> None:

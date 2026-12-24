@@ -217,6 +217,10 @@ def test_gerenciar_bercos(admin: TestClient, bercos: list[str]) -> None:
     assert admin.patch(b3, json={"identificador": "B2"}).status_code == 409
     assert admin.patch(b3, json={"tipos_carga": []}).status_code == 422
     assert admin.patch(b3, json={"comprimento_max_m": 260}).json()["comprimento_max_m"] == 260
+    pranchas = {"GRANEL_SOLIDO": 12000}
+    com_prancha = admin.patch(b3, json={"pranchas_minimas": pranchas})
+    assert com_prancha.json()["pranchas_minimas"] == pranchas
+    assert admin.patch(b3, json={"pranchas_minimas": {"AREIA": 1}}).status_code == 422
     assert admin.patch(b3, json={"calado_max_m": 12}).json()["calado_max_m"] == 12
     assert admin.patch(b3, json={"identificador": "B4"}).json()["calado_max_m"] == 12
     assert admin.patch(b3, json={"calado_max_m": None}).json()["calado_max_m"] is None

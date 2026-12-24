@@ -1,8 +1,7 @@
-import type { Berco, Escala, EscalaNaFila, Painel } from '@/api/cliente'
+import type { Berco, Escala, EscalaNaFila, Evento, Painel } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { EVENTOS, metros, metrosExatos } from '@/componentes/formatos'
-import type { EventoRegistravel } from '@/funcionalidades/movimentacao/consultas'
 
 // Medidas do desenho, em pixels. A altura é fixa e a escala vertical acompanha a profundidade.
 const AR = 58
@@ -15,7 +14,7 @@ const MARGEM = 10
 type Props = {
   painel: Painel
   sugerido?: EscalaNaFila
-  aoRegistrar: (escala: Escala, evento: EventoRegistravel) => void
+  aoRegistrar: (escala: Escala, evento: Evento) => void
 }
 
 /** Corte do cais: cada navio aparece em escala de calado e comprimento sobre a profundidade. */
@@ -69,7 +68,7 @@ function ProximoPasso({
   aoRegistrar: Props['aoRegistrar']
 }) {
   const [evento] = escala.proximos_eventos
-  if (!evento || evento === 'ATRACACAO') return null
+  if (!evento) return null
   return (
     <Botao
       variante="secundario"

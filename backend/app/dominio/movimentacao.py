@@ -14,18 +14,28 @@ TOLERANCIA = timedelta(minutes=5)
 
 class Evento(StrEnum):
     CHEGADA = "CHEGADA"  # entrada na área de fundeio; define a posição na fila
+    PERDA_DA_VEZ = "PERDA_DA_VEZ"  # recusou o berço ou mudou o pedido; vai para o fim da fila
     ATRACACAO = "ATRACACAO"
+    MUDANCA_DE_BERCO = "MUDANCA_DE_BERCO"
     INICIO_DA_OPERACAO = "INICIO_DA_OPERACAO"
+    PARADA = "PARADA"
+    RETOMADA = "RETOMADA"
     FIM_DA_OPERACAO = "FIM_DA_OPERACAO"
     DESATRACACAO = "DESATRACACAO"
 
 
+_NO_BERCO = (Evento.INICIO_DA_OPERACAO, Evento.MUDANCA_DE_BERCO, Evento.DESATRACACAO)
+_OPERANDO = (Evento.FIM_DA_OPERACAO, Evento.PARADA)
 SEGUINTES: dict[Evento, tuple[Evento, ...]] = {
-    Evento.CHEGADA: (Evento.ATRACACAO,),
+    Evento.CHEGADA: (Evento.ATRACACAO, Evento.PERDA_DA_VEZ),
+    Evento.PERDA_DA_VEZ: (Evento.ATRACACAO, Evento.PERDA_DA_VEZ),
     # Um navio pode sair sem operar, por exemplo depois de só abastecer
-    Evento.ATRACACAO: (Evento.INICIO_DA_OPERACAO, Evento.DESATRACACAO),
-    Evento.INICIO_DA_OPERACAO: (Evento.FIM_DA_OPERACAO,),
-    Evento.FIM_DA_OPERACAO: (Evento.DESATRACACAO,),
+    Evento.ATRACACAO: _NO_BERCO,
+    Evento.MUDANCA_DE_BERCO: _NO_BERCO,
+    Evento.INICIO_DA_OPERACAO: _OPERANDO,
+    Evento.PARADA: (Evento.RETOMADA,),
+    Evento.RETOMADA: _OPERANDO,
+    Evento.FIM_DA_OPERACAO: (Evento.DESATRACACAO, Evento.MUDANCA_DE_BERCO),
     Evento.DESATRACACAO: (),
 }
 
@@ -61,8 +71,13 @@ class Tempos:
 # Em que tempo entra o intervalo que começa em cada evento
 ETAPAS: dict[Evento, str] = {
     Evento.CHEGADA: "espera_para_atracar_h",
+    Evento.PERDA_DA_VEZ: "espera_para_atracar_h",
     Evento.ATRACACAO: "espera_para_operar_h",
+    Evento.MUDANCA_DE_BERCO: "espera_para_operar_h",
+    # O tempo de operação da ANTAQ inclui as paradas
     Evento.INICIO_DA_OPERACAO: "operacao_h",
+    Evento.PARADA: "operacao_h",
+    Evento.RETOMADA: "operacao_h",
     Evento.FIM_DA_OPERACAO: "espera_para_sair_h",
 }
 

@@ -61,6 +61,7 @@ class Navio:
     capacidade: float
     imo: str | None = None
     boca_m: float | None = None
+    arqueacao_bruta: float | None = None
 
 
 def imo_valido(imo: str) -> bool:
@@ -89,7 +90,13 @@ class Escala:
     chegou_em: datetime
     tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
     anuencias: frozenset[Anuente] = frozenset(Anuente)
+    # Muda quando o navio perde a vez; sem isso, vale a chegada
+    na_fila_desde: datetime | None = None
     id: str | None = None
+
+    @property
+    def posicao_na_fila(self) -> datetime:
+        return self.na_fila_desde or self.chegou_em
 
     @property
     def anuencias_pendentes(self) -> list[Anuente]:

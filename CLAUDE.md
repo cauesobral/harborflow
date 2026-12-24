@@ -127,7 +127,10 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 - Vento sempre em m/s; converta de km/h antes de chegar ao domínio.
 - Clima ou maré ausente resulta em `NAO_AVALIADO`, nunca em `NORMAL`, mas não impede a sugestão de atracação.
 
-- `movimentacao.py`: os eventos da escala (chegada, atracação, início e fim da operação, saída), a ordem entre eles e os tempos medidos pela ANTAQ. O tempo nunca avança sozinho: o controlador registra a hora real, e horário futuro ou fora de ordem é recusado.
+- `movimentacao.py`: os eventos da escala (chegada, perda da vez, atracação, mudança de berço, início, parada, retomada e fim da operação, saída), a ordem entre eles e os tempos medidos pela ANTAQ. O tempo nunca avança sozinho: o controlador registra a hora real, e horário futuro ou fora de ordem é recusado.
+- `operacao.py`: paradas e produtividade. Só chuva, vento e infraestrutura do porto (`EXCLUDENTES`) saem da conta. A prancha mínima é copiada do berço para a atracação, para que o cadastro não altere o histórico.
+- `plano.py`: distribui a fila e os navios esperados pelos berços; é uma previsão, nunca é gravada.
+- `manobra.py`: mínimo de práticos (obrigatório) e de rebocadores (só referência).
 - `TipoCarga` segue os quatro perfis da ANTAQ. Os nomes antigos (`GRANEL`, `PETROLEO`) ainda são lidos, por `_missing_`.
 
 ### Dados no MongoDB
@@ -138,6 +141,8 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - Um índice único parcial em `atracacao.berco_id`, válido para `situacao: "ATRACADA"`, garante um navio por berço sem transação. A ocupação é calculada a partir das escalas ativas; nunca a grave também no berço.
 
 - Toda mudança de situação confere a situação atual no filtro da própria escrita (`repositorios/escalas.py`). Não troque por ler e depois gravar.
+- `atracacao` é sempre a atual; os berços por onde o navio passou ficam em `atracacoes_anteriores`. Quem procura o uso de um berço precisa olhar os dois.
+- `na_fila_desde` só existe em quem perdeu a vez e vale no lugar de `chegou_em` na ordem da fila.
 - Cada evento ou correção acrescenta um item a `registros`, o diário da escala. Nunca edite nem apague um registro.
 - `scripts/atualizar_dados.py`, chamado pelo `importar_json`, converte documentos de versões anteriores.
 - Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
@@ -234,6 +239,6 @@ Depois delas, Cauê pediu regras iguais às dos portos reais, em três pacotes:
 
 1. ~~A: tela Movimentação, com a hora real de cada evento, no lugar de "Avançar turno"; navios esperados, IMO e perfis de carga da ANTAQ.~~ Concluído.
 2. ~~B: tipos de atracação, motivo para sair da ordem, vento por porto, calado por berço, anuências e chuva sobre a operação.~~ Concluído, com base na norma de Santos de 2021; falta conferir a de 2026 (NAP SUPOP.OPR.021.2026).
-3. C: paradas, produtividade mínima, mudança de berço, plano de berços, práticos e rebocadores.
+3. ~~C: paradas, produtividade mínima, mudança de berço, plano de berços, práticos e rebocadores.~~ Concluído.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

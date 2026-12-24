@@ -63,6 +63,9 @@ export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): Escala
     chegou_em: '2026-12-24T12:00:00Z',
     situacao: 'NA_FILA',
     atracacao: null,
+    atracacoes_anteriores: [],
+    produtividade: null,
+    manobra_minima: { praticos: 1, rebocadores: null },
     registros: [],
     proximos_eventos: ['ATRACACAO'],
     tempos: SEM_TEMPOS,
@@ -79,6 +82,7 @@ export function painel(campos: Partial<Painel> = {}): Painel {
   const berco = {
     comprimento_max_m: 300,
     tipos_carga: ['GRANEL_SOLIDO' as const],
+    pranchas_minimas: {},
     em_manutencao: false,
     escala: null,
   }

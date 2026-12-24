@@ -1,0 +1,56 @@
+"""Plano de berços: a previsão de quem ocupa cada berço e quando."""
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+from app.dominio.berco import Berco
+from app.dominio.escala import Escala
+
+# Um navio desatraca, o canal fica livre e o seguinte faz a manobra de atracação
+INTERVALO_ENTRE_NAVIOS = timedelta(hours=2)
+
+
+@dataclass(frozen=True, slots=True)
+class Ocupacao:
+    escala: Escala
+    berco: Berco
+    inicio: datetime
+    fim: datetime
+
+
+@dataclass(slots=True)
+class Plano:
+    ocupacoes: list[Ocupacao] = field(default_factory=list)
+    sem_berco: list[Escala] = field(default_factory=list)
+
+
+def planejar(
+    navios: Iterable[Escala],
+    bercos: Sequence[Berco],
+    livre_em: Mapping[str, datetime],
+    agora: datetime,
+) -> Plano:
+    """Dá a cada navio, na ordem recebida, o berço que o atende mais cedo.
+
+    `livre_em` traz a saída prevista de quem está atracado, pelo id do berço. O navio que ainda
+    vai chegar ocupa o berço a partir da chegada. O plano não prevê vento, chuva nem maré.
+    """
+    disponivel = {
+        berco.id: max(livre_em[berco.id] + INTERVALO_ENTRE_NAVIOS, agora)
+        if berco.id in livre_em
+        else agora
+        for berco in bercos
+    }
+    plano = Plano()
+    for escala in navios:
+        possiveis = [b for b in bercos if not b.em_manutencao and b.comporta(escala)]
+        if not possiveis:
+            plano.sem_berco.append(escala)
+            continue
+        berco = min(possiveis, key=lambda b: disponivel[b.id])
+        inicio = max(disponivel[berco.id], escala.chegou_em)
+        fim = inicio + timedelta(hours=escala.tempo_estimado_h)
+        plano.ocupacoes.append(Ocupacao(escala, berco, inicio, fim))
+        disponivel[berco.id] = fim + INTERVALO_ENTRE_NAVIOS
+    return plano

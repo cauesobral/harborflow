@@ -50,6 +50,7 @@ test('valida e inclui um navio na fila', async () => {
       capacidade: 80000,
       imo: '9074729',
       boca_m: null,
+      arqueacao_bruta: null,
     },
     carga: { tipo: 'GRANEL_SOLIDO', volume: 70000, origem: '', destino: '' },
     calado_m: 12.5,

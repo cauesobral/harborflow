@@ -1,4 +1,11 @@
-import type { Anuente, Evento, Politica, TipoCarga, TipoDeAtracacao } from '@/api/cliente'
+import type {
+  Anuente,
+  Evento,
+  MotivoDaParada,
+  Politica,
+  TipoCarga,
+  TipoDeAtracacao,
+} from '@/api/cliente'
 
 const numero = (casas: number) =>
   new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
@@ -34,10 +41,23 @@ export const CARGAS: Record<TipoCarga, string> = {
 /** Nome de cada evento e a ação que o registra. */
 export const EVENTOS: Record<Evento, { nome: string; acao: string }> = {
   CHEGADA: { nome: 'Chegada', acao: 'Registrar chegada' },
+  PERDA_DA_VEZ: { nome: 'Perda da vez', acao: 'Perdeu a vez' },
   ATRACACAO: { nome: 'Atracação', acao: 'Atracar' },
+  MUDANCA_DE_BERCO: { nome: 'Mudança de berço', acao: 'Mudar de berço' },
   INICIO_DA_OPERACAO: { nome: 'Início da operação', acao: 'Iniciar operação' },
+  PARADA: { nome: 'Parada', acao: 'Parar operação' },
+  RETOMADA: { nome: 'Retomada', acao: 'Retomar operação' },
   FIM_DA_OPERACAO: { nome: 'Fim da operação', acao: 'Encerrar operação' },
   DESATRACACAO: { nome: 'Saída', acao: 'Registrar saída' },
+}
+
+export const MOTIVOS_DE_PARADA: Record<MotivoDaParada, string> = {
+  CHUVA: 'Chuva',
+  VENTO: 'Vento',
+  INFRAESTRUTURA_DO_PORTO: 'Infraestrutura do porto',
+  EQUIPAMENTO: 'Equipamento do terminal',
+  FALTA_DE_CARGA: 'Falta de carga',
+  OUTRO: 'Outro motivo',
 }
 
 export const TIPOS_DE_CARGA = Object.keys(CARGAS) as [TipoCarga, ...TipoCarga[]]

@@ -12,6 +12,7 @@ from pymongo.database import Database
 from app.banco import Documento
 from app.dominio.escala import Anuente, SituacaoDaEscala, TipoCarga, TipoDeAtracacao
 from app.dominio.movimentacao import Evento
+from app.dominio.operacao import MotivoDaParada
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.usuario import PERFIS_DE_CONSULTA, EventoDeAcesso, Perfil
 
@@ -72,10 +73,19 @@ BERCO = objeto(
             "items": TIPO_CARGA,
         },
         "calado_max_m": ou_nulo(POSITIVO),
+        # Volume mínimo por dia, em cada carga
+        "pranchas_minimas": {
+            "bsonType": "object",
+            "properties": {tipo.value: POSITIVO for tipo in TipoCarga},
+            "additionalProperties": False,
+        },
         "em_manutencao": BOOLEANO,
     },
-    opcionais=("calado_max_m",),
+    opcionais=("calado_max_m", "pranchas_minimas"),
 )
+
+PARADA = objeto({"motivo": {"enum": list(MotivoDaParada)}, "inicio": DATA, "fim": ou_nulo(DATA)})
+QUANTIDADE = {"bsonType": "int", "minimum": 0}
 
 ATRACACAO = objeto(
     {
@@ -87,9 +97,20 @@ ATRACACAO = objeto(
         "fim": ou_nulo(DATA),
         "operador_id": ID,
         "politica": ou_nulo(POLITICA),
+        "paradas": {"bsonType": "array", "items": PARADA},
+        "prancha_minima": ou_nulo(POSITIVO),
+        "praticos": ou_nulo(QUANTIDADE),
+        "rebocadores": ou_nulo(QUANTIDADE),
     },
-    # As atracações anteriores ao registro de eventos não têm
-    opcionais=("operacao_inicio", "operacao_fim"),
+    # As atracações mais antigas não têm
+    opcionais=(
+        "operacao_inicio",
+        "operacao_fim",
+        "paradas",
+        "prancha_minima",
+        "praticos",
+        "rebocadores",
+    ),
 )
 
 # Diário da escala: só cresce. Uma correção é um registro novo, com o horário que substituiu
@@ -114,8 +135,9 @@ ESCALA = objeto(
                 "capacidade": POSITIVO,
                 "imo": ou_nulo({"bsonType": "string", "pattern": "^[0-9]{7}$"}),
                 "boca_m": ou_nulo(POSITIVO),
+                "arqueacao_bruta": ou_nulo(POSITIVO),
             },
-            opcionais=("imo", "boca_m"),
+            opcionais=("imo", "boca_m", "arqueacao_bruta"),
         ),
         "calado_m": POSITIVO,
         "carga": objeto(
@@ -130,8 +152,11 @@ ESCALA = objeto(
         "anuencias": {"bsonType": "array", "uniqueItems": True, "items": {"enum": list(Anuente)}},
         "chegada_prevista": ou_nulo(DATA),
         "chegou_em": DATA,
+        "na_fila_desde": DATA,
         "situacao": {"enum": list(SituacaoDaEscala)},
         "atracacao": ATRACACAO,
+        # Berços por onde o navio já passou nesta escala
+        "atracacoes_anteriores": {"bsonType": "array", "items": ATRACACAO},
         "registros": {"bsonType": "array", "items": REGISTRO},
     },
     opcionais=(
@@ -139,7 +164,9 @@ ESCALA = objeto(
         "anuencias",
         "chegada_prevista",
         "chegou_em",
+        "na_fila_desde",
         "atracacao",
+        "atracacoes_anteriores",
         "registros",
     ),
 ) | {

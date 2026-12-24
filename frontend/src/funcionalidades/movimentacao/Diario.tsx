@@ -1,12 +1,19 @@
 import { useState } from 'react'
-import type { Escala, Evento } from '@/api/cliente'
+import type { Escala, Evento, MotivoDaParada } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo } from '@/componentes/Campo'
 import { Dialogo, DialogoDeFormulario } from '@/componentes/Dialogo'
 import { Vazio } from '@/componentes/Estados'
-import { doCampo, EVENTOS, momento, paraCampo } from '@/componentes/formatos'
+import {
+  doCampo,
+  EVENTOS,
+  MOTIVOS_DE_PARADA,
+  momento,
+  paraCampo,
+  volume,
+} from '@/componentes/formatos'
 import { useCorrigir } from './consultas'
 
 type Props = { escala: Escala; portoId: string; aoFechar: () => void }
@@ -33,6 +40,7 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
       {escala.registros.length === 0 && (
         <Vazio>Este navio entrou no sistema antes de existir o diário.</Vazio>
       )}
+      <Produtividade escala={escala} />
       <ol className="mb-5">
         {escala.registros.map((registro, i) => (
           <li
@@ -48,7 +56,9 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
                 </span>
               )}
               {registro.motivo && !registro.corrige && (
-                <span className="block text-sm text-suave">Fora da ordem: {registro.motivo}</span>
+                <span className="block text-sm text-suave">
+                  Motivo: {MOTIVOS_DE_PARADA[registro.motivo as MotivoDaParada] ?? registro.motivo}
+                </span>
               )}
               <span className="block text-sm text-suave">
                 Registrado em {momento(registro.registrado_em)}
@@ -73,6 +83,17 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
         </Botao>
       </div>
     </Dialogo>
+  )
+}
+
+function Produtividade({ escala: { produtividade, carga } }: { escala: Escala }) {
+  if (!produtividade?.realizada_por_dia) return null
+  const { realizada_por_dia, minima_por_dia, abaixo_da_minima } = produtividade
+  return (
+    <p className={`mb-3 ${abaixo_da_minima ? 'font-semibold text-erro' : ''}`}>
+      Produtividade de {volume(realizada_por_dia, carga.tipo)} por dia,{' '}
+      {abaixo_da_minima ? 'abaixo' : 'dentro'} da mínima de {volume(minima_por_dia, carga.tipo)}.
+    </p>
   )
 }
 

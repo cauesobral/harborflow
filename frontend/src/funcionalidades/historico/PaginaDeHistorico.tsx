@@ -31,7 +31,7 @@ export function PaginaDeHistorico() {
             chave={(escala: Escala) => escala.id}
             colunas={[
               { nome: 'Navio', valor: (e) => e.navio.nome },
-              { nome: 'Berço', valor: (e) => e.atracacao?.berco_identificador },
+              { nome: 'Berço', valor: bercos },
               {
                 nome: 'Carga',
                 valor: (e) => `${CARGAS[e.carga.tipo]}, ${volume(e.carga.volume, e.carga.tipo)}`,
@@ -63,4 +63,11 @@ export function PaginaDeHistorico() {
       {aberta && <Diario escala={aberta} portoId={porto.id} aoFechar={() => setAberta(null)} />}
     </Pagina>
   )
+}
+
+/** Os berços por onde o navio passou, em ordem. */
+function bercos({ atracacoes_anteriores, atracacao }: Escala): string {
+  return [...atracacoes_anteriores, ...(atracacao ? [atracacao] : [])]
+    .map((passagem) => passagem.berco_identificador)
+    .join(', depois ')
 }

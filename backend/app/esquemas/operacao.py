@@ -19,6 +19,7 @@ from app.dominio.escala import (
     imo_valido,
 )
 from app.dominio.movimentacao import Evento
+from app.dominio.operacao import MotivoDaParada
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.risco import Fonte, StatusDeRisco
 from app.esquemas.comum import Entrada, EntradaDeCadastro, IdDoBanco, IdRecebido, Positivo, Texto
@@ -27,6 +28,9 @@ Nivel = Literal["BAIXO", "MEDIO", "ALTO"]
 # O MongoDB guarda listas, não conjuntos
 Anuencias = Annotated[set[Anuente], PlainSerializer(sorted, return_type=list[Anuente])]
 TiposDeCarga = Annotated[set[TipoCarga], Field(min_length=1)]
+
+Pranchas = dict[TipoCarga, Positivo]
+Quantidade = Annotated[int, Field(ge=0, le=20)]
 
 
 def _conferir_imo(imo: str) -> str:
@@ -43,6 +47,9 @@ class Navio(EntradaDeCadastro):
         None, description="Sete dígitos que identificam o casco, mesmo que o navio mude de nome"
     )
     boca_m: Positivo | None = Field(None, description="Largura do navio")
+    arqueacao_bruta: Positivo | None = Field(
+        None, description="Volume interno do navio; define quantos rebocadores a manobra pede"
+    )
 
 
 class Carga(EntradaDeCadastro):
@@ -84,28 +91,59 @@ class EscalaAlteracao(EntradaDeCadastro):
     situacao: Literal[SituacaoDaEscala.CANCELADA] | None = None
 
 
-class AtracacaoEntrada(EntradaDeCadastro):
-    escala_id: IdRecebido
+class ManobraEntrada(EntradaDeCadastro):
     berco_id: IdRecebido
+    ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
+    praticos: Quantidade | None = None
+    rebocadores: Quantidade | None = None
+
+
+class MudancaEntrada(ManobraEntrada):
+    motivo: Texto
+
+
+class AtracacaoEntrada(ManobraEntrada):
+    escala_id: IdRecebido
     politica: NomeDaPolitica | None = Field(
         None, description="Política que sugeriu a atracação; vazio se foi escolha do operador"
     )
-    ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
     motivo: Texto | None = Field(None, description="Obrigatório para atracar fora da ordem")
 
 
 class EventoEntrada(Entrada):
-    """A atracação tem rota própria, porque depende do berço."""
+    """A atracação e a mudança de berço têm rotas próprias, porque dependem do berço."""
 
     evento: Literal[
-        Evento.CHEGADA, Evento.INICIO_DA_OPERACAO, Evento.FIM_DA_OPERACAO, Evento.DESATRACACAO
+        Evento.CHEGADA,
+        Evento.PERDA_DA_VEZ,
+        Evento.INICIO_DA_OPERACAO,
+        Evento.PARADA,
+        Evento.RETOMADA,
+        Evento.FIM_DA_OPERACAO,
+        Evento.DESATRACACAO,
     ]
     ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
+    motivo: Texto | None = Field(None, description="Obrigatório na perda da vez")
+    motivo_da_parada: MotivoDaParada | None = Field(None, description="Obrigatório na parada")
+
+    @model_validator(mode="after")
+    def _conferir_motivo(self) -> Self:
+        if self.evento == Evento.PERDA_DA_VEZ and self.motivo is None:
+            raise ValueError("informe o motivo da perda da vez")
+        if self.evento == Evento.PARADA and self.motivo_da_parada is None:
+            raise ValueError("informe o motivo da parada")
+        return self
 
 
 class CorrecaoEntrada(EntradaDeCadastro):
     ocorrido_em: AwareDatetime
     motivo: Texto
+
+
+class ParadaSaida(BaseModel):
+    motivo: MotivoDaParada
+    inicio: datetime
+    fim: datetime | None
 
 
 class AtracacaoSaida(BaseModel):
@@ -117,6 +155,9 @@ class AtracacaoSaida(BaseModel):
     fim: datetime | None
     operador_id: IdDoBanco
     politica: NomeDaPolitica | None
+    paradas: list[ParadaSaida] = []
+    praticos: int | None = None
+    rebocadores: int | None = None
 
 
 class RegistroSaida(BaseModel):
@@ -140,6 +181,24 @@ class TemposSaida(BaseModel):
     estadia_h: float | None
 
 
+class ProdutividadeSaida(BaseModel):
+    """Ritmo da operação diante da prancha mínima do berço. Horas excludentes não contam."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    minima_por_dia: float
+    realizada_por_dia: float | None = Field(description="Nula até o fim da operação")
+    prazo: datetime | None = Field(description="Até quando terminar para cumprir a mínima")
+    abaixo_da_minima: bool
+
+
+class ManobraSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    praticos: int
+    rebocadores: int | None = Field(description="Nulo sem a arqueação bruta do navio")
+
+
 class EscalaSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
     navio: Navio
@@ -149,11 +208,21 @@ class EscalaSaida(BaseModel):
     anuencias: list[Anuente]
     chegada_prevista: datetime | None = None
     chegou_em: datetime | None = None
+    na_fila_desde: datetime | None = Field(None, description="Preenchido se perdeu a vez")
     situacao: SituacaoDaEscala
     atracacao: AtracacaoSaida | None = None
+    atracacoes_anteriores: list[AtracacaoSaida] = Field(
+        [], description="Berços por onde o navio já passou nesta escala"
+    )
     registros: list[RegistroSaida] = []
     proximos_eventos: list[Evento] = Field(description="O que pode ser registrado agora")
     tempos: TemposSaida
+    produtividade: ProdutividadeSaida | None = Field(description="Nula sem operação ou sem prancha")
+    manobra_minima: ManobraSaida
+
+
+class EscalaAtracada(EscalaSaida):
+    bercos_livres: list[str] = Field(description="Berços livres para onde poderia mudar")
 
 
 class EscalaNaFila(EscalaSaida):
@@ -177,6 +246,7 @@ class BercoEntrada(EntradaDeCadastro):
         None, description="No nível de redução; vazio se só o canal limita"
     )
     tipos_carga: TiposDeCarga
+    pranchas_minimas: Pranchas = Field({}, description="Volume mínimo por dia, em cada carga")
     em_manutencao: bool = False
 
 
@@ -187,6 +257,7 @@ class BercoAlteracao(EntradaDeCadastro):
     comprimento_max_m: Positivo | None = None
     calado_max_m: Positivo | None = None
     tipos_carga: TiposDeCarga | None = None
+    pranchas_minimas: Pranchas | None = None
     em_manutencao: bool | None = None
 
 
@@ -196,11 +267,12 @@ class BercoSaida(BaseModel):
     comprimento_max_m: float
     calado_max_m: float | None = None
     tipos_carga: list[TipoCarga]
+    pranchas_minimas: Pranchas = {}
     em_manutencao: bool
 
 
 class BercoComEscala(BercoSaida):
-    escala: EscalaSaida | None = Field(description="Navio atracado agora")
+    escala: EscalaAtracada | None = Field(description="Navio atracado agora")
 
 
 class Limites(EntradaDeCadastro):
@@ -262,3 +334,26 @@ class PainelSaida(BaseModel):
     fila: list[EscalaNaFila]
     bercos: list[BercoComEscala]
     sugestao: SugestaoSaida | None
+
+
+class OcupacaoPrevista(BaseModel):
+    escala_id: str
+    navio: str
+    inicio: datetime
+    fim: datetime
+    atracado: bool
+
+
+class BercoNoPlano(BaseModel):
+    id: str
+    identificador: str
+    em_manutencao: bool
+    ocupacoes: list[OcupacaoPrevista]
+
+
+class PlanoSaida(BaseModel):
+    """Previsão que não conta com vento, chuva nem maré."""
+
+    calculado_em: datetime
+    bercos: list[BercoNoPlano]
+    sem_berco: list[str] = Field(description="Navios que nenhum berço em uso comporta")

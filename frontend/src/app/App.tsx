@@ -9,6 +9,7 @@ import { PaginaDeNavios } from '@/funcionalidades/escalas/PaginaDeNavios'
 import { PaginaDeHistorico } from '@/funcionalidades/historico/PaginaDeHistorico'
 import { PaginaDeMovimentacao } from '@/funcionalidades/movimentacao/PaginaDeMovimentacao'
 import { PaginaDoPainel } from '@/funcionalidades/painel/PaginaDoPainel'
+import { PaginaDoPlano } from '@/funcionalidades/plano/PaginaDoPlano'
 import { PaginaDePoliticas } from '@/funcionalidades/politicas/PaginaDePoliticas'
 import { PaginaDeCadastro } from '@/funcionalidades/sessao/PaginaDeCadastro'
 import { PaginaDeLogin } from '@/funcionalidades/sessao/PaginaDeLogin'
@@ -41,6 +42,7 @@ function AreaRestrita() {
             <Route path="/portos/:portoId" element={<Layout usuario={usuario} />}>
               <Route path="painel" element={<PaginaDoPainel />} />
               <Route path="movimentacao" element={<PaginaDeMovimentacao />} />
+              <Route path="plano" element={<PaginaDoPlano />} />
               <Route path="navios" element={<PaginaDeNavios />} />
               <Route path="politicas" element={<PaginaDePoliticas />} />
               <Route path="historico" element={<PaginaDeHistorico />} />

@@ -38,6 +38,7 @@ const esquema = z.object({
       .trim()
       .regex(/^(\d{7})?$/, 'São sete dígitos.'),
     boca_m: positivoOpcional,
+    arqueacao_bruta: positivoOpcional,
   }),
   carga: z.object({
     tipo: z.enum(TIPOS_DE_CARGA),
@@ -158,6 +159,13 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
           erro={navio?.capacidade?.message}
           {...medida}
           {...register('navio.capacidade', { valueAsNumber: true })}
+        />
+        <Campo
+          rotulo="Arqueação bruta"
+          dica="Opcional. Define quantos rebocadores a manobra pede."
+          erro={navio?.arqueacao_bruta?.message}
+          {...medida}
+          {...register('navio.arqueacao_bruta', { setValueAs: numeroOpcional })}
         />
         <Campo rotulo="Origem" erro={carga?.origem?.message} {...register('carga.origem')} />
         <Campo rotulo="Destino" erro={carga?.destino?.message} {...register('carga.destino')} />

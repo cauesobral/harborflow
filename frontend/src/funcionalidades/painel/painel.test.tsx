@@ -37,6 +37,8 @@ test('atraca o navio sugerido e recarrega o painel', async () => {
       berco_id: 'b1',
       politica: 'TIPO_DE_ATRACACAO',
       ocorrido_em: new Date('2026-12-24T09:30').toISOString(),
+      praticos: 1,
+      rebocadores: null,
     },
   ])
 })

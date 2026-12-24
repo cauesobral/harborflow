@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import type { Berco, Escala } from '@/api/cliente'
+import type { Berco, Escala, Painel } from '@/api/cliente'
 import { abrir } from '@/testes/abrir'
 import { API, escala, painel, servidor, visitante } from '@/testes/servidor'
 
@@ -33,6 +33,112 @@ function comNavios() {
   })
   servidor.use(http.get(`${PORTO}/painel`, () => HttpResponse.json(dados)))
 }
+
+const OPERANDO: Escala['atracacao'] = {
+  berco_id: 'b1',
+  berco_identificador: 'B1',
+  inicio: '2026-12-24T10:00:00Z',
+  operacao_inicio: '2026-12-24T11:00:00Z',
+  fim: null,
+  operador_id: 'u1',
+  politica: null,
+  paradas: [],
+}
+
+function comAtracado(campos: Partial<Escala>, clima: Partial<Painel['clima']> = {}) {
+  const base = painel()
+  const [b1, b2] = base.bercos as [Berco, Berco]
+  const boreal = escala('Boreal', { situacao: 'ATRACADA', atracacao: OPERANDO, ...campos })
+  const { exige_motivo_em: _, ...atracada } = { ...boreal, bercos_livres: ['b2'] }
+  const dados = {
+    ...base,
+    clima: base.clima && { ...base.clima, ...clima },
+    fila: [],
+    bercos: [{ ...b1, escala: atracada }, b2],
+  }
+  servidor.use(http.get(`${PORTO}/painel`, () => HttpResponse.json(dados)))
+}
+
+test('com chuva, avisa e sugere o motivo da parada', async () => {
+  comAtracado(
+    { proximos_eventos: ['FIM_DA_OPERACAO', 'PARADA'] },
+    { cargas_paradas: ['GRANEL_SOLIDO'] },
+  )
+  let enviado: unknown
+  servidor.use(
+    http.post(`${PORTO}/escalas/Boreal/eventos`, async ({ request }) => {
+      enviado = await request.json()
+      return HttpResponse.json(escala('Boreal'))
+    }),
+  )
+  const usuario = abrir('/portos/santos/movimentacao')
+
+  expect(await screen.findByText('Chove: pare a operação')).toBeVisible()
+  await usuario.click(screen.getByRole('button', { name: 'Parar operação: Boreal' }))
+  expect(screen.getByLabelText('Motivo da parada')).toHaveValue('CHUVA')
+  await usuario.click(screen.getByRole('button', { name: 'Parar operação' }))
+
+  await waitFor(() =>
+    expect(enviado).toMatchObject({ evento: 'PARADA', motivo_da_parada: 'CHUVA' }),
+  )
+})
+
+test('mostra a parada em curso e a produtividade abaixo da mínima', async () => {
+  const parada = { motivo: 'EQUIPAMENTO' as const, inicio: '2026-12-24T12:00:00Z', fim: null }
+  comAtracado({
+    atracacao: { ...OPERANDO, paradas: [parada] },
+    produtividade: {
+      minima_por_dia: 12000,
+      realizada_por_dia: null,
+      prazo: '2026-12-24T14:00:00Z',
+      abaixo_da_minima: true,
+    },
+    proximos_eventos: ['RETOMADA'],
+  })
+  abrir('/portos/santos/movimentacao')
+
+  expect(await screen.findByText(/Parada desde .*: equipamento do terminal/)).toBeVisible()
+  expect(screen.getByText('Abaixo da produtividade mínima')).toBeVisible()
+  expect(screen.queryByText(/Terminar até/)).not.toBeInTheDocument()
+})
+
+test('mudar de berço exige um motivo', async () => {
+  comAtracado({ proximos_eventos: ['MUDANCA_DE_BERCO'] })
+  let enviado: unknown
+  servidor.use(
+    http.post(`${PORTO}/escalas/Boreal/mudanca-de-berco`, async ({ request }) => {
+      enviado = await request.json()
+      return HttpResponse.json(escala('Boreal'))
+    }),
+  )
+  const usuario = abrir('/portos/santos/movimentacao')
+
+  await usuario.click(await screen.findByRole('button', { name: 'Mudar de berço: Boreal' }))
+  const acao = screen.getByRole('button', { name: 'Mudar de berço' })
+  expect(acao).toBeDisabled()
+  await usuario.type(screen.getByLabelText('Motivo da mudança'), 'Troca de terminal')
+  await usuario.click(acao)
+
+  expect(await screen.findByText('Boreal mudou para o B2.')).toBeVisible()
+  expect(enviado).toMatchObject({ berco_id: 'b2', motivo: 'Troca de terminal', praticos: 1 })
+})
+
+test('perder a vez exige um motivo', async () => {
+  servidor.use(
+    http.get(`${PORTO}/painel`, () =>
+      HttpResponse.json(
+        painel({ fila: [escala('Aurora', { proximos_eventos: ['ATRACACAO', 'PERDA_DA_VEZ'] })] }),
+      ),
+    ),
+  )
+  const usuario = abrir('/portos/santos/movimentacao')
+
+  await usuario.click(await screen.findByRole('button', { name: 'Perdeu a vez: Aurora' }))
+  const acao = screen.getByRole('button', { name: 'Perdeu a vez' })
+  expect(acao).toBeDisabled()
+  await usuario.type(screen.getByLabelText('Motivo'), 'Recusou o berço')
+  expect(acao).toBeEnabled()
+})
 
 test('separa os navios pela situação e só oferece os próximos eventos', async () => {
   comNavios()

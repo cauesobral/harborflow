@@ -105,6 +105,7 @@ test('cadastrar berço exige ao menos uma carga', async () => {
   await usuario.click(screen.getByRole('button', { name: 'Cadastrar' }))
   expect(await screen.findByText('Escolha ao menos uma carga.')).toBeVisible()
   await usuario.click(screen.getByLabelText('Granel sólido'))
+  await usuario.type(screen.getByLabelText('Produtividade mínima de granel sólido'), '12000')
   await usuario.click(screen.getByRole('button', { name: 'Cadastrar' }))
 
   expect(await screen.findByText('B3 cadastrado.')).toBeVisible()
@@ -113,6 +114,7 @@ test('cadastrar berço exige ao menos uma carga', async () => {
     comprimento_max_m: 250,
     calado_max_m: null,
     tipos_carga: ['GRANEL_SOLIDO'],
+    pranchas_minimas: { GRANEL_SOLIDO: 12000 },
     em_manutencao: false,
   })
 })

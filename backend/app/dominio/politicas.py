@@ -22,7 +22,10 @@ class NomeDaPolitica(StrEnum):
 
 
 class PoliticaDeAtracacao(ABC):
-    """Estratégia que decide a ordem da fila. Empates seguem a ordem de chegada."""
+    """Estratégia que decide a ordem da fila. Empates seguem a ordem de chegada.
+
+    Quem perdeu a vez conta a partir desse momento.
+    """
 
     nome: ClassVar[NomeDaPolitica]
 
@@ -31,7 +34,7 @@ class PoliticaDeAtracacao(ABC):
         """Chave de ordenação: o menor valor atraca primeiro."""
 
     def ordenar(self, fila: Iterable[Escala]) -> list[Escala]:
-        return sorted(fila, key=lambda e: (self.prioridade(e), e.chegou_em))
+        return sorted(fila, key=lambda e: (self.prioridade(e), e.posicao_na_fila))
 
     def sugerir(
         self, fila: Iterable[Escala], bercos: Sequence[Berco], condicoes: CondicoesDoPorto

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { api, type Berco, ler } from '@/api/cliente'
+import { api, type Berco, ler, type TipoCarga } from '@/api/cliente'
 import { useOperacao, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
@@ -15,15 +15,21 @@ const esquema = z.object({
   comprimento_max_m: positivo,
   calado_max_m: positivoOpcional,
   tipos_carga: z.array(z.enum(TIPOS_DE_CARGA)).min(1, 'Escolha ao menos uma carga.'),
+  pranchas_minimas: z.partialRecord(z.enum(TIPOS_DE_CARGA), positivoOpcional),
   em_manutencao: z.boolean(),
 })
 type Dados = z.infer<typeof esquema>
 
+function soPreenchidas(pranchas: Dados['pranchas_minimas']): Partial<Record<TipoCarga, number>> {
+  return Object.fromEntries(Object.entries(pranchas).filter(([, minima]) => minima != null))
+}
+
 export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar: () => void }) {
   const { porto } = usePorto()
   const avisar = useAvisar()
-  const salvar = useOperacao(porto.id, (body: Dados) =>
-    berco
+  const salvar = useOperacao(porto.id, ({ pranchas_minimas, ...dados }: Dados) => {
+    const body = { ...dados, pranchas_minimas: soPreenchidas(pranchas_minimas) }
+    return berco
       ? ler(
           api.PATCH('/api/v1/portos/{porto_id}/bercos/{berco_id}', {
             params: { path: { porto_id: porto.id, berco_id: berco.id } },
@@ -35,11 +41,16 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
             params: { path: { porto_id: porto.id } },
             body,
           }),
-        ),
-  )
-  const { register, handleSubmit, formState } = useForm<Dados>({
+        )
+  })
+  const { register, handleSubmit, watch, formState } = useForm<Dados>({
     resolver: zodResolver(esquema),
-    defaultValues: berco ?? { identificador: '', tipos_carga: [], em_manutencao: false },
+    defaultValues: berco ?? {
+      identificador: '',
+      tipos_carga: [],
+      pranchas_minimas: {},
+      em_manutencao: false,
+    },
   })
   const { errors } = formState
 
@@ -95,6 +106,18 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
           ))}
           <MensagemDeErro>{errors.tipos_carga?.message}</MensagemDeErro>
         </fieldset>
+        {TIPOS_DE_CARGA.filter((tipo) => watch('tipos_carga').includes(tipo)).map((tipo) => (
+          <Campo
+            key={tipo}
+            rotulo={`Produtividade mínima de ${CARGAS[tipo].toLowerCase()}`}
+            dica={`Opcional. Em ${tipo === 'CONTEINERES' ? 'unidades' : 'toneladas'} por dia.`}
+            type="number"
+            step="any"
+            inputMode="decimal"
+            erro={errors.pranchas_minimas?.[tipo]?.message}
+            {...register(`pranchas_minimas.${tipo}`, { setValueAs: numeroOpcional })}
+          />
+        ))}
         <MarcarOpcao rotulo="Em manutenção" {...register('em_manutencao')} />
         <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
         <div className="flex flex-wrap justify-end gap-3">

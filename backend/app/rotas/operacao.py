@@ -16,7 +16,9 @@ from app.esquemas.operacao import (
     EscalaNaFila,
     EscalaSaida,
     EventoEntrada,
+    MudancaEntrada,
     PainelSaida,
+    PlanoSaida,
 )
 
 rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
@@ -26,6 +28,12 @@ rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
 def ver_painel(porto: PortoPermitido, operacao: Operacao) -> Any:
     """Condições do porto, navios esperados, fila, berços e próxima atracação sugerida."""
     return operacao.painel(porto, datetime.now(UTC))
+
+
+@rotas.get("/plano", response_model=PlanoSaida)
+def ver_plano(porto: PortoPermitido, operacao: Operacao) -> Any:
+    """Previsão de quem ocupa cada berço, pela ordem da fila e pelo tempo estimado de operação."""
+    return operacao.plano(porto, datetime.now(UTC))
 
 
 @rotas.get("/fila", response_model=list[EscalaNaFila])
@@ -73,7 +81,7 @@ def registrar_evento(
     usuario: UsuarioAtual,
     operacao: Operacao,
 ) -> Any:
-    """Registra a chegada, o início ou o fim da operação, ou a saída do navio.
+    """Registra a chegada, a perda da vez, o andamento da operação ou a saída do navio.
 
     Responde 409 se o evento não couber na situação atual e 422 se o horário for futuro ou
     anterior ao do último evento.
@@ -83,6 +91,7 @@ def registrar_evento(
         escala_id,
         entrada.evento,
         entrada.ocorrido_em,
+        entrada.motivo_da_parada or entrada.motivo,
         usuario["_id"],
         datetime.now(UTC),
     )
@@ -109,6 +118,20 @@ def corrigir_evento(
     )
 
 
+@rotas.post("/escalas/{escala_id}/mudanca-de-berco", response_model=EscalaSaida)
+def mudar_de_berco(
+    escala_id: IdRecebido,
+    entrada: MudancaEntrada,
+    porto: PortoPermitido,
+    usuario: UsuarioAtual,
+    operacao: Operacao,
+) -> Any:
+    """Leva o navio atracado a outro berço, antes ou depois de operar."""
+    return operacao.mudar_de_berco(
+        porto, escala_id, dict(entrada), usuario["_id"], datetime.now(UTC)
+    )
+
+
 @rotas.post("/atracacoes", response_model=EscalaSaida, status_code=status.HTTP_201_CREATED)
 def atracar(
     entrada: AtracacaoEntrada, porto: PortoPermitido, usuario: UsuarioAtual, operacao: Operacao
@@ -119,14 +142,7 @@ def atracar(
     impedirem ou se o navio passar à frente de outro sem um motivo.
     """
     return operacao.atracar(
-        porto,
-        entrada.escala_id,
-        entrada.berco_id,
-        entrada.politica,
-        entrada.ocorrido_em,
-        entrada.motivo,
-        usuario["_id"],
-        datetime.now(UTC),
+        porto, entrada.escala_id, dict(entrada), usuario["_id"], datetime.now(UTC)
     )
 
 

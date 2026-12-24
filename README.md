@@ -41,6 +41,14 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 
 No ar em **https://harborflow-seven.vercel.app**. O visitante vê os quatro portos, com clima e maré atuais, e só não altera nada.
 
+As regras seguem as dos portos brasileiros:
+
+- cada passo do navio, da chegada à saída, é registrado com a hora real, e as correções ficam em um diário;
+- a fila respeita o tipo de atracação e a ordem de chegada, e sair da ordem exige um motivo;
+- o navio só atraca com as anuências dos seis órgãos, calado compatível e vento dentro do limite do porto;
+- a operação tem paradas, produtividade mínima e mudança de berço;
+- o plano de berços prevê quem ocupa cada berço nos próximos dias.
+
 Para rodar na sua máquina e operar o porto, basta o Docker. Na raiz do repositório:
 
 ```bash

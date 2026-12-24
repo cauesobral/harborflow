@@ -47,7 +47,9 @@ export function Tabela<T>({ legenda, colunas, itens, chave, acoes }: Props<T>) {
             ))}
             {acoes && (
               <td className="flex gap-2 pt-2 md:table-cell md:whitespace-nowrap md:py-2 md:text-right">
-                <span className="inline-flex gap-2">{acoes(item)}</span>
+                <span className="inline-flex flex-wrap gap-2 whitespace-nowrap md:flex-nowrap">
+                  {acoes(item)}
+                </span>
               </td>
             )}
           </tr>

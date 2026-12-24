@@ -1,5 +1,6 @@
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -9,18 +10,22 @@ from pymongo.errors import DuplicateKeyError
 from app.banco import Documento
 from app.dominio.berco import Berco
 from app.dominio.escala import Anuente, Escala, SituacaoDaEscala
+from app.dominio.manobra import manobra_minima
 from app.dominio.movimentacao import Evento, HorarioInvalido
+from app.dominio.plano import Ocupacao, planejar
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.servicos.conversao import (
-    CAMPOS_DA_ATRACACAO,
+    campos_do_evento,
     com_andamento,
+    com_ocupantes,
     para_berco,
     para_condicoes,
     para_escala,
     para_linha_do_tempo,
+    para_operacoes,
 )
 from app.servicos.erros import Conflito, DadosInvalidos, NaoEncontrado
 from app.servicos.previsao import ServicoDePrevisao
@@ -93,6 +98,7 @@ class ServicoDeOperacao:
         escala_id: ObjectId,
         evento: Evento,
         ocorrido_em: datetime | None,
+        motivo: str | None,
         usuario_id: ObjectId,
         agora: datetime,
     ) -> Documento:
@@ -100,12 +106,8 @@ class ServicoDeOperacao:
         escala = self._buscar(porto_id, escala_id)
         em = _ao_minuto(ocorrido_em or agora)
         self._conferir_evento(escala, evento, em, agora)
-        campos: Documento = {_campo(evento): em}
-        if evento == Evento.CHEGADA:
-            campos["situacao"] = SituacaoDaEscala.NA_FILA
-        elif evento == Evento.DESATRACACAO:
-            campos["situacao"] = SituacaoDaEscala.CONCLUIDA
-        return self._gravar(escala, campos, _registro(evento, em, usuario_id, agora))
+        registro = _registro(evento, em, usuario_id, agora, motivo=motivo)
+        return self._gravar(escala, _mudancas(escala, evento, em, motivo), registro)
 
     def corrigir(
         self,
@@ -122,65 +124,160 @@ class ServicoDeOperacao:
         em = _ao_minuto(ocorrido_em)
         with _horario_conferido():
             anterior = para_linha_do_tempo(escala).conferir_correcao(evento, em, agora)
-        if evento in (Evento.ATRACACAO, Evento.DESATRACACAO):
-            atracacao = escala["atracacao"] | {CAMPOS_DA_ATRACACAO[evento]: em}
-            self._conferir_ocupacao(escala_id, atracacao)
+        campos = dict.fromkeys(campos_do_evento(escala, evento), em)
+        if evento in (Evento.ATRACACAO, Evento.MUDANCA_DE_BERCO, Evento.DESATRACACAO):
+            corrigida = _aplicar(escala, campos)
+            for atracacao in [*corrigida.get("atracacoes_anteriores", []), corrigida["atracacao"]]:
+                self._conferir_ocupacao(escala_id, atracacao)
         registro = _registro(evento, em, usuario_id, agora, corrige=anterior, motivo=motivo)
-        return self._gravar(escala, {_campo(evento): em}, registro)
+        return self._gravar(escala, campos, registro)
 
     def atracar(
         self,
         porto: Documento,
         escala_id: ObjectId,
-        berco_id: ObjectId,
-        politica: NomeDaPolitica | None,
-        ocorrido_em: datetime | None,
-        motivo: str | None,
+        pedido: Documento,
         operador_id: ObjectId,
         agora: datetime,
     ) -> Documento:
-        porto_id = porto["_id"]
-        documento = self._buscar(porto_id, escala_id)
+        documento = self._buscar(porto["_id"], escala_id)
         if documento["situacao"] != SituacaoDaEscala.NA_FILA:
             raise Conflito("O navio não está na fila.")
-        berco = self._bercos.por_id(porto_id, berco_id)
+        escala = para_escala(documento)
+        if pendentes := escala.anuencias_pendentes:
+            orgaos = ", ".join(ANUENTES[anuente] for anuente in pendentes)
+            raise Conflito(f"O navio ainda não tem todas as anuências. Faltam: {orgaos}.")
+        em = _ao_minuto(pedido["ocorrido_em"] or agora)
+        atracacao = self._ocupar(porto, documento, Evento.ATRACACAO, pedido, em, operador_id, agora)
+        return self._gravar(
+            documento,
+            {"situacao": SituacaoDaEscala.ATRACADA, "atracacao": atracacao},
+            _registro(Evento.ATRACACAO, em, operador_id, agora, motivo=pedido["motivo"]),
+        )
+
+    def mudar_de_berco(
+        self,
+        porto: Documento,
+        escala_id: ObjectId,
+        pedido: Documento,
+        operador_id: ObjectId,
+        agora: datetime,
+    ) -> Documento:
+        """Leva um navio atracado a outro berço, antes ou depois de operar."""
+        documento = self._buscar(porto["_id"], escala_id)
+        if (documento.get("atracacao") or {}).get("berco_id") == pedido["berco_id"]:
+            raise Conflito("O navio já está neste berço.")
+        em = _ao_minuto(pedido["ocorrido_em"] or agora)
+        nova = self._ocupar(
+            porto, documento, Evento.MUDANCA_DE_BERCO, pedido, em, operador_id, agora
+        )
+        anteriores = documento.get("atracacoes_anteriores", [])
+        return self._gravar(
+            documento,
+            {
+                "atracacoes_anteriores": [*anteriores, {**documento["atracacao"], "fim": em}],
+                "atracacao": nova,
+            },
+            _registro(Evento.MUDANCA_DE_BERCO, em, operador_id, agora, motivo=pedido["motivo"]),
+        )
+
+    def _ocupar(
+        self,
+        porto: Documento,
+        documento: Documento,
+        evento: Evento,
+        pedido: Documento,
+        em: datetime,
+        operador_id: ObjectId,
+        agora: datetime,
+    ) -> Documento:
+        """Confere se o navio pode entrar no berço e devolve a atracação a gravar."""
+        berco = self._bercos.por_id(porto["_id"], pedido["berco_id"])
         if berco is None:
             raise NaoEncontrado("Berço não encontrado.")
         if berco["em_manutencao"]:
             raise Conflito("O berço está em manutenção.")
-        em = _ao_minuto(ocorrido_em or agora)
-        self._conferir_evento(documento, Evento.ATRACACAO, em, agora)
+        self._conferir_evento(documento, evento, em, agora)
         escala = para_escala(documento)
         if not para_berco(berco).aceita(escala):
             raise DadosInvalidos("O berço não aceita a carga, o comprimento ou o calado do navio.")
-        if pendentes := escala.anuencias_pendentes:
-            orgaos = ", ".join(ANUENTES[anuente] for anuente in pendentes)
-            raise Conflito(f"O navio ainda não tem todas as anuências. Faltam: {orgaos}.")
+        minimo = manobra_minima(escala.navio).praticos
+        if pedido["praticos"] is not None and pedido["praticos"] < minimo:
+            raise DadosInvalidos(f"O mínimo para este navio é de {minimo} prático(s).")
         condicoes = CondicoesDoPorto(clima=None, mare=None)
         if agora - em < REGISTRO_TARDIO:
             condicoes = self._condicoes(porto, agora)
         if bloqueios := condicoes.bloqueios(escala):
-            motivos = " e ".join(MOTIVOS[evento.fonte] for evento in bloqueios)
+            motivos = " e ".join(MOTIVOS[bloqueio.fonte] for bloqueio in bloqueios)
             raise Conflito(f"As condições do porto impedem esta atracação agora: {motivos}.")
-        if not motivo:
+        if evento == Evento.ATRACACAO and not pedido["motivo"]:
             self._conferir_ordem(porto, escala, para_berco(berco), em, condicoes)
-
         atracacao = {
-            "berco_id": berco_id,
+            "berco_id": berco["_id"],
             "berco_identificador": berco["identificador"],
             "inicio": em,
             "operacao_inicio": None,
             "operacao_fim": None,
             "fim": None,
             "operador_id": operador_id,
-            "politica": politica,
+            "politica": pedido.get("politica"),
+            "paradas": [],
+            # Copiada para que uma mudança no cadastro não altere o histórico
+            "prancha_minima": berco.get("pranchas_minimas", {}).get(escala.carga.tipo),
+            "praticos": pedido["praticos"],
+            "rebocadores": pedido["rebocadores"],
         }
-        self._conferir_ocupacao(escala_id, atracacao)
-        return self._gravar(
-            documento,
-            {"situacao": SituacaoDaEscala.ATRACADA, "atracacao": atracacao},
-            _registro(Evento.ATRACACAO, em, operador_id, agora, motivo=motivo),
+        self._conferir_ocupacao(documento["_id"], atracacao)
+        return atracacao
+
+    def plano(self, porto: Documento, agora: datetime) -> dict[str, Any]:
+        """Previsão de uso dos berços: quem está atracado, a fila e os navios esperados."""
+        porto_id = porto["_id"]
+        atracadas = self._escalas.atracadas_por_berco(porto_id)
+        documentos = self._bercos.listar(porto_id)
+        bercos = {berco.id: berco for berco in _para_bercos(documentos, atracadas)}
+        ocupadas = [
+            Ocupacao(
+                escala=para_escala(documento),
+                berco=bercos[str(berco_id)],
+                inicio=documento["atracacao"]["inicio"],
+                fim=_saida_prevista(documento, agora),
+            )
+            for berco_id, documento in atracadas.items()
+        ]
+        politica = POLITICAS[NomeDaPolitica(porto["politica_padrao"])]
+        fila = map(para_escala, self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA))
+        esperadas = map(para_escala, self._escalas.listar(porto_id, SituacaoDaEscala.ESPERADA))
+        plano = planejar(
+            [*politica.ordenar(fila), *esperadas],
+            list(bercos.values()),
+            {ocupacao.berco.id: ocupacao.fim for ocupacao in ocupadas},
+            agora,
         )
+        ocupacoes = ocupadas + plano.ocupacoes
+        return {
+            "calculado_em": agora,
+            "bercos": [
+                {
+                    "id": berco.id,
+                    "identificador": berco.identificador,
+                    "em_manutencao": berco.em_manutencao,
+                    "ocupacoes": [
+                        {
+                            "escala_id": ocupacao.escala.id,
+                            "navio": ocupacao.escala.navio.nome,
+                            "inicio": ocupacao.inicio,
+                            "fim": ocupacao.fim,
+                            "atracado": ocupacao in ocupadas,
+                        }
+                        for ocupacao in ocupacoes
+                        if ocupacao.berco.id == berco.id
+                    ],
+                }
+                for berco in bercos.values()
+            ],
+            "sem_berco": [escala.navio.nome for escala in plano.sem_berco],
+        }
 
     def fila(self, porto: Documento, politica: NomeDaPolitica, agora: datetime) -> list[Documento]:
         """Fila na ordem da política, com o risco e o tempo estimado de cada navio."""
@@ -224,11 +321,7 @@ class ServicoDeOperacao:
             },
             "fila": _ordenar(fila, politica, condicoes, bercos_do_dominio),
             "esperadas": _com_andamento(self._escalas.listar(porto_id, SituacaoDaEscala.ESPERADA)),
-            "bercos": [
-                {**berco, "escala": escala and com_andamento(escala)}
-                for berco in bercos
-                for escala in [atracadas.get(berco["_id"])]
-            ],
+            "bercos": com_ocupantes(bercos, atracadas),
             "sugestao": sugestao
             and {
                 "escala_id": sugestao[0].id,
@@ -302,10 +395,46 @@ def _ao_minuto(em: datetime) -> datetime:
     return em.astimezone(UTC).replace(second=0, microsecond=0)
 
 
-def _campo(evento: Evento) -> str:
-    if evento == Evento.CHEGADA:
-        return "chegou_em"
-    return f"atracacao.{CAMPOS_DA_ATRACACAO[evento]}"
+def _mudancas(escala: Documento, evento: Evento, em: datetime, motivo: str | None) -> Documento:
+    """Os campos que o registro de um evento altera na escala."""
+    paradas = (escala.get("atracacao") or {}).get("paradas", [])
+    match evento:
+        case Evento.CHEGADA:
+            return {"chegou_em": em, "situacao": SituacaoDaEscala.NA_FILA}
+        case Evento.PERDA_DA_VEZ:
+            return {"na_fila_desde": em}
+        case Evento.INICIO_DA_OPERACAO:
+            return {"atracacao.operacao_inicio": em}
+        case Evento.PARADA:
+            return {"atracacao.paradas": [*paradas, {"motivo": motivo, "inicio": em, "fim": None}]}
+        case Evento.RETOMADA:
+            return {f"atracacao.paradas.{len(paradas) - 1}.fim": em}
+        case Evento.FIM_DA_OPERACAO:
+            return {"atracacao.operacao_fim": em}
+        case Evento.DESATRACACAO:
+            return {"atracacao.fim": em, "situacao": SituacaoDaEscala.CONCLUIDA}
+        case _:
+            raise ValueError(f"{evento} depende do berço e tem método próprio")
+
+
+def _aplicar(documento: Documento, campos: Documento) -> Documento:
+    """Cópia do documento com os campos trocados, como o `$set` do MongoDB faria."""
+    copia = deepcopy(documento)
+    for caminho, valor in campos.items():
+        *pais, ultimo = caminho.split(".")
+        alvo: Any = copia
+        for parte in pais:
+            alvo = alvo[int(parte) if isinstance(alvo, list) else parte]
+        alvo[ultimo] = valor
+    return copia
+
+
+def _saida_prevista(escala: Documento, agora: datetime) -> datetime:
+    """Desconta do tempo estimado o que já foi trabalhado."""
+    if escala["atracacao"].get("operacao_fim"):
+        return agora
+    trabalhadas = sum(operacao.horas(agora) for operacao in para_operacoes(escala))
+    return agora + timedelta(hours=max(para_escala(escala).tempo_estimado_h - trabalhadas, 0))
 
 
 def _registro(

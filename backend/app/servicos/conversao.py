@@ -1,5 +1,10 @@
 """Conversão dos documentos do MongoDB para o domínio."""
 
+from collections.abc import Mapping
+from datetime import UTC, datetime
+
+from bson import ObjectId
+
 from app.banco import Documento
 from app.dominio.berco import Berco
 from app.dominio.escala import (
@@ -11,7 +16,15 @@ from app.dominio.escala import (
     TipoCarga,
     TipoDeAtracacao,
 )
+from app.dominio.manobra import manobra_minima
 from app.dominio.movimentacao import Evento, LinhaDoTempo, Marco
+from app.dominio.operacao import (
+    MotivoDaParada,
+    Operacao,
+    Parada,
+    Produtividade,
+    produtividade,
+)
 from app.dominio.risco import CondicaoClimatica, CondicoesDoPorto, JanelaDeMare, LimitesDeAlerta
 
 
@@ -21,7 +34,8 @@ def para_escala(documento: Documento) -> Escala:
         navio=Navio(**documento["navio"]),
         carga=Carga(**{**carga, "tipo": TipoCarga(carga["tipo"])}),
         calado_m=documento["calado_m"],
-        chegou_em=documento["chegou_em"],
+        chegou_em=documento.get("chegou_em") or documento["chegada_prevista"],
+        na_fila_desde=documento.get("na_fila_desde"),
         tipo_de_atracacao=TipoDeAtracacao(
             documento.get("tipo_de_atracacao", TipoDeAtracacao.SEQUENCIAL)
         ),
@@ -35,31 +49,102 @@ def _anuencias(documento: Documento) -> frozenset[Anuente]:
     return frozenset(Anuente(anuente) for anuente in documento.get("anuencias", Anuente))
 
 
-# Campo da atracação em que fica o horário de cada evento
-CAMPOS_DA_ATRACACAO = {
-    Evento.ATRACACAO: "inicio",
-    Evento.INICIO_DA_OPERACAO: "operacao_inicio",
-    Evento.FIM_DA_OPERACAO: "operacao_fim",
-    Evento.DESATRACACAO: "fim",
-}
+def _atracacoes(documento: Documento) -> list[tuple[str, Documento]]:
+    """As atracações da escala, da primeira à atual, com o caminho de cada uma no documento."""
+    anteriores = documento.get("atracacoes_anteriores", [])
+    atracacoes = [(f"atracacoes_anteriores.{i}", item) for i, item in enumerate(anteriores)]
+    if atual := documento.get("atracacao"):
+        atracacoes.append(("atracacao", atual))
+    return atracacoes
+
+
+def _horarios(documento: Documento) -> list[tuple[Marco, tuple[str, ...]]]:
+    """Os eventos da escala, em ordem, e os campos em que o horário de cada um está gravado."""
+    horarios = [
+        (Evento.CHEGADA, documento.get("chegou_em"), ("chegou_em",)),
+        (Evento.PERDA_DA_VEZ, documento.get("na_fila_desde"), ("na_fila_desde",)),
+    ]
+    saida_anterior: tuple[str, ...] = ()
+    for caminho, atracacao in _atracacoes(documento):
+        entrada = Evento.MUDANCA_DE_BERCO if saida_anterior else Evento.ATRACACAO
+        # Na mudança, a hora de sair de um berço é a de entrar no outro
+        horarios.append((entrada, atracacao["inicio"], (f"{caminho}.inicio", *saida_anterior)))
+        saida_anterior = (f"{caminho}.fim",)
+        inicio, fim = (f"{caminho}.{campo}" for campo in ("operacao_inicio", "operacao_fim"))
+        horarios.append((Evento.INICIO_DA_OPERACAO, atracacao.get("operacao_inicio"), (inicio,)))
+        for i, parada in enumerate(atracacao.get("paradas", [])):
+            campo = f"{caminho}.paradas.{i}"
+            horarios.append((Evento.PARADA, parada["inicio"], (f"{campo}.inicio",)))
+            horarios.append((Evento.RETOMADA, parada["fim"], (f"{campo}.fim",)))
+        horarios.append((Evento.FIM_DA_OPERACAO, atracacao.get("operacao_fim"), (fim,)))
+        if caminho == "atracacao":
+            horarios.append((Evento.DESATRACACAO, atracacao["fim"], saida_anterior))
+    return [(Marco(evento, em), campos) for evento, em, campos in horarios if em is not None]
 
 
 def para_linha_do_tempo(documento: Documento) -> LinhaDoTempo:
-    atracacao = documento.get("atracacao") or {}
-    horarios = [(Evento.CHEGADA, documento.get("chegou_em"))]
-    horarios += [(evento, atracacao.get(campo)) for evento, campo in CAMPOS_DA_ATRACACAO.items()]
-    return LinhaDoTempo([Marco(evento, em) for evento, em in horarios if em is not None])
+    return LinhaDoTempo([marco for marco, _ in _horarios(documento)])
+
+
+def campos_do_evento(documento: Documento, evento: Evento) -> tuple[str, ...]:
+    """Onde está gravado o horário da última ocorrência de um evento já registrado."""
+    return next(c for marco, c in reversed(_horarios(documento)) if marco.evento == evento)
+
+
+def para_operacoes(documento: Documento) -> list[Operacao]:
+    return [
+        Operacao(
+            inicio=atracacao["operacao_inicio"],
+            fim=atracacao.get("operacao_fim"),
+            paradas=[
+                Parada(MotivoDaParada(parada["motivo"]), parada["inicio"], parada["fim"])
+                for parada in atracacao.get("paradas", [])
+            ],
+        )
+        for _, atracacao in _atracacoes(documento)
+        if atracacao.get("operacao_inicio")
+    ]
 
 
 def com_andamento(documento: Documento) -> Documento:
-    """Acrescenta à escala o que pode ser registrado em seguida e os tempos já decorridos."""
+    """Acrescenta à escala o que pode ser registrado em seguida e o que já dá para medir."""
     linha = para_linha_do_tempo(documento)
     return {
         **documento,
         "anuencias": sorted(_anuencias(documento)),
         "proximos_eventos": linha.proximos(SituacaoDaEscala(documento["situacao"])),
         "tempos": linha.tempos(),
+        "produtividade": _produtividade(documento),
+        "manobra_minima": manobra_minima(Navio(**documento["navio"])),
     }
+
+
+def _produtividade(documento: Documento) -> Produtividade | None:
+    minima = (documento.get("atracacao") or {}).get("prancha_minima")
+    operacoes = para_operacoes(documento)
+    if not minima or not operacoes:
+        return None
+    return produtividade(documento["carga"]["volume"], minima, operacoes, datetime.now(UTC))
+
+
+def com_ocupantes(
+    bercos: list[Documento], atracadas: Mapping[ObjectId, Documento]
+) -> list[Documento]:
+    """Junta a cada berço o navio atracado nele e os berços livres para onde poderia mudar."""
+    do_dominio = [para_berco(berco, ocupado=berco["_id"] in atracadas) for berco in bercos]
+
+    def ocupante(documento: Documento) -> Documento:
+        escala = para_escala(documento)
+        livres = [berco.id for berco in do_dominio if berco.aceita(escala)]
+        return {**com_andamento(documento), "bercos_livres": livres}
+
+    return [
+        {
+            **berco,
+            "escala": ocupante(atracadas[berco["_id"]]) if berco["_id"] in atracadas else None,
+        }
+        for berco in bercos
+    ]
 
 
 def para_berco(documento: Documento, *, ocupado: bool = False) -> Berco:

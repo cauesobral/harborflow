@@ -112,11 +112,13 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | Rota | O que faz |
 | --- | --- |
 | `GET /painel` | Clima, maré, navios esperados, fila, berços e próxima atracação sugerida |
+| `GET /plano` | Previsão de quem ocupa cada berço e quando |
 | `GET /fila?politica=` | Prévia da fila com outra política |
 | `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios que ainda não atracaram |
 | `POST /atracacoes` | Atracar; responde `409` se o berço estiver ocupado, se faltar uma anuência, se o vento ou a maré impedirem ou se o navio passar à frente de outro sem motivo |
-| `POST /escalas/{id}/eventos` | Registrar chegada, início e fim da operação ou saída, com a hora em que aconteceu |
+| `POST /escalas/{id}/eventos` | Registrar chegada, perda da vez, início, parada, retomada e fim da operação ou saída, com a hora em que aconteceu |
 | `PATCH /escalas/{id}/eventos/{evento}` | Corrigir um horário, com o motivo |
+| `POST /escalas/{id}/mudanca-de-berco` | Levar o navio atracado a outro berço |
 | `GET /historico` | Operações concluídas |
 | `GET /bercos` | Berços e quem está em cada um |
 | `POST /bercos`, `PATCH` e `DELETE /bercos/{id}` | Gerenciar berços (administrador) |
@@ -125,6 +127,12 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 `GET /api/v1/portos` lista os portos que o usuário pode acessar.
 
 A fila segue o tipo de atracação (imediata, preferencial, prioritária e sequencial) e, dentro dele, a ordem de chegada. Um navio pode passar à frente de outro que também poderia usar o berço, mas o motivo é obrigatório e fica no diário. Antes de atracar, o navio precisa das anuências dos seis órgãos do Porto sem Papel.
+
+Cada berço pode ter uma produtividade mínima por carga (a prancha). A API informa até quando a operação precisa terminar para cumpri-la e avisa quando ela fica abaixo. As paradas por chuva, vento ou infraestrutura do porto adiam o prazo; as outras, não.
+
+O plano de berços dá a cada navio, na ordem da fila, o berço que o atende mais cedo, com o tempo estimado de operação e 2 horas entre um navio e outro. Ele não prevê vento, chuva nem maré.
+
+O número de rebocadores sugerido segue a tabela de Paranaguá por arqueação bruta, usada como referência nos outros portos.
 
 Os horários seguem as etapas que a ANTAQ mede: chegada, atracação, início e fim da operação e desatracação. A API recusa horário no futuro ou fora de ordem, e cada registro ou correção fica no diário da escala, com quem fez e quando.
 
