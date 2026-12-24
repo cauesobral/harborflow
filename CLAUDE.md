@@ -8,12 +8,13 @@ Responda em português. Código, commits e documentação do projeto também sã
 
 O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual berço e quando. Nasceu como trabalho acadêmico de POO e está sendo transformado em projeto de portfólio para vagas em start-ups. Qualidade de código, arquitetura clara e uma demo fácil de abrir importam mais que quantidade de funcionalidades.
 
-O repositório tem duas partes:
+O repositório tem três partes:
 
 - **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
 - **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários, fila, berços, atracação, histórico, clima e maré.
+- **`frontend/`**: o site em React + TypeScript, em construção.
 
-O front web ainda não existe. A logo, o símbolo, o favicon e as cores que ele deve usar estão em `docs/marca/`.
+A logo, o símbolo, o favicon e as cores estão em `docs/marca/`.
 
 ## Comandos
 
@@ -39,6 +40,22 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pytest                        # precisa do banco no ar
 uv run pytest tests/dominio          # só as regras, sem precisar do banco
+```
+
+### Site (`frontend/`)
+
+Requer Node.js 22.22 ou mais novo e a API no ar. Detalhes em `frontend/README.md`.
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173
+npm run tipos      # depois de mudar um esquema da API
+
+# verificações, as mesmas do CI
+npm run verificar
+npm test
+npm run build
 ```
 
 ### App desktop (`desktop/`)
@@ -133,6 +150,17 @@ O operador só acessa o próprio porto; o administrador acessa todos e gerencia 
 - Cada tentativa de login é gravada como `FALHA` antes de conferir a senha e vira `LOGIN` se ela estiver certa. É isso que mantém o limite de cinco falhas sob pedidos simultâneos.
 - `acessos.conta` é um HMAC do nome digitado. Nunca grave o nome em si.
 
+## Arquitetura do site
+
+Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas seguem as funcionalidades (`src/funcionalidades/painel/`), não o tipo de arquivo.
+
+- `src/api/tipos.gerados.ts` sai do OpenAPI da API; nunca o edite à mão. O TypeScript fica no 5 enquanto o `openapi-typescript` não aceitar o 7.
+- Chamadas passam por `ler()`, que lança `ErroDaApi` com a mensagem da API. Um 401 em qualquer consulta limpa a sessão e leva ao login.
+- Consultas de um porto usam a chave `['porto', portoId, ...]`; toda operação recarrega o porto inteiro, também quando falha.
+- Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
+- Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
+- Os testes abrem o site inteiro com uma API falsa (`src/testes/`).
+
 ## Decisões
 
 ### Decidido
@@ -165,6 +193,12 @@ Os commits saem com a identidade Git de Cauê, como autor e committer, e a mensa
 6. ~~Clima e maré: previsão por porto, com cache no banco.~~ Concluída.
 7. Deploy: Atlas e Vercel.
 
-O front em React entra depois da etapa 5, em proposta própria.
+O front em React foi aprovado e vem antes do deploy, em cinco etapas:
+
+1. ~~Base: projeto, marca, tipos gerados, login, layout e CI.~~ Concluída.
+2. ~~Painel: corte do cais, sugestão, condições, atracação e liberação.~~ Concluída.
+3. Operação: navios, políticas e histórico.
+4. Administração: berços, usuários, acessos e limites.
+5. Acabamento: teste do fluxo completo, acessibilidade, celular e README.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

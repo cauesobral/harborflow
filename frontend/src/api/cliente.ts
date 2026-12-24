@@ -1,0 +1,54 @@
+import createClient from 'openapi-fetch'
+import type { components, paths } from './tipos.gerados'
+
+export const api = createClient<paths>({
+  baseUrl: window.location.origin,
+  // Lido a cada pedido, para que os testes possam substituir o fetch
+  fetch: (pedido) => globalThis.fetch(pedido),
+})
+
+type Esquemas = components['schemas']
+export type Usuario = Esquemas['UsuarioSaida']
+export type Porto = Esquemas['PortoSaida']
+export type Painel = Esquemas['PainelSaida']
+export type EscalaNaFila = Esquemas['EscalaNaFila']
+export type Escala = Esquemas['EscalaSaida']
+export type Berco = Esquemas['BercoComEscala']
+export type TipoCarga = Esquemas['TipoCarga']
+export type Politica = Esquemas['NomeDaPolitica']
+export type Perfil = Esquemas['Perfil']
+export type Acesso = Esquemas['AcessoSaida']
+
+export class ErroDaApi extends Error {
+  readonly status: number
+
+  constructor(status: number, mensagem: string) {
+    super(mensagem)
+    this.name = 'ErroDaApi'
+    this.status = status
+  }
+}
+
+/** Devolve o corpo da resposta ou lança um `ErroDaApi` com texto que pode ir para a tela. */
+export async function ler<T>(
+  pedido: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  let resposta: Awaited<typeof pedido>
+  try {
+    resposta = await pedido
+  } catch {
+    throw new ErroDaApi(0, 'Sem conexão com o servidor. Verifique a rede e tente de novo.')
+  }
+  if (!resposta.response.ok) {
+    throw new ErroDaApi(resposta.response.status, mensagemDe(resposta.error))
+  }
+  return resposta.data as T
+}
+
+function mensagemDe(erro: unknown): string {
+  if (erro && typeof erro === 'object' && 'detail' in erro) {
+    if (typeof erro.detail === 'string') return erro.detail
+    if (Array.isArray(erro.detail)) return 'O servidor recusou os dados. Confira os campos.'
+  }
+  return 'O servidor não conseguiu responder. Tente de novo em instantes.'
+}

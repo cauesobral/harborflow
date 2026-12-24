@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Só tema claro. O laranja não tem contraste para texto comum: use em marcações e detalhes. */
+@theme {
+  --color-marrom: #4b240f;
+  --color-laranja: #ca581d;
+  --color-creme: #fdf7eb;
+  --color-tinta: #2f1a0e;
+  --color-suave: #6d5648;
+  --color-linha: #e6dad0;
+  --color-agua: #cfe3e8;
+  --color-agua-funda: #1b5a69;
+  --color-leito: #b59a83;
+  --color-erro: #a3231b;
+
+  --font-sans: "Barlow", "Arial", sans-serif;
+  --font-titulo: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: only light;
+  }
+  body {
+    @apply bg-white font-sans text-tinta antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-titulo font-bold leading-tight;
+  }
+  h1 {
+    @apply text-3xl sm:text-4xl;
+  }
+  h2 {
+    @apply text-2xl;
+  }
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-laranja);
+    outline-offset: 2px;
+  }
+}

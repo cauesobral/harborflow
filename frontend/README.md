@@ -1,0 +1,42 @@
+# Site do HarborFlow
+
+Front-end em React e TypeScript, que consome a API de [`backend/`](../backend/README.md).
+
+## Desenvolver
+
+Requer Node.js 22.22 ou mais novo e a API no ar em `http://localhost:8000`.
+
+```bash
+npm ci
+npm run dev       # http://localhost:5173
+```
+
+O Vite encaminha `/api` para a API. Para usar outro endereço, defina `API_URL`.
+
+Verificações, as mesmas do CI:
+
+```bash
+npm run verificar # lint e formatação, com o Biome
+npm test          # componentes, com uma API falsa
+npm run build     # tipos e versão de produção
+```
+
+`npm run formatar` corrige o que o Biome sabe corrigir.
+
+## Tipos da API
+
+`src/api/tipos.gerados.ts` sai do contrato OpenAPI da API. Depois de mudar um esquema em `backend/`, rode `npm run tipos` (precisa do uv) e corrija o que deixar de compilar. O CI recusa tipos desatualizados.
+
+## Pastas
+
+| Pasta                  | O que tem                                       |
+| ---------------------- | ----------------------------------------------- |
+| `src/app/`             | Rotas, layout, porto atual e provedores         |
+| `src/api/`             | Cliente HTTP e tipos gerados                    |
+| `src/funcionalidades/` | Uma pasta por tela, com suas consultas e testes |
+| `src/componentes/`     | Botão, campos, janelas e avisos                 |
+| `src/estilos/`         | Cores e fontes da marca                         |
+
+- O estado do servidor fica no React Query. Toda consulta de um porto começa pela chave `['porto', portoId]`, e uma operação recarrega todas de uma vez.
+- As regras de atracação ficam na API. O site só mostra o que ela informa em `bloqueios`, `bercos_livres` e `cabe_no_porto`.
+- Só há tema claro. O laranja da marca não tem contraste para texto comum: use-o em marcações e detalhes.

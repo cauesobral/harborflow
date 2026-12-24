@@ -1,0 +1,83 @@
+import { HttpResponse, http } from 'msw'
+import { setupServer } from 'msw/node'
+import type { EscalaNaFila, Painel, Porto, Usuario } from '@/api/cliente'
+
+export const API = `${window.location.origin}/api/v1`
+
+export const marina: Usuario = {
+  id: 'u1',
+  nome_usuario: 'marina',
+  perfil: 'OPERADOR',
+  porto_id: 'santos',
+  ativo: true,
+  criado_em: '2026-12-01T12:00:00Z',
+}
+export const admin: Usuario = { ...marina, nome_usuario: 'admin', perfil: 'ADMINISTRADOR' }
+
+export const santos: Porto = {
+  id: 'santos',
+  nome: 'Porto de Santos',
+  latitude: -23.95,
+  longitude: -46.3,
+  profundidade_canal_m: 15,
+  limites: { vento_critico_ms: 16.7, chuva_critica_mm: 50, mare_minima_m: 1 },
+  politica_padrao: 'ORDEM_DE_CHEGADA',
+}
+
+export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): EscalaNaFila {
+  return {
+    id: nome,
+    navio: { nome, comprimento_m: 200, capacidade: 50_000 },
+    carga: { tipo: 'GRANEL', volume: 4000, origem: 'Santos', destino: 'Roterdã' },
+    calado_m: 12,
+    chegou_em: '2026-12-24T12:00:00Z',
+    situacao: 'NA_FILA',
+    atracacao: null,
+    risco: 'NORMAL',
+    bloqueios: [],
+    cabe_no_porto: true,
+    bercos_livres: ['b1', 'b2'],
+    tempo_estimado_h: 2,
+    ...campos,
+  }
+}
+
+export function painel(campos: Partial<Painel> = {}): Painel {
+  const berco = {
+    comprimento_max_m: 300,
+    tipos_carga: ['GRANEL' as const],
+    em_manutencao: false,
+    escala: null,
+  }
+  return {
+    porto: santos,
+    clima: { vento_ms: 3, chuva_mm: 0, nivel: 'BAIXO', obtido_em: '2026-12-24T12:00:00Z' },
+    mare: {
+      altura_m: 1.5,
+      profundidade_disponivel_m: 16.5,
+      calado_maximo_m: 15,
+      nivel: 'BAIXO',
+      obtido_em: '2026-12-24T12:00:00Z',
+    },
+    fila: [escala('Aurora')],
+    bercos: [
+      { id: 'b1', identificador: 'B1', ...berco },
+      { id: 'b2', identificador: 'B2', ...berco },
+    ],
+    sugestao: {
+      escala_id: 'Aurora',
+      navio: 'Aurora',
+      berco_id: 'b1',
+      berco: 'B1',
+      politica: 'ORDEM_DE_CHEGADA',
+    },
+    ...campos,
+  }
+}
+
+/** API falsa: cada teste troca só as respostas que importam para ele. */
+export const servidor = setupServer(
+  http.get(`${API}/sessao`, () => HttpResponse.json(marina)),
+  http.get(`${API}/portos`, () => HttpResponse.json([santos])),
+  http.get(`${API}/portos/santos/painel`, () => HttpResponse.json(painel())),
+)
