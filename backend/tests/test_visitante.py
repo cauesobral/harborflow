@@ -7,6 +7,7 @@ from app.main import app
 from scripts import criar_visitante
 from tests.conftest import entrar
 
+# Os relatórios são a exceção, conferida em test_relatorios.py
 PUBLICAS = ("/api/v1/sessao", "/api/v1/contas")  # não dependem de quem está conectado
 
 
@@ -25,7 +26,7 @@ def test_visitante_nao_altera_nada(visitante: TestClient) -> None:
         (metodo.upper(), rota)
         for rota, metodos in app.openapi()["paths"].items()
         for metodo in metodos
-        if metodo != "get" and not rota.startswith(PUBLICAS)
+        if metodo != "get" and not rota.startswith(PUBLICAS) and "/relatorios" not in rota
     ]
     assert len(rotas) >= 10
 

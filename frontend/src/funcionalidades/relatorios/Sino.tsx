@@ -5,7 +5,7 @@ import { usePainelSuspenso } from '@/componentes/usePainelSuspenso'
 import { estaPendente, useAcordarConsumidor, useMarcarVistos, useRelatorios } from './consultas'
 
 /** Notificações do cabeçalho: os relatórios que ficaram prontos, para baixar. */
-export function Sino() {
+export function Sino({ visitante }: { visitante: boolean }) {
   const id = useId()
   const { raiz, botao, aberto, setAberto } = usePainelSuspenso<HTMLDivElement>()
   const { data } = useRelatorios()
@@ -68,7 +68,11 @@ export function Sino() {
                   <Item key={relatorio.id} relatorio={relatorio} />
                 ))}
               </ul>
-              <p className="mt-2 text-sm text-suave">Ficam disponíveis por 7 dias.</p>
+              <p className="mt-2 text-sm text-suave">
+                {visitante
+                  ? 'Só você os vê, até sair da demonstração.'
+                  : 'Ficam disponíveis por 7 dias.'}
+              </p>
             </>
           )}
         </section>

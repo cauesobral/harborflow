@@ -14,7 +14,7 @@ from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
-from app.repositorios.relatorios import RepositorioDeRelatorios
+from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.bercos import ServicoDeBercos
 from app.servicos.contas import ServicoDeContas
@@ -152,13 +152,14 @@ def administrador_atual(usuario: UsuarioAtual) -> Documento:
 AdministradorAtual = Annotated[Documento, Depends(administrador_atual)]
 
 
-def operador_atual(usuario: UsuarioAtual) -> Documento:
-    """Barra quem só consulta, em rotas que alteram algo fora de um porto."""
-    _conferir_se_opera(usuario)
-    return usuario
+def solicitante_atual(usuario: UsuarioAtual, request: Request) -> Solicitante:
+    """Dono dos relatórios. O visitante pode pedi-los, com limite; o perfil de consulta, não."""
+    if usuario["perfil"] != Perfil.VISITANTE and request.method not in METODOS_DE_CONSULTA:
+        _conferir_se_opera(usuario)
+    return Solicitante(usuario["_id"], usuario["visita"])
 
 
-OperadorAtual = Annotated[Documento, Depends(operador_atual)]
+SolicitanteAtual = Annotated[Solicitante, Depends(solicitante_atual)]
 
 
 def _conferir_se_opera(usuario: Documento) -> None:
@@ -168,21 +169,29 @@ def _conferir_se_opera(usuario: Documento) -> None:
         raise SemPermissao("Sua conta é só para consulta. Peça acesso a um administrador.")
 
 
-def porto_permitido(
-    porto_id: str, request: Request, usuario: UsuarioAtual, portos: Portos
-) -> Documento:
-    """Porto da URL, se o usuário puder acessá-lo.
+def porto_visivel(porto_id: str, usuario: UsuarioAtual, portos: Portos) -> Documento:
+    """Porto da URL, se o usuário puder vê-lo. O operador só vê o próprio.
 
-    O operador só acessa o próprio, e os perfis de consulta não alteram nada. Essa regra fica
-    aqui, e não em cada rota, para valer também nas que forem criadas depois.
+    Não confere se ele pode alterar o porto: para isso, use `PortoPermitido`.
     """
-    if request.method not in METODOS_DE_CONSULTA:
-        _conferir_se_opera(usuario)
     if usuario["perfil"] == Perfil.OPERADOR and usuario["porto_id"] != porto_id:
         raise SemPermissao("Você não tem acesso a este porto.")
     porto = portos.por_id(porto_id)
     if porto is None:
         raise NaoEncontrado("Porto não encontrado.")
+    return porto
+
+
+PortoVisivel = Annotated[Documento, Depends(porto_visivel)]
+
+
+def porto_permitido(porto: PortoVisivel, request: Request, usuario: UsuarioAtual) -> Documento:
+    """Porto da URL, em que os perfis de consulta não alteram nada.
+
+    Essa regra fica aqui, e não em cada rota, para valer também nas que forem criadas depois.
+    """
+    if request.method not in METODOS_DE_CONSULTA:
+        _conferir_se_opera(usuario)
     return porto
 
 

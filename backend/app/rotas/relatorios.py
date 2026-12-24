@@ -5,11 +5,10 @@ from fastapi import APIRouter, Response, status
 from fastapi.responses import StreamingResponse
 
 from app.dependencias import (
-    OperadorAtual,
-    PortoPermitido,
+    PortoVisivel,
     ProcessaNaApi,
     Relatorios,
-    UsuarioAtual,
+    SolicitanteAtual,
 )
 from app.esquemas.comum import IdRecebido
 from app.esquemas.relatorios import (
@@ -28,34 +27,39 @@ do_porto = APIRouter(prefix="/portos/{porto_id}/relatorios")
 
 @do_porto.post("", response_model=RelatorioSaida, status_code=status.HTTP_202_ACCEPTED)
 def pedir_relatorio(
-    entrada: RelatorioEntrada, porto: PortoPermitido, usuario: UsuarioAtual, relatorios: Relatorios
+    entrada: RelatorioEntrada,
+    porto: PortoVisivel,
+    solicitante: SolicitanteAtual,
+    relatorios: Relatorios,
 ) -> Any:
     """Põe na fila uma planilha com os navios que chegaram no período."""
-    return relatorios.pedir(porto, entrada.de, entrada.ate, usuario["_id"], datetime.now(UTC))
+    return relatorios.pedir(porto, entrada.de, entrada.ate, solicitante, datetime.now(UTC))
 
 
 @rotas.get("/relatorios", response_model=RelatoriosSaida)
-def listar_relatorios(usuario: UsuarioAtual, relatorios: Relatorios) -> Any:
+def listar_relatorios(solicitante: SolicitanteAtual, relatorios: Relatorios) -> Any:
     """Os últimos relatórios de quem está conectado, de todos os portos."""
     return {
         "disponivel": relatorios.disponivel,
-        "relatorios": relatorios.listar(usuario["_id"]),
+        "relatorios": relatorios.listar(solicitante),
     }
 
 
 @rotas.post("/relatorios/vistos", status_code=status.HTTP_204_NO_CONTENT)
-def marcar_vistos(entrada: VistosEntrada, usuario: OperadorAtual, relatorios: Relatorios) -> None:
+def marcar_vistos(
+    entrada: VistosEntrada, solicitante: SolicitanteAtual, relatorios: Relatorios
+) -> None:
     """Tira os relatórios da contagem de notificações."""
-    relatorios.marcar_vistos(usuario["_id"], entrada.ids)
+    relatorios.marcar_vistos(solicitante, entrada.ids)
 
 
 @rotas.post("/relatorios/processar", status_code=status.HTTP_204_NO_CONTENT)
 def processar_relatorios(
-    _: OperadorAtual, relatorios: Relatorios, processa_na_api: ProcessaNaApi
+    solicitante: SolicitanteAtual, relatorios: Relatorios, processa_na_api: ProcessaNaApi
 ) -> None:
     """Na Vercel, consome a fila até esvaziar. Onde há consumidores ligados, não faz nada."""
     if processa_na_api:
-        relatorios.processar()
+        relatorios.processar(solicitante, datetime.now(UTC))
 
 
 @rotas.get(
@@ -64,9 +68,9 @@ def processar_relatorios(
     responses={status.HTTP_200_OK: {"content": {XLSX: {}}}},
 )
 def baixar_relatorio(
-    relatorio_id: IdRecebido, usuario: UsuarioAtual, relatorios: Relatorios
+    relatorio_id: IdRecebido, solicitante: SolicitanteAtual, relatorios: Relatorios
 ) -> Response:
-    nome, arquivo = relatorios.arquivo(usuario["_id"], relatorio_id)
+    nome, arquivo = relatorios.arquivo(solicitante, relatorio_id)
     cabecalhos = {"Content-Disposition": f'attachment; filename="{nome}"'}
     # A Vercel recusa respostas inteiras acima de 4,5 MB, mas não as enviadas em partes
     partes = (arquivo[i : i + PARTE] for i in range(0, len(arquivo), PARTE))

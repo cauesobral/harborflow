@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import datetime
 
 from bson import ObjectId
@@ -8,6 +9,19 @@ from app.banco import Documento
 from app.dominio.relatorio import PENDENTES, SituacaoDoRelatorio
 
 SEM_ARQUIVO = {"arquivo": 0}
+
+
+@dataclass(frozen=True, slots=True)
+class Solicitante:
+    """Dono de um relatório. Os visitantes usam a mesma conta, e a visita separa cada um."""
+
+    usuario_id: ObjectId
+    visita: ObjectId | None = None
+
+    @property
+    def filtro(self) -> Documento:
+        # Procurar None também encontra os documentos sem o campo
+        return {"usuario_id": self.usuario_id, "visita": self.visita}
 
 
 class RepositorioDeRelatorios:
@@ -23,29 +37,38 @@ class RepositorioDeRelatorios:
     def descartar(self, relatorio_id: ObjectId) -> None:
         self._relatorios.delete_one({"_id": relatorio_id})
 
-    def do_usuario(self, usuario_id: ObjectId, limite: int) -> list[Documento]:
+    def listar(self, solicitante: Solicitante, limite: int) -> list[Documento]:
         return (
-            self._relatorios.find({"usuario_id": usuario_id}, SEM_ARQUIVO)
+            self._relatorios.find(solicitante.filtro, SEM_ARQUIVO)
             .sort([("pedido_em", DESCENDING), ("_id", DESCENDING)])
             .limit(limite)
             .to_list()
         )
 
-    def contar_pendentes(self, usuario_id: ObjectId, desde: datetime) -> int:
+    def contar_da_conta(self, usuario_id: ObjectId, desde: datetime) -> int:
+        """Todos os pedidos da conta: para o visitante, os de todas as visitas."""
+        return self._relatorios.count_documents(
+            {"usuario_id": usuario_id, "pedido_em": {"$gte": desde}}
+        )
+
+    def contar(self, solicitante: Solicitante) -> int:
+        return self._relatorios.count_documents(solicitante.filtro)
+
+    def contar_pendentes(self, solicitante: Solicitante, desde: datetime) -> int:
         return self._relatorios.count_documents(
             {
-                "usuario_id": usuario_id,
+                **solicitante.filtro,
                 "situacao": {"$in": list(PENDENTES)},
                 "pedido_em": {"$gte": desde},
             }
         )
 
-    def pronto(self, usuario_id: ObjectId, relatorio_id: ObjectId) -> Documento | None:
+    def pronto(self, solicitante: Solicitante, relatorio_id: ObjectId) -> Documento | None:
         """O relatório com a planilha."""
         return self._relatorios.find_one(
             {
                 "_id": relatorio_id,
-                "usuario_id": usuario_id,
+                **solicitante.filtro,
                 "situacao": SituacaoDoRelatorio.PRONTO,
             }
         )
@@ -63,8 +86,8 @@ class RepositorioDeRelatorios:
             {"_id": relatorio_id, "situacao": SituacaoDoRelatorio.PROCESSANDO}, {"$set": campos}
         )
 
-    def marcar_vistos(self, usuario_id: ObjectId, ids: list[ObjectId]) -> None:
+    def marcar_vistos(self, solicitante: Solicitante, ids: list[ObjectId]) -> None:
         self._relatorios.update_many(
-            {"_id": {"$in": ids}, "usuario_id": usuario_id, "situacao": {"$nin": list(PENDENTES)}},
+            {"_id": {"$in": ids}, **solicitante.filtro, "situacao": {"$nin": list(PENDENTES)}},
             {"$set": {"visto": True}},
         )

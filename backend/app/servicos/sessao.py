@@ -74,16 +74,24 @@ class ServicoDeSessao:
         visitante = self._usuarios.visitante_ativo()
         if visitante is None:
             raise NaoEncontrado("A demonstração não está disponível no momento.")
-        return visitante, criar_token(visitante["_id"], self._segredo, agora)
+        return visitante, criar_token(visitante["_id"], self._segredo, agora, visita=ObjectId())
 
     def usuario_do_token(self, token: str | None) -> Documento:
-        """Recarrega o usuário do banco: desativar alguém ou trocar a senha vale na hora."""
+        """Recarrega o usuário do banco: desativar alguém ou trocar a senha vale na hora.
+
+        O campo `visita` não está no banco: vem do token e só o visitante tem.
+        """
         sessao = ler_token(token, self._segredo) if token else None
         if sessao is not None:
-            usuario_id, emitido_em = sessao
-            usuario = self._usuarios.por_id(usuario_id)
-            if usuario and usuario["ativo"] and emitido_em >= usuario["senha_definida_em"]:
-                return usuario
+            usuario = self._usuarios.por_id(sessao.usuario_id)
+            if (
+                usuario
+                and usuario["ativo"]
+                and sessao.emitida_em >= usuario["senha_definida_em"]
+                # As visitas abertas antes de existir o campo precisam entrar de novo
+                and (sessao.visita is not None) == (usuario["perfil"] == Perfil.VISITANTE)
+            ):
+                return {**usuario, "visita": sessao.visita}
         raise NaoAutenticado("Entre para continuar.")
 
     def sair(self, usuario: Documento, origem: Origem, agora: datetime) -> None:

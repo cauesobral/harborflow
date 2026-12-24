@@ -205,4 +205,10 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   }
   const resposta = await page.request.post('/api/v1/portos/rio/escalas')
   expect(resposta.status()).toBe(403)
+
+  await page.goto('/portos/rio/historico?de=2026-01-01&ate=2026-12-31')
+  await page.getByRole('button', { name: 'Gerar relatório' }).click()
+  await page.getByRole('button', { name: 'Gerar', exact: true }).click()
+  await page.getByRole('button', { name: 'Notificações, 1 nova' }).click()
+  await expect(page.getByRole('link', { name: /Baixar planilha.*Rio de Janeiro/ })).toBeVisible()
 })

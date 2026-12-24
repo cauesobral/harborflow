@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { usePodeOperar, usePorto } from '@/app/porto'
+import { podePedirRelatorio, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo } from '@/componentes/Campo'
@@ -11,9 +11,9 @@ type Periodo = { de: string; ate: string }
 
 export function PedirRelatorio(periodo: Periodo) {
   const [aberto, setAberto] = useState(false)
-  const podeOperar = usePodeOperar()
+  const { usuario } = usePorto()
   const { data } = useRelatorios()
-  if (!podeOperar || !data?.disponivel) return null
+  if (!podePedirRelatorio(usuario) || !data?.disponivel) return null
   return (
     <>
       <Botao onClick={() => setAberto(true)}>Gerar relatório</Botao>

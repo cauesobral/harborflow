@@ -7,13 +7,17 @@ from app.banco import Documento
 from app.dominio.relatorio import SituacaoDoRelatorio
 from app.integracoes.fila import FalhaNaFila, FilaDeRelatorios
 from app.repositorios.escalas import RepositorioDeEscalas
-from app.repositorios.relatorios import RepositorioDeRelatorios
+from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
 from app.servicos.erros import Indisponivel, MuitasTentativas, NaoEncontrado
 from app.servicos.planilha import FUSO, montar_planilha
 
 logger = logging.getLogger(__name__)
 
 PENDENTES_POR_USUARIO = 3
+# A demonstração é pública e não pode gastar a cota gratuita do banco e do RabbitMQ
+PEDIDOS_POR_VISITA = 3
+PEDIDOS_DE_VISITANTES = 30
+JANELA_DOS_VISITANTES = timedelta(days=1)
 # Depois disso, a mensagem se perdeu: não impede novos pedidos
 ESPERA_MAXIMA = timedelta(hours=1)
 TENTATIVAS = 3
@@ -42,16 +46,13 @@ class ServicoDeRelatorios:
         return self._fila is not None
 
     def pedir(
-        self, porto: Documento, de: date, ate: date, usuario_id: ObjectId, agora: datetime
+        self, porto: Documento, de: date, ate: date, solicitante: Solicitante, agora: datetime
     ) -> Documento:
         if self._fila is None:
             raise Indisponivel("Os relatórios não estão configurados.")
-        pendentes = self._relatorios.contar_pendentes(usuario_id, agora - ESPERA_MAXIMA)
-        if pendentes >= PENDENTES_POR_USUARIO:
-            raise MuitasTentativas("Espere um dos seus relatórios ficar pronto.")
         relatorio = self._relatorios.inserir(
             {
-                "usuario_id": usuario_id,
+                **solicitante.filtro,
                 "porto_id": porto["_id"],
                 "porto_nome": porto["nome"],
                 "de": de.isoformat(),
@@ -62,6 +63,10 @@ class ServicoDeRelatorios:
                 "visto": False,
             }
         )
+        # Conta depois de gravar: assim, pedidos simultâneos não passam do limite
+        if excesso := self._excesso(solicitante, agora):
+            self._relatorios.descartar(relatorio["_id"])
+            raise MuitasTentativas(excesso)
         try:
             self._fila.publicar(str(relatorio["_id"]))
         except FalhaNaFila as erro:
@@ -70,22 +75,44 @@ class ServicoDeRelatorios:
             raise Indisponivel("Não foi possível pedir o relatório. Tente mais tarde.") from erro
         return relatorio
 
-    def listar(self, usuario_id: ObjectId) -> list[Documento]:
-        return self._relatorios.do_usuario(usuario_id, LISTADOS)
+    def _excesso(self, solicitante: Solicitante, agora: datetime) -> str | None:
+        """O motivo para recusar o pedido que acabou de ser gravado, ou None."""
+        if solicitante.visita:
+            if self._relatorios.contar(solicitante) > PEDIDOS_POR_VISITA:
+                return f"Na demonstração, cada visita pode pedir {PEDIDOS_POR_VISITA} relatórios."
+            desde = agora - JANELA_DOS_VISITANTES
+            if (
+                self._relatorios.contar_da_conta(solicitante.usuario_id, desde)
+                > PEDIDOS_DE_VISITANTES
+            ):
+                return "A demonstração chegou ao limite de relatórios por dia. Tente amanhã."
+        elif self._pendentes(solicitante, agora) > PENDENTES_POR_USUARIO:
+            return "Espere um dos seus relatórios ficar pronto."
+        return None
 
-    def marcar_vistos(self, usuario_id: ObjectId, ids: list[ObjectId]) -> None:
-        self._relatorios.marcar_vistos(usuario_id, ids)
+    def _pendentes(self, solicitante: Solicitante, agora: datetime) -> int:
+        return self._relatorios.contar_pendentes(solicitante, agora - ESPERA_MAXIMA)
 
-    def arquivo(self, usuario_id: ObjectId, relatorio_id: ObjectId) -> tuple[str, bytes]:
-        relatorio = self._relatorios.pronto(usuario_id, relatorio_id)
+    def listar(self, solicitante: Solicitante) -> list[Documento]:
+        return self._relatorios.listar(solicitante, LISTADOS)
+
+    def marcar_vistos(self, solicitante: Solicitante, ids: list[ObjectId]) -> None:
+        self._relatorios.marcar_vistos(solicitante, ids)
+
+    def arquivo(self, solicitante: Solicitante, relatorio_id: ObjectId) -> tuple[str, bytes]:
+        relatorio = self._relatorios.pronto(solicitante, relatorio_id)
         if relatorio is None:
             raise NaoEncontrado("Relatório não encontrado. Eles são apagados depois de 7 dias.")
         nome = f"navios-{relatorio['porto_id']}-{relatorio['de']}-a-{relatorio['ate']}.xlsx"
         return nome, bytes(relatorio["arquivo"])
 
-    def processar(self) -> int:
-        """Consome a fila dentro da API, onde não há um consumidor sempre ligado."""
-        if self._fila is None:
+    def processar(self, solicitante: Solicitante, agora: datetime) -> int:
+        """Consome a fila dentro da API, onde não há um consumidor sempre ligado.
+
+        Só para quem espera um relatório: a demonstração é pública, e cada chamada abre uma das
+        poucas conexões do RabbitMQ gratuito.
+        """
+        if self._fila is None or not self._pendentes(solicitante, agora):
             return 0
         try:
             return self._fila.esvaziar(self.gerar, PRAZO_NA_API_S)

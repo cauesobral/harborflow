@@ -162,7 +162,8 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 
 - `ServicoDeRelatorios.pedir` grava e publica; `gerar` consome. A mensagem leva só o id do pedido, e pode chegar repetida: `iniciar` ignora o que já terminou e conta as tentativas.
 - No Docker, `app/consumidor.py` fica ligado, com duas réplicas. Na Vercel (`VERCEL=1`), quem consome é a API, em `POST /relatorios/processar`, que o site chama enquanto houver pedido pendente. Decisão de Cauê: a Vercel não mantém um consumidor ligado de graça o mês todo.
-- Sem `RABBITMQ_URL`, o sino e o botão somem. Os perfis de consulta também não os veem.
+- Sem `RABBITMQ_URL`, o sino e o botão somem. O perfil `CONSULTA` também não os vê.
+- O visitante pode pedir relatórios, decisão de Cauê: até 3 por visita e 30 por dia, somando todas. Como a conta é a mesma, o token traz a `visita`, que separa os relatórios de cada um (`Solicitante`). Essas rotas usam `PortoVisivel` e `SolicitanteAtual`, não `PortoPermitido`.
 - A planilha usa a hora de Brasília e nunca trata texto como fórmula. É enviada em partes, porque a Vercel recusa respostas inteiras acima de 4,5 MB.
 - Os testes usam a `FilaFalsa` de `tests/conftest.py`; só `tests/test_fila.py` usa o RabbitMQ de verdade.
 - Não use `rabbitmq-diagnostics` para saber se o contêiner subiu: antes da hora, ele cria um arquivo que impede a partida.

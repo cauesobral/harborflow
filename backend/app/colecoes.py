@@ -257,6 +257,7 @@ RELATORIO = objeto(
         "usuario_id": ID,
         "porto_id": TEXTO,
         "porto_nome": TEXTO,
+        "visita": ou_nulo(ID),  # separa os visitantes, que usam a mesma conta
         # Dias, não instantes: o MongoDB só tem data com hora
         "de": DIA,
         "ate": DIA,
@@ -269,7 +270,7 @@ RELATORIO = objeto(
         "motivo_da_falha": TEXTO,
         "arquivo": {"bsonType": "binData"},
     },
-    opcionais=("concluido_em", "navios", "motivo_da_falha", "arquivo"),
+    opcionais=("visita", "concluido_em", "navios", "motivo_da_falha", "arquivo"),
 )
 
 COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {

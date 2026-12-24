@@ -93,8 +93,19 @@ test('não deixa pedir um período invertido', async () => {
   expect(screen.getByRole('button', { name: 'Gerar' })).toBeDisabled()
 })
 
-test('quem só consulta não tem relatórios', async () => {
+test('o visitante também pede relatórios', async () => {
   servidor.use(http.get(`${API}/sessao`, () => HttpResponse.json(visitante)))
+  relatorios = [pronto]
+  const usuario = abrir('/portos/santos/historico')
+  expect(await screen.findByRole('button', { name: 'Gerar relatório' })).toBeVisible()
+  await usuario.click(await screen.findByRole('button', { name: 'Notificações, 1 nova' }))
+  expect(screen.getByText('Só você os vê, até sair da demonstração.')).toBeVisible()
+})
+
+test('quem só consulta não tem relatórios', async () => {
+  servidor.use(
+    http.get(`${API}/sessao`, () => HttpResponse.json({ ...visitante, perfil: 'CONSULTA' })),
+  )
   abrir('/portos/santos/historico')
   await screen.findByText(/Nenhum navio chegou ainda/)
   await waitFor(() =>

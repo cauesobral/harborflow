@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import secrets
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -42,17 +43,33 @@ def resumir_codigo(codigo: str) -> str:
     return hashlib.sha256(codigo.encode()).hexdigest()
 
 
-def criar_token(usuario_id: ObjectId, segredo: str, agora: datetime) -> str:
+@dataclass(frozen=True, slots=True)
+class SessaoLida:
+    usuario_id: ObjectId
+    emitida_em: datetime
+    visita: ObjectId | None  # separa os visitantes, que usam todos a mesma conta
+
+
+def criar_token(
+    usuario_id: ObjectId, segredo: str, agora: datetime, visita: ObjectId | None = None
+) -> str:
     dados = {"sub": str(usuario_id), "iat": agora, "exp": agora + DURACAO_DA_SESSAO}
+    if visita:
+        dados["visita"] = str(visita)
     return jwt.encode(dados, segredo, ALGORITMO)
 
 
-def ler_token(token: str, segredo: str) -> tuple[ObjectId, datetime] | None:
-    """Devolve o usuário e a emissão, ou None se o token for inválido ou tiver expirado."""
+def ler_token(token: str, segredo: str) -> SessaoLida | None:
+    """Devolve None se o token for inválido ou tiver expirado."""
     try:
         dados = jwt.decode(
             token, segredo, algorithms=[ALGORITMO], options={"require": ["sub", "iat", "exp"]}
         )
-        return ObjectId(dados["sub"]), datetime.fromtimestamp(dados["iat"], UTC)
+        visita = dados.get("visita")
+        return SessaoLida(
+            usuario_id=ObjectId(dados["sub"]),
+            emitida_em=datetime.fromtimestamp(dados["iat"], UTC),
+            visita=ObjectId(visita) if visita else None,
+        )
     except (jwt.InvalidTokenError, InvalidId):
         return None

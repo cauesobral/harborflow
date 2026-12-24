@@ -141,11 +141,12 @@ def test_mensagem_repetida_ou_estranha_e_ignorada(
 ) -> None:
     relatorio_id = pedir(operador)
     processar(operador)
-    fila.mensagens = [relatorio_id, "lixo", str(ObjectId())]
+    pedir(operador)
+    fila.mensagens += [relatorio_id, "lixo", str(ObjectId())]
     processar(operador)
 
     assert fila.mensagens == []
-    assert pronto["relatorios"].find_one()["tentativas"] == 1
+    assert pronto["relatorios"].find_one({"_id": ObjectId(relatorio_id)})["tentativas"] == 1
 
 
 def test_desiste_depois_de_tres_tentativas(
@@ -195,8 +196,12 @@ def test_limite_de_pedidos_pendentes(operador: TestClient, fila: FilaFalsa) -> N
 def test_rabbitmq_fora_do_ar(operador: TestClient, fila: FilaFalsa) -> None:
     fila.fora_do_ar = True
     assert operador.post(f"{SANTOS}/relatorios", json=PERIODO).status_code == 503
-    assert operador.post(f"{RELATORIOS}/processar").status_code == 503
     assert operador.get(RELATORIOS).json() == {"disponivel": True, "relatorios": []}
+
+    fila.fora_do_ar = False
+    pedir(operador)
+    fila.fora_do_ar = True
+    assert operador.post(f"{RELATORIOS}/processar").status_code == 503
 
 
 def test_sem_rabbitmq_os_relatorios_ficam_desligados(operador: TestClient) -> None:
@@ -212,6 +217,60 @@ def test_com_consumidores_ligados_a_api_nao_consome(operador: TestClient, fila: 
     relatorio_id = pedir(operador)
     assert processar(operador)["situacao"] == "NA_FILA"
     assert fila.mensagens == [relatorio_id]
+
+
+def test_visitantes_pedem_e_nao_veem_os_relatorios_uns_dos_outros(
+    visitante: TestClient, fila: FilaFalsa
+) -> None:
+    primeiro = pedir(visitante)
+    assert processar(visitante)["situacao"] == "PRONTO"
+    assert visitante.get(f"{RELATORIOS}/{primeiro}/arquivo").status_code == 200
+
+    visitante.post("/api/v1/sessao/visitante")
+    assert visitante.get(RELATORIOS).json()["relatorios"] == []
+    assert visitante.get(f"{RELATORIOS}/{primeiro}/arquivo").status_code == 404
+
+
+def test_limites_da_demonstracao(
+    visitante: TestClient,
+    fila: FilaFalsa,
+    pronto: Database[Documento],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for _ in range(3):
+        pedir(visitante)
+        processar(visitante)
+    por_visita = visitante.post(f"{SANTOS}/relatorios", json=PERIODO)
+    assert por_visita.status_code == 429
+    assert "cada visita" in por_visita.json()["detail"]
+
+    monkeypatch.setattr(modulo, "PEDIDOS_DE_VISITANTES", 4)
+    visitante.post("/api/v1/sessao/visitante")
+    pedir(visitante)
+    por_dia = visitante.post(f"{SANTOS}/relatorios", json=PERIODO)
+    assert por_dia.status_code == 429
+    assert "por dia" in por_dia.json()["detail"]
+    assert pronto["relatorios"].count_documents({}) == 4
+
+    entrar(visitante, "marina")
+    pedir(visitante)
+
+
+def test_quem_nao_espera_relatorio_nao_acorda_a_fila(
+    visitante: TestClient, fila: FilaFalsa
+) -> None:
+    fila.fora_do_ar = True
+    assert visitante.post(f"{RELATORIOS}/processar").status_code == 204
+
+
+def test_perfil_de_consulta_nao_pede(
+    operador: TestClient, fila: FilaFalsa, pronto: Database[Documento]
+) -> None:
+    pronto["usuarios"].update_one(
+        {"nome_usuario": "marina"}, {"$set": {"perfil": "CONSULTA", "porto_id": None}}
+    )
+    assert operador.post(f"{SANTOS}/relatorios", json=PERIODO).status_code == 403
+    assert operador.get(RELATORIOS).status_code == 200
 
 
 @pytest.mark.parametrize(

@@ -102,7 +102,7 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - A senha é guardada em Argon2, e a sessão é um JWT de 8 horas em cookie `HttpOnly`, `Secure` e `SameSite=Strict`.
 - Cada requisição recarrega o usuário. Desativar alguém ou trocar sua senha encerra as sessões na hora.
 - Cinco falhas em 15 minutos, para o mesmo nome e IP, bloqueiam novas tentativas.
-- O visitante vê todos os portos, mas toda rota que altera um porto responde `403` para ele. As visitas não são registradas, porque a rota é pública e permitiria encher o banco. Para fechar a demonstração, desative o usuário `visitante`.
+- O visitante vê todos os portos, mas toda rota que altera um porto responde `403` para ele. Ele pode pedir relatórios, até 3 por visita e 30 por dia no total, e só vê os da própria visita. As visitas não são registradas, porque a rota é pública e permitiria encher o banco. Para fechar a demonstração, desative o usuário `visitante`.
 - Quem se cadastra pelo site recebe o perfil `CONSULTA`: vê todos os portos e não altera nada, até um administrador trocar o perfil para operador e escolher o porto.
 - Com as chaves do reCAPTCHA configuradas, o login, o cadastro e o pedido de recuperação exigem a caixa "Não sou um robô". Se o Google estiver fora do ar, o login continua, protegido pelo limite de falhas, e os outros dois respondem `503`. Sem as chaves, o cadastro e a recuperação ficam desligados.
 - O link de recuperação vale por 1 hora e uma única vez, e o banco guarda só o hash do código. São no máximo três e-mails por hora para cada conta. A resposta é a mesma quando o e-mail não tem conta.
