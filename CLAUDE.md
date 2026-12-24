@@ -139,6 +139,8 @@ Pergunte antes de adotar: IA só depois que API e banco estiverem prontos, com P
 
 Cauê prefere commit e push direto na `main`, sem pull requests. Rode as verificações do CI antes do push.
 
+Os commits saem com a identidade Git de Cauê, como autor e committer, e a mensagem só descreve a mudança. Não acrescente linhas `Co-Authored-By`, links de sessão nem assinatura de ferramentas.
+
 1. ~~Base: `backend/`, Docker Compose, CI e rota de saúde.~~ Concluída.
 2. ~~Domínio: políticas, regras de risco e seus testes, sem Tkinter nem banco.~~ Concluída.
 3. Banco: coleções, índices, validação e importação dos JSON atuais.
