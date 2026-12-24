@@ -93,7 +93,7 @@ class App(tk.Tk):
 
     def __init__(self) -> None:
         super().__init__()
-        self.title("SIGA - Sistema Inteligente de Gestão de Atracações")
+        self.title("HarborFlow - Gestão de atracações")
         self.geometry("1100x640")
         self.minsize(960, 580)
         self.configure(bg=VERDE_ESCURO)
@@ -190,7 +190,7 @@ class App(tk.Tk):
         card.place(relx=0.5, rely=0.46, anchor="center", width=360, height=420)
 
         # logo
-        tk.Label(card, text="S I G A", bg="white", fg=VERDE,
+        tk.Label(card, text="HarborFlow", bg="white", fg=VERDE,
                  font=(FONTE, 22, "bold")).pack(pady=(30, 2))
         tk.Label(card, text="Sistema Inteligente de Gestão de Atracações",
                  bg="white", fg="#888", font=(FONTE, 7),
@@ -245,13 +245,13 @@ class App(tk.Tk):
                 if err:
                     erros.append(err)
             if erros:
-                messagebox.showerror("SIGA", "\n".join(erros), parent=card)
+                messagebox.showerror("HarborFlow", "\n".join(erros), parent=card)
                 return
 
             usuarios = carregar_usuarios()
             if not usuarios:
                 messagebox.showerror(
-                    "SIGA",
+                    "HarborFlow",
                     "Nenhum usuário cadastrado.\n"
                     "Rode 'python Usuarios.py demo' na pasta model.",
                     parent=card)
@@ -259,11 +259,11 @@ class App(tk.Tk):
             usuario = autenticar(op, senha, usuarios)
             if not usuario:
                 messagebox.showerror(
-                    "SIGA", "Usuário ou senha incorretos.", parent=card)
+                    "HarborFlow", "Usuário ou senha incorretos.", parent=card)
                 return
             if usuario.get("porto", "") != porto:
                 messagebox.showerror(
-                    "SIGA",
+                    "HarborFlow",
                     f"Usuário '{op}' não faz parte deste porto.\n"
                     f"Porto vinculado: {usuario.get('porto', '—')}",
                     parent=card)
@@ -285,7 +285,7 @@ class App(tk.Tk):
 
         self.bind("<Return>", lambda _e: entrar())
 
-        tk.Label(self, text=f"© {datetime.now().year} SIGA · v2.0",
+        tk.Label(self, text=f"© {datetime.now().year} HarborFlow · v2.0",
                  bg=VERDE_ESCURO, fg="#aaffaa",
                  font=(FONTE, 7)).place(relx=0.5, rely=0.98, anchor="s")
 
@@ -300,7 +300,7 @@ class App(tk.Tk):
         lateral.pack_propagate(False)
 
         # logo lateral
-        tk.Label(lateral, text="S I G A", bg=VERDE, fg="white",
+        tk.Label(lateral, text="HarborFlow", bg=VERDE, fg="white",
                  font=(FONTE, 13, "bold")).pack(pady=(18, 4))
         tk.Frame(lateral, bg="#2da82d", height=1).pack(fill="x", padx=16, pady=(0, 10))
 
@@ -649,7 +649,7 @@ class App(tk.Tk):
         self._salvar()
         if self.tela_atual:
             self.ir(*self.tela_atual)
-        messagebox.showinfo("SIGA", f"Turno avançado: {n} berço(s) liberado(s).")
+        messagebox.showinfo("HarborFlow", f"Turno avançado: {n} berço(s) liberado(s).")
 
     # ── tela: navios (CRUD) ──────────────────────────────────────────────────
     def tela_navios(self, pai: tk.Frame) -> None:
@@ -689,7 +689,7 @@ class App(tk.Tk):
         def editar() -> None:
             sel = tree.selection()
             if not sel:
-                messagebox.showinfo("SIGA", "Selecione um navio para editar.")
+                messagebox.showinfo("HarborFlow", "Selecione um navio para editar.")
                 return
             idx = tree.index(sel[0])
             n = self._dialogo_navio(self.fila[idx])
@@ -701,11 +701,11 @@ class App(tk.Tk):
         def excluir() -> None:
             sel = tree.selection()
             if not sel:
-                messagebox.showinfo("SIGA", "Selecione um navio para excluir.")
+                messagebox.showinfo("HarborFlow", "Selecione um navio para excluir.")
                 return
             idx = tree.index(sel[0])
             nome = self.fila[idx].get_nome()
-            if messagebox.askyesno("SIGA", f"Excluir o navio '{nome}'?"):
+            if messagebox.askyesno("HarborFlow", f"Excluir o navio '{nome}'?"):
                 self.fila.pop(idx)
                 self._salvar()
                 preencher()
@@ -750,13 +750,13 @@ class App(tk.Tk):
         def editar() -> None:
             sel = tree.selection()
             if not sel:
-                messagebox.showinfo("SIGA", "Selecione um berço para editar.")
+                messagebox.showinfo("HarborFlow", "Selecione um berço para editar.")
                 return
             idx = tree.index(sel[0])
             old = self.bercos[idx]
             if old.get_status() == StatusOperacional.OCUPADO:
                 messagebox.showerror(
-                    "SIGA",
+                    "HarborFlow",
                     f"O berço '{old.get_identificador()}' está ocupado.\nLibere-o antes de editar.")
                 return
             b = self._dialogo_berco(old)
@@ -768,16 +768,16 @@ class App(tk.Tk):
         def excluir() -> None:
             sel = tree.selection()
             if not sel:
-                messagebox.showinfo("SIGA", "Selecione um berço para excluir.")
+                messagebox.showinfo("HarborFlow", "Selecione um berço para excluir.")
                 return
             idx = tree.index(sel[0])
             old = self.bercos[idx]
             if old.get_status() == StatusOperacional.OCUPADO:
                 messagebox.showerror(
-                    "SIGA",
+                    "HarborFlow",
                     f"O berço '{old.get_identificador()}' está ocupado e não pode ser excluído.")
                 return
-            if messagebox.askyesno("SIGA", f"Excluir o berço '{old.get_identificador()}'?"):
+            if messagebox.askyesno("HarborFlow", f"Excluir o berço '{old.get_identificador()}'?"):
                 self.bercos.pop(idx)
                 self._salvar()
                 preencher()
@@ -804,7 +804,7 @@ class App(tk.Tk):
                 reg.timestamp, reg.tipo, reg.navio_nome, reg.berco_id))
 
         def limpar() -> None:
-            if messagebox.askyesno("SIGA", "Limpar todo o histórico?"):
+            if messagebox.askyesno("HarborFlow", "Limpar todo o histórico?"):
                 self.historico.limpar()
                 tree.delete(*tree.get_children())
 
@@ -851,10 +851,10 @@ class App(tk.Tk):
                 self.politica_ativa = pol_nova
             self._salvar_cfg()
             self._aplicar_cfg_eventos()
-            messagebox.showinfo("SIGA", "Configurações salvas com sucesso.")
+            messagebox.showinfo("HarborFlow", "Configurações salvas com sucesso.")
 
         def restaurar() -> None:
-            if messagebox.askyesno("SIGA", "Restaurar todas as configurações para o padrão?"):
+            if messagebox.askyesno("HarborFlow", "Restaurar todas as configurações para o padrão?"):
                 self._restaurar_cfg()
                 self.politica_ativa = None
                 v_pol.set(list(POLITICAS.keys())[2])
@@ -916,7 +916,7 @@ class App(tk.Tk):
             origem  = v_origem.get().strip()
             destino = v_destino.get().strip()
             if not nome:
-                messagebox.showerror("SIGA", "Nome é obrigatório.", parent=d)
+                messagebox.showerror("HarborFlow", "Nome é obrigatório.", parent=d)
                 return
             try:
                 calado  = float(v_calado.get())
@@ -925,10 +925,10 @@ class App(tk.Tk):
                 volume  = float(v_volume.get())
             except ValueError:
                 messagebox.showerror(
-                    "SIGA", "Calado, tamanho, capacidade e volume devem ser números.", parent=d)
+                    "HarborFlow", "Calado, tamanho, capacidade e volume devem ser números.", parent=d)
                 return
             if any(x <= 0 for x in (calado, tamanho, cap, volume)):
-                messagebox.showerror("SIGA", "Valores numéricos devem ser positivos.", parent=d)
+                messagebox.showerror("HarborFlow", "Valores numéricos devem ser positivos.", parent=d)
                 return
             resultado[0] = Navio(nome, calado, tamanho,
                                  Carga(v_tipo.get(), volume, origem, destino), cap)
@@ -986,19 +986,19 @@ class App(tk.Tk):
         def confirmar() -> None:
             ident = v_id.get().strip()
             if not ident:
-                messagebox.showerror("SIGA", "Identificador é obrigatório.", parent=d)
+                messagebox.showerror("HarborFlow", "Identificador é obrigatório.", parent=d)
                 return
             try:
                 cap = float(v_cap.get())
             except ValueError:
-                messagebox.showerror("SIGA", "Capacidade deve ser um número.", parent=d)
+                messagebox.showerror("HarborFlow", "Capacidade deve ser um número.", parent=d)
                 return
             if cap <= 0:
-                messagebox.showerror("SIGA", "Capacidade deve ser positiva.", parent=d)
+                messagebox.showerror("HarborFlow", "Capacidade deve ser positiva.", parent=d)
                 return
             tipos = [t for t, bv in checks.items() if bv.get()]
             if not tipos:
-                messagebox.showerror("SIGA", "Selecione pelo menos um tipo de carga.", parent=d)
+                messagebox.showerror("HarborFlow", "Selecione pelo menos um tipo de carga.", parent=d)
                 return
             resultado[0] = Berco(ident, cap, tipos)
             d.destroy()
@@ -1096,17 +1096,17 @@ class App(tk.Tk):
         nova = self.escolhida.get()
         if not nova:
             messagebox.showinfo(
-                "SIGA",
+                "HarborFlow",
                 "Nenhuma política foi escolhida, faça uma escolha entre as três disponíveis na tela.")
             return
         if (self.cfg_confirmar_politica.get()
                 and self.politica_ativa
                 and self.politica_ativa != nova):
             if not messagebox.askyesno(
-                    "SIGA", f"Trocar política de '{self.politica_ativa}' para '{nova}'?"):
+                    "HarborFlow", f"Trocar política de '{self.politica_ativa}' para '{nova}'?"):
                 return
         self.politica_ativa = nova
-        messagebox.showinfo("SIGA", f"Política aplicada: {self.politica_ativa}")
+        messagebox.showinfo("HarborFlow", f"Política aplicada: {self.politica_ativa}")
 
 
 if __name__ == "__main__":

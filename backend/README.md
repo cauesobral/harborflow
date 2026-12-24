@@ -1,6 +1,6 @@
-# API do SIGA
+# API do HarborFlow
 
-Back-end do SIGA em FastAPI e MongoDB. Está em construção: por enquanto há a rota de saúde, as regras de atracação e o banco com os dados iniciais, ainda sem rotas que os usem. O aplicativo completo ainda é o de desktop, em `desktop/`.
+Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: por enquanto há a rota de saúde, as regras de atracação e o banco com os dados iniciais, ainda sem rotas que os usem. O aplicativo completo ainda é o de desktop, em `desktop/`.
 
 ## Rodar com Docker
 
@@ -37,7 +37,7 @@ uv run pytest                  # precisa do banco no ar
 uv run pytest tests/dominio    # só as regras, sem banco
 ```
 
-Os testes usam o banco `siga_teste`, separado do banco de desenvolvimento.
+Os testes usam o banco `harborflow_teste`, separado do banco de desenvolvimento.
 
 ## Banco
 
@@ -46,7 +46,7 @@ Os testes usam o banco `siga_teste`, separado do banco de desenvolvimento.
 Para explorar os dados com o `mongosh`:
 
 ```bash
-docker compose exec banco mongosh siga
+docker compose exec banco mongosh harborflow
 ```
 
 ```js

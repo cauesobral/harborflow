@@ -6,7 +6,7 @@ Responda em português. Código, commits e documentação do projeto também sã
 
 ## Contexto
 
-O SIGA Porto ajuda o operador portuário a decidir qual navio atracar, em qual berço e quando. Nasceu como trabalho acadêmico de POO e está sendo transformado em projeto de portfólio para vagas em start-ups. Qualidade de código, arquitetura clara e uma demo fácil de abrir importam mais que quantidade de funcionalidades.
+O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual berço e quando. Nasceu como trabalho acadêmico de POO e está sendo transformado em projeto de portfólio para vagas em start-ups. Qualidade de código, arquitetura clara e uma demo fácil de abrir importam mais que quantidade de funcionalidades.
 
 O repositório tem duas partes:
 

@@ -1,4 +1,6 @@
 # Ambiente de desenvolvimento. O MongoDB não tem senha e só aceita conexões desta máquina.
+name: harborflow
+
 services:
   banco:
     image: mongo:8.0 # mesma versão do Atlas gratuito
@@ -18,7 +20,7 @@ services:
     command: python -m scripts.importar_json --pasta /dados
     environment: &ambiente
       MONGODB_URI: mongodb://banco:27017
-      MONGODB_BANCO: siga
+      MONGODB_BANCO: harborflow
     volumes:
       - ./desktop:/dados:ro
     depends_on:

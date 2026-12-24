@@ -16,5 +16,5 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         yield
 
 
-app = FastAPI(title="SIGA Porto", version="0.1.0", lifespan=ciclo_de_vida)
+app = FastAPI(title="HarborFlow", version="0.1.0", lifespan=ciclo_de_vida)
 app.include_router(saude.rotas, prefix="/api/v1")

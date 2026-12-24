@@ -1,4 +1,4 @@
-# 🚢 SIGA Porto
+# 🚢 HarborFlow
 
 **Sistema Inteligente de Gestão de Atracações de Navios**
 
@@ -17,7 +17,7 @@ Atividade apresentada no componente curricular **Programação Orientada a Objet
 
 ## 📌 Sobre o projeto
 
-O SIGA Porto é uma aplicação desktop em Python (Tkinter) para apoiar o operador portuário na decisão de **qual navio atracar, em qual berço e quando**. Ele cruza:
+O HarborFlow é uma aplicação desktop em Python (Tkinter) para apoiar o operador portuário na decisão de **qual navio atracar, em qual berço e quando**. Ele cruza:
 
 - a **fila de navios** (calado, tamanho, tipo e volume de carga);
 - os **berços** disponíveis (capacidade, tipos de carga aceitos, status);
@@ -57,7 +57,7 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 
 ## 🗺️ Diagrama de classes
 
-![Diagrama de classes do SIGA Porto](docs/diagrama_classes_siga.jpg)
+![Diagrama de classes do HarborFlow](docs/diagrama_classes.jpg)
 
 ### Principais classes
 

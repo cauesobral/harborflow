@@ -143,7 +143,7 @@ def _definir(nome: str, porto: str | None) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Gerencia os usuários do SIGA.")
+    parser = argparse.ArgumentParser(description="Gerencia os usuários do HarborFlow.")
     sub = parser.add_subparsers(dest="comando", required=True)
     sub.add_parser("demo", help="cria os usuários de demonstração com senhas aleatórias")
     definir = sub.add_parser("definir", help="cria um usuário ou troca a senha")
