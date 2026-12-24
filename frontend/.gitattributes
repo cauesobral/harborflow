@@ -1,0 +1,2 @@
+# O Biome exige LF, e o Git do Windows converteria para CRLF
+* text=auto eol=lf
