@@ -7,7 +7,7 @@ import { estaPendente, useAcordarConsumidor, useMarcarVistos, useRelatorios } fr
 /** Notificações do cabeçalho: os relatórios que ficaram prontos, para baixar. */
 export function Sino() {
   const id = useId()
-  const { raiz, botao, aberto, setAberto, aoTeclar } = usePainelSuspenso<HTMLDivElement>()
+  const { raiz, botao, aberto, setAberto } = usePainelSuspenso<HTMLDivElement>()
   const { data } = useRelatorios()
   const relatorios = data?.relatorios ?? []
   const novos = relatorios.filter((r) => !estaPendente(r) && !r.visto).map((r) => r.id)
@@ -22,8 +22,7 @@ export function Sino() {
 
   if (!data?.disponivel) return null
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: só fecha a lista com Esc, vindo dos links de dentro
-    <div ref={raiz} className="relative" onKeyDown={aoTeclar}>
+    <div ref={raiz} className="relative">
       <button
         ref={botao}
         type="button"

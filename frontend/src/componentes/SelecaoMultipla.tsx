@@ -17,7 +17,7 @@ const MUITAS_OPCOES = 8
 /** Combo em que dá para marcar várias opções. Nenhuma marcada significa todas. */
 export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) {
   const id = useId()
-  const { raiz, botao, aberto, setAberto, aoTeclar } = usePainelSuspenso<HTMLDivElement>()
+  const { raiz, botao, aberto, setAberto } = usePainelSuspenso<HTMLDivElement>()
   const [busca, setBusca] = useState('')
 
   const visiveis = opcoes.filter(({ nome }) => semAcento(nome).includes(semAcento(busca)))
@@ -29,8 +29,7 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: só fecha a lista com Esc, vindo dos campos de dentro
-    <div ref={raiz} className="relative grid content-start gap-1" onKeyDown={aoTeclar}>
+    <div ref={raiz} className="relative grid content-start gap-1">
       <span id={`${id}-rotulo`} className="font-medium">
         {rotulo}
       </span>

@@ -514,26 +514,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/portos/{porto_id}/relatorios": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pedir Relatorio
-         * @description Põe na fila uma planilha com os navios que chegaram no período.
-         */
-        post: operations["pedir_relatorio_api_v1_portos__porto_id__relatorios_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/relatorios": {
         parameters: {
             query?: never;
@@ -605,6 +585,26 @@ export interface paths {
         get: operations["baixar_relatorio_api_v1_relatorios__relatorio_id__arquivo_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portos/{porto_id}/relatorios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir Relatorio
+         * @description Põe na fila uma planilha com os navios que chegaram no período.
+         */
+        post: operations["pedir_relatorio_api_v1_portos__porto_id__relatorios_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2641,41 +2641,6 @@ export interface operations {
             };
         };
     };
-    pedir_relatorio_api_v1_portos__porto_id__relatorios_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                porto_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RelatorioEntrada"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RelatorioSaida"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     listar_relatorios_api_v1_relatorios_get: {
         parameters: {
             query?: never;
@@ -2781,6 +2746,41 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pedir_relatorio_api_v1_portos__porto_id__relatorios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelatorioEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioSaida"];
                 };
             };
             /** @description Validation Error */

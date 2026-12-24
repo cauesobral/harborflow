@@ -23,13 +23,10 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARTE = 256 * 1024
 
 rotas = APIRouter(tags=["relatórios"])
+do_porto = APIRouter(prefix="/portos/{porto_id}/relatorios")
 
 
-@rotas.post(
-    "/portos/{porto_id}/relatorios",
-    response_model=RelatorioSaida,
-    status_code=status.HTTP_202_ACCEPTED,
-)
+@do_porto.post("", response_model=RelatorioSaida, status_code=status.HTTP_202_ACCEPTED)
 def pedir_relatorio(
     entrada: RelatorioEntrada, porto: PortoPermitido, usuario: UsuarioAtual, relatorios: Relatorios
 ) -> Any:
@@ -74,3 +71,6 @@ def baixar_relatorio(
     # A Vercel recusa respostas inteiras acima de 4,5 MB, mas não as enviadas em partes
     partes = (arquivo[i : i + PARTE] for i in range(0, len(arquivo), PARTE))
     return StreamingResponse(partes, media_type=XLSX, headers=cabecalhos)
+
+
+rotas.include_router(do_porto)
