@@ -1,6 +1,6 @@
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
-import type { EscalaNaFila, Painel, Porto, Usuario } from '@/api/cliente'
+import type { Anuente, EscalaNaFila, Painel, Porto, Usuario } from '@/api/cliente'
 
 export const API = `${window.location.origin}/api/v1`
 
@@ -28,9 +28,18 @@ export const santos: Porto = {
   latitude: -23.95,
   longitude: -46.3,
   profundidade_canal_m: 15,
-  limites: { vento_critico_ms: 16.7, chuva_critica_mm: 50, mare_minima_m: 1 },
-  politica_padrao: 'ORDEM_DE_CHEGADA',
+  limites: { vento_critico_ms: 15.4, chuva_critica_mm: 0.5, mare_minima_m: 1 },
+  politica_padrao: 'TIPO_DE_ATRACACAO',
 }
+
+const TODAS: Anuente[] = [
+  'ANVISA',
+  'AUTORIDADE_PORTUARIA',
+  'MARINHA',
+  'POLICIA_FEDERAL',
+  'RECEITA_FEDERAL',
+  'VIGIAGRO',
+]
 
 const SEM_TEMPOS = {
   espera_para_atracar_h: null,
@@ -47,6 +56,10 @@ export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): Escala
     navio: { nome, comprimento_m: 200, capacidade: 50_000 },
     carga: { tipo: 'GRANEL_SOLIDO', volume: 4000, origem: 'Santos', destino: 'Roterdã' },
     calado_m: 12,
+    tipo_de_atracacao: 'SEQUENCIAL',
+    anuencias: TODAS,
+    anuencias_pendentes: [],
+    exige_motivo_em: [],
     chegou_em: '2026-12-24T12:00:00Z',
     situacao: 'NA_FILA',
     atracacao: null,
@@ -71,7 +84,13 @@ export function painel(campos: Partial<Painel> = {}): Painel {
   }
   return {
     porto: santos,
-    clima: { vento_ms: 3, chuva_mm: 0, nivel: 'BAIXO', obtido_em: '2026-12-24T12:00:00Z' },
+    clima: {
+      vento_ms: 3,
+      chuva_mm: 0,
+      cargas_paradas: [],
+      nivel: 'BAIXO',
+      obtido_em: '2026-12-24T12:00:00Z',
+    },
     mare: {
       altura_m: 1.5,
       profundidade_disponivel_m: 16.5,
@@ -90,7 +109,7 @@ export function painel(campos: Partial<Painel> = {}): Painel {
       navio: 'Aurora',
       berco_id: 'b1',
       berco: 'B1',
-      politica: 'ORDEM_DE_CHEGADA',
+      politica: 'TIPO_DE_ATRACACAO',
     },
     ...campos,
   }

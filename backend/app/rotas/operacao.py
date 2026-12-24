@@ -115,7 +115,8 @@ def atracar(
 ) -> Any:
     """Atraca um navio da fila.
 
-    Responde 409 se o berço estiver ocupado ou se o clima ou a maré impedirem.
+    Responde 409 se o berço estiver ocupado, se faltar uma anuência, se o vento ou a maré
+    impedirem ou se o navio passar à frente de outro sem um motivo.
     """
     return operacao.atracar(
         porto,
@@ -123,6 +124,7 @@ def atracar(
         entrada.berco_id,
         entrada.politica,
         entrada.ocorrido_em,
+        entrada.motivo,
         usuario["_id"],
         datetime.now(UTC),
     )

@@ -1,13 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import type { Escala } from '@/api/cliente'
+import type { Anuente, Escala, TipoDeAtracacao } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
-import { Campo, MensagemDeErro, Selecao } from '@/componentes/Campo'
+import { Campo, MarcarOpcao, MensagemDeErro, Selecao } from '@/componentes/Campo'
 import { Dialogo } from '@/componentes/Dialogo'
-import { CARGAS, doCampo, paraCampo, TIPOS_DE_CARGA } from '@/componentes/formatos'
+import {
+  ANUENTES,
+  CARGAS,
+  doCampo,
+  paraCampo,
+  TIPOS_DE_ATRACACAO,
+  TIPOS_DE_CARGA,
+} from '@/componentes/formatos'
 import {
   horario,
   numeroOpcional,
@@ -17,6 +24,9 @@ import {
   textoOpcional,
 } from '@/componentes/validacao'
 import { useSalvarNavio } from './consultas'
+
+const PRIORIDADES = Object.keys(TIPOS_DE_ATRACACAO) as [TipoDeAtracacao]
+const ORGAOS = Object.keys(ANUENTES) as [Anuente]
 
 const esquema = z.object({
   navio: z.object({
@@ -36,6 +46,8 @@ const esquema = z.object({
     destino: textoOpcional,
   }),
   calado_m: positivo,
+  tipo_de_atracacao: z.enum(PRIORIDADES),
+  anuencias: z.array(z.enum(ORGAOS)),
   chegada: z.enum(['JA_CHEGOU', 'VAI_CHEGAR']),
   quando: horario,
 })
@@ -51,12 +63,16 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
           navio: { ...escala.navio, imo: escala.navio.imo ?? '' },
           carga: escala.carga,
           calado_m: escala.calado_m,
+          tipo_de_atracacao: escala.tipo_de_atracacao,
+          anuencias: escala.anuencias,
           chegada: escala.chegou_em ? 'JA_CHEGOU' : 'VAI_CHEGAR',
           quando: paraCampo(new Date(escala.chegou_em ?? escala.chegada_prevista ?? Date.now())),
         }
       : {
           navio: { imo: '' },
           carga: { tipo: 'CONTEINERES', origem: '', destino: '' },
+          tipo_de_atracacao: 'SEQUENCIAL',
+          anuencias: [],
           chegada: 'JA_CHEGOU',
           quando: paraCampo(new Date()),
         },
@@ -159,6 +175,31 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
             {...register('quando')}
           />
         )}
+        <Selecao
+          rotulo="Tipo de atracação"
+          dica="Define a prioridade. A regra geral é a sequencial."
+          {...register('tipo_de_atracacao')}
+        >
+          {PRIORIDADES.map((tipo) => (
+            <option key={tipo} value={tipo}>
+              {TIPOS_DE_ATRACACAO[tipo]}
+            </option>
+          ))}
+        </Selecao>
+        <fieldset className="sm:col-span-2">
+          <legend className="font-medium">Anuências já dadas</legend>
+          <p className="text-sm text-suave">O navio só atraca quando os seis órgãos liberam.</p>
+          <div className="grid sm:grid-cols-2">
+            {ORGAOS.map((orgao) => (
+              <MarcarOpcao
+                key={orgao}
+                rotulo={ANUENTES[orgao]}
+                value={orgao}
+                {...register('anuencias')}
+              />
+            ))}
+          </div>
+        </fieldset>
         <div className="grid gap-4 sm:col-span-2">
           <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
           <div className="flex flex-wrap justify-end gap-3">

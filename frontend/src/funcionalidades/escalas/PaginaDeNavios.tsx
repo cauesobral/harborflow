@@ -5,7 +5,15 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Confirmacao } from '@/componentes/Dialogo'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { CARGAS, comprimento, metros, momento, volume } from '@/componentes/formatos'
+import {
+  ANUENTES,
+  CARGAS,
+  comprimento,
+  metros,
+  momento,
+  TIPOS_DE_ATRACACAO,
+  volume,
+} from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { useCancelarEscala, useEsperadas, useFila } from './consultas'
@@ -48,9 +56,10 @@ export function PaginaDeNavios() {
                   nome: 'Carga',
                   valor: (e) => `${CARGAS[e.carga.tipo]}, ${volume(e.carga.volume, e.carga.tipo)}`,
                 },
-                { nome: 'Origem', valor: (e) => e.carga.origem || 'Não informada' },
                 { nome: 'Destino', valor: (e) => e.carga.destino || 'Não informado' },
                 { nome: 'Chegada', valor: chegada },
+                { nome: 'Atracação', valor: (e) => TIPOS_DE_ATRACACAO[e.tipo_de_atracacao] },
+                { nome: 'Anuências', valor: anuencias },
               ]}
               acoes={
                 podeOperar
@@ -113,6 +122,11 @@ export function PaginaDeNavios() {
       )}
     </Pagina>
   )
+}
+
+function anuencias({ anuencias }: Escala): string {
+  const faltam = Object.keys(ANUENTES).length - anuencias.length
+  return faltam > 0 ? `Faltam ${faltam}` : 'Completas'
 }
 
 function chegada({ chegou_em, chegada_prevista }: Escala): string {

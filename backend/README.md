@@ -114,7 +114,7 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `GET /painel` | Clima, maré, navios esperados, fila, berços e próxima atracação sugerida |
 | `GET /fila?politica=` | Prévia da fila com outra política |
 | `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios que ainda não atracaram |
-| `POST /atracacoes` | Atracar; responde `409` se o berço estiver ocupado ou se o clima ou a maré impedirem |
+| `POST /atracacoes` | Atracar; responde `409` se o berço estiver ocupado, se faltar uma anuência, se o vento ou a maré impedirem ou se o navio passar à frente de outro sem motivo |
 | `POST /escalas/{id}/eventos` | Registrar chegada, início e fim da operação ou saída, com a hora em que aconteceu |
 | `PATCH /escalas/{id}/eventos/{evento}` | Corrigir um horário, com o motivo |
 | `GET /historico` | Operações concluídas |
@@ -123,6 +123,8 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `PATCH /configuracao` | Limites de alerta e política padrão (administrador) |
 
 `GET /api/v1/portos` lista os portos que o usuário pode acessar.
+
+A fila segue o tipo de atracação (imediata, preferencial, prioritária e sequencial) e, dentro dele, a ordem de chegada. Um navio pode passar à frente de outro que também poderia usar o berço, mas o motivo é obrigatório e fica no diário. Antes de atracar, o navio precisa das anuências dos seis órgãos do Porto sem Papel.
 
 Os horários seguem as etapas que a ANTAQ mede: chegada, atracação, início e fim da operação e desatracação. A API recusa horário no futuro ou fora de ordem, e cada registro ou correção fica no diário da escala, com quem fez e quando.
 
@@ -134,7 +136,7 @@ Atracar é uma única escrita: o filtro só aceita a escala que ainda está na f
 
 A previsão vem da [Open-Meteo](https://open-meteo.com/), sem chave, com as coordenadas de cada porto. A coleção `previsoes` guarda um documento por porto e hora e serve de cache por 1 hora. As horas passadas são mantidas, como base para análises futuras.
 
-- O vento e a chuva bloqueiam a atracação acima dos limites do porto. A maré bloqueia quando a folga sob a quilha fica abaixo de 10% do calado.
+- O vento bloqueia a atracação a partir do limite de cada porto. A chuva não impede atracar, mas para a operação de granel sólido. A maré bloqueia quando a folga sob a quilha fica abaixo de 10% do calado.
 - Se a consulta falhar, a API usa a última previsão por até 6 horas e só tenta de novo depois de 5 minutos. Sem previsão, o painel traz `clima` ou `mare` nulo e o risco aparece como `NAO_AVALIADO`, sem impedir a atracação.
 - O plano gratuito é para uso não comercial e tem limite diário por IP. Em servidores com IP compartilhado, o limite pode já ter sido gasto por outros.
 - Os dados são da Open-Meteo, sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), e não servem para navegação.

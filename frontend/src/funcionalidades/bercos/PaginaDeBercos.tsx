@@ -6,7 +6,7 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Confirmacao } from '@/componentes/Dialogo'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { CARGAS, comprimento } from '@/componentes/formatos'
+import { CARGAS, comprimento, metros } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { FormularioDeBerco } from './FormularioDeBerco'
@@ -50,6 +50,10 @@ export function PaginaDeBercos() {
               colunas={[
                 { nome: 'Berço', valor: (b) => b.identificador },
                 { nome: 'Navios até', valor: (b) => comprimento(b.comprimento_max_m) },
+                {
+                  nome: 'Calado até',
+                  valor: (b) => (b.calado_max_m ? metros(b.calado_max_m) : 'O do canal'),
+                },
                 {
                   nome: 'Cargas',
                   valor: (b) => b.tipos_carga.map((tipo) => CARGAS[tipo]).join(', '),

@@ -47,6 +47,9 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
                   Correção: antes era {momento(registro.corrige)}. {registro.motivo}
                 </span>
               )}
+              {registro.motivo && !registro.corrige && (
+                <span className="block text-sm text-suave">Fora da ordem: {registro.motivo}</span>
+              )}
               <span className="block text-sm text-suave">
                 Registrado em {momento(registro.registrado_em)}
               </span>

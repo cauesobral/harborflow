@@ -35,7 +35,7 @@ test('atraca o navio sugerido e recarrega o painel', async () => {
     {
       escala_id: 'Aurora',
       berco_id: 'b1',
-      politica: 'ORDEM_DE_CHEGADA',
+      politica: 'TIPO_DE_ATRACACAO',
       ocorrido_em: new Date('2026-12-24T09:30').toISOString(),
     },
   ])
@@ -58,12 +58,36 @@ test('na escolha manual, oferece só os berços que a API informou e mostra a re
   expect(await janela.findByRole('alert')).toHaveTextContent('O berço já está ocupado.')
 })
 
+test('fora da ordem, só atraca com um motivo', async () => {
+  comPainel({ fila: [escala('Aurora', { exige_motivo_em: ['b2'] })], sugestao: null })
+  let enviado: unknown
+  servidor.use(
+    http.post(`${PORTO}/atracacoes`, async ({ request }) => {
+      enviado = await request.json()
+      return HttpResponse.json(escala('Aurora'), { status: 201 })
+    }),
+  )
+  const usuario = abrir('/portos/santos/painel')
+
+  await usuario.click(await screen.findByRole('button', { name: 'Atracar Aurora' }))
+  const janela = within(screen.getByRole('dialog'))
+  expect(janela.queryByLabelText(/Motivo/)).not.toBeInTheDocument()
+  await usuario.selectOptions(janela.getByLabelText('Berço'), 'b2')
+  const acao = janela.getByRole('button', { name: 'Atracar' })
+  expect(acao).toBeDisabled()
+  await usuario.type(janela.getByLabelText(/Motivo/), 'Carga perecível')
+  await usuario.click(acao)
+
+  await waitFor(() => expect(enviado).toMatchObject({ motivo: 'Carga perecível' }))
+})
+
 test('explica por que cada navio não pode atracar', async () => {
   comPainel({
     fila: [
       escala('Fundo', { bloqueios: ['MARE'] }),
       escala('Longo', { cabe_no_porto: false, bercos_livres: [] }),
       escala('Paciente', { bercos_livres: [] }),
+      escala('Preso', { anuencias_pendentes: ['ANVISA', 'MARINHA'] }),
     ],
   })
   abrir('/portos/santos/painel')
@@ -73,6 +97,7 @@ test('explica por que cada navio não pode atracar', async () => {
   expect(await linha('Fundo')).toHaveTextContent('Calado alto demais')
   expect(await linha('Longo')).toHaveTextContent('Sem berço compatível')
   expect(await linha('Paciente')).toHaveTextContent('Espera um berço')
+  expect(await linha('Preso')).toHaveTextContent('Falta liberar: Anvisa e Marinha')
 })
 
 test('sem previsão, informa que não avaliou o risco', async () => {

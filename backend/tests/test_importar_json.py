@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from bson import ObjectId
 from pymongo.database import Database
 
 from app.banco import Documento
@@ -57,23 +58,42 @@ def test_mantem_a_ordem_da_fila(importado: Database[Documento]) -> None:
 
 
 def test_importar_de_novo_nao_duplica_nem_desfaz_mudancas(importado: Database[Documento]) -> None:
-    importado["portos"].update_one({"_id": "santos"}, {"$set": {"politica_padrao": "MARE"}})
+    importado["portos"].update_one(
+        {"_id": "santos"}, {"$set": {"politica_padrao": "ORDEM_DE_CHEGADA"}}
+    )
     importado["escalas"].delete_one({"navio.nome": "MSC Aurora"})
 
     importar(importado, PASTA, AGORA)
 
     porto = importado["portos"].find_one({"_id": "santos"})
     assert porto is not None
-    assert porto["politica_padrao"] == "MARE"
+    assert porto["politica_padrao"] == "ORDEM_DE_CHEGADA"
     assert importado["escalas"].count_documents({"porto_id": "santos"}) == 26
     assert importado["bercos"].count_documents({}) == 25
 
 
 def test_atualiza_os_dados_de_versoes_anteriores(importado: Database[Documento]) -> None:
-    for colecao in ("escalas", "bercos"):
+    for colecao in ("escalas", "bercos", "portos"):
         importado.command("collMod", colecao, validator={})
+    atracacao = {
+        "berco_id": ObjectId(),
+        "berco_identificador": "B1",
+        "inicio": AGORA,
+        "fim": None,
+        "operador_id": ObjectId(),
+        "politica": "MARE",
+    }
     importado["escalas"].update_one(
-        {"navio.nome": "MSC Aurora"}, {"$set": {"carga.tipo": "GRANEL"}}
+        {"navio.nome": "MSC Aurora"},
+        {"$set": {"carga.tipo": "GRANEL", "situacao": "ATRACADA", "atracacao": atracacao}},
+    )
+    antigos = {"vento_critico_ms": 16.7, "chuva_critica_mm": 50.0, "mare_minima_m": 0.7}
+    importado["portos"].update_one(
+        {"_id": "rio"}, {"$set": {"limites": antigos, "politica_padrao": "ORDEM_DE_CHEGADA"}}
+    )
+    ajustados = {**antigos, "vento_critico_ms": 12.0}
+    importado["portos"].update_one(
+        {"_id": "suape"}, {"$set": {"limites": ajustados, "politica_padrao": "MARE"}}
     )
     berco = importado["bercos"].find_one_and_update(
         {}, {"$set": {"tipos_carga": ["PETROLEO", "GRANEL", "CONTEINERES"]}}
@@ -86,4 +106,11 @@ def test_atualiza_os_dados_de_versoes_anteriores(importado: Database[Documento])
     atualizado = importado["bercos"].find_one({"_id": berco["_id"]})
     assert escala is not None and atualizado is not None
     assert escala["carga"]["tipo"] == "GRANEL_SOLIDO"
+    assert escala["atracacao"]["politica"] is None
     assert atualizado["tipos_carga"] == ["CONTEINERES", "GRANEL_LIQUIDO", "GRANEL_SOLIDO"]
+    portos = {porto["_id"]: porto for porto in importado["portos"].find()}
+    novos = {"vento_critico_ms": 7.7, "chuva_critica_mm": 0.5, "mare_minima_m": 0.7}
+    assert portos["rio"]["limites"] == novos
+    assert portos["rio"]["politica_padrao"] == "TIPO_DE_ATRACACAO"
+    assert portos["suape"]["limites"] == ajustados
+    assert portos["suape"]["politica_padrao"] == "ORDEM_DE_CHEGADA"

@@ -1,5 +1,5 @@
 import type { Painel } from '@/api/cliente'
-import { decimal, metros, metrosExatos, momento } from '@/componentes/formatos'
+import { CARGAS, decimal, metros, metrosExatos, momento } from '@/componentes/formatos'
 
 const ALERTA = { BAIXO: '', MEDIO: 'Atenção', ALTO: 'Alerta' } as const
 
@@ -30,8 +30,12 @@ export function Condicoes({ painel }: { painel: Painel }) {
         <Medida
           nome="Chuva"
           valor={clima && `${decimal(clima.chuva_mm)} mm`}
-          alerta={clima && clima.chuva_mm >= porto.limites.chuva_critica_mm ? 'Alerta' : ''}
-          nota={`limite do porto: ${decimal(porto.limites.chuva_critica_mm)} mm`}
+          alerta={clima && clima.cargas_paradas.length > 0 ? 'Alerta' : ''}
+          nota={
+            clima && clima.cargas_paradas.length > 0
+              ? `operação parada: ${clima.cargas_paradas.map((c) => CARGAS[c].toLowerCase()).join(', ')}`
+              : `granel sólido para com ${decimal(porto.limites.chuva_critica_mm)} mm`
+          }
         />
       </dl>
       <p className="mt-4 text-sm text-suave">

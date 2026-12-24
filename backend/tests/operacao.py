@@ -7,8 +7,10 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from app.banco import Documento
+from app.dominio.escala import Anuente
 
 SANTOS = "/api/v1/portos/santos"
+TODAS_AS_ANUENCIAS = list(Anuente)
 
 
 def ha(horas: float) -> str:
@@ -20,6 +22,7 @@ def navio(nome: str = "Aurora", tipo: str = "GRANEL_SOLIDO", **campos: Any) -> D
         "navio": {"nome": nome, "comprimento_m": 200.0, "capacidade": 50000.0},
         "carga": {"tipo": tipo, "volume": 4000.0, "origem": "Santos", "destino": "Roterdã"},
         "calado_m": 12.0,
+        "anuencias": TODAS_AS_ANUENCIAS,
         "chegou_em": ha(5),
         **campos,
     }
@@ -37,5 +40,6 @@ def registrar(cliente: TestClient, escala_id: str, evento: str, **campos: Any) -
 
 
 def atracar(cliente: TestClient, escala_id: str, berco_id: str, **campos: Any) -> int:
-    corpo = {"escala_id": escala_id, "berco_id": berco_id, **campos}
+    """Com um motivo, porque só os testes da ordem da fila se importam com ela."""
+    corpo = {"escala_id": escala_id, "berco_id": berco_id, "motivo": "Teste", **campos}
     return cliente.post(f"{SANTOS}/atracacoes", json=corpo).status_code

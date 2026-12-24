@@ -3,9 +3,11 @@ from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 from typing import ClassVar
 
-from app.dominio.escala import Escala
+from app.dominio.escala import Escala, TipoCarga
 
 FOLGA_MINIMA_SOB_QUILHA = 0.10  # fração do calado
+# A chuva estraga a carga exposta. Contêineres e granel líquido seguem operando
+CARGAS_PARADAS_PELA_CHUVA = frozenset({TipoCarga.GRANEL_SOLIDO})
 
 
 class NivelDeImpacto(IntEnum):
@@ -28,7 +30,7 @@ class StatusDeRisco(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class LimitesDeAlerta:
-    """Limites configurados por porto."""
+    """Limites configurados por porto. O vento impede atracar; a chuva para a operação."""
 
     vento_critico_ms: float
     chuva_critica_mm: float
@@ -56,14 +58,18 @@ class CondicaoClimatica(EventoDeRisco):
 
     @property
     def nivel(self) -> NivelDeImpacto:
-        if (
-            self.vento_ms >= self.limites.vento_critico_ms
-            or self.chuva_mm >= self.limites.chuva_critica_mm
-        ):
+        if self.vento_ms >= self.limites.vento_critico_ms:
             return NivelDeImpacto.ALTO
-        if self.vento_ms > 5 or self.chuva_mm > 2.5:
+        if self.vento_ms > 5 or self.chuva_mm >= self.limites.chuva_critica_mm:
             return NivelDeImpacto.MEDIO
         return NivelDeImpacto.BAIXO
+
+    @property
+    def cargas_paradas(self) -> frozenset[TipoCarga]:
+        """Cargas que não podem ser operadas com a chuva de agora."""
+        if self.chuva_mm >= self.limites.chuva_critica_mm:
+            return CARGAS_PARADAS_PELA_CHUVA
+        return frozenset()
 
     def bloqueia(self, escala: Escala) -> bool:
         return self.nivel >= NivelDeImpacto.ALTO

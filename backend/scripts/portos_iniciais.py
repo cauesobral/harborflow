@@ -12,8 +12,9 @@ from typing import Any
 
 from app.dominio.politicas import NomeDaPolitica
 
-# Padrões do app desktop: 60 km/h de vento, 50 mm/h de chuva e 1 m de maré
-LIMITES_PADRAO = {"vento_critico_ms": 16.7, "chuva_critica_mm": 50.0, "mare_minima_m": 1.0}
+# As normas mandam parar o granel sólido com qualquer chuva; abaixo disto é só garoa
+CHUVA_QUE_PARA_A_OPERACAO_MM = 0.5
+MARE_MINIMA_M = 1.0
 
 
 def _porto(
@@ -24,6 +25,7 @@ def _porto(
     longitude: float,
     profundidade_canal_m: float,
     nivel_medio_m: float,
+    vento_critico_ms: float,
 ) -> dict[str, Any]:
     return {
         "_id": porto_id,
@@ -32,8 +34,12 @@ def _porto(
         "longitude": longitude,
         "profundidade_canal_m": profundidade_canal_m,
         "nivel_medio_m": nivel_medio_m,
-        "limites": dict(LIMITES_PADRAO),
-        "politica_padrao": NomeDaPolitica.ORDEM_DE_CHEGADA,
+        "limites": {
+            "vento_critico_ms": vento_critico_ms,
+            "chuva_critica_mm": CHUVA_QUE_PARA_A_OPERACAO_MM,
+            "mare_minima_m": MARE_MINIMA_M,
+        },
+        "politica_padrao": NomeDaPolitica.TIPO_DE_ATRACACAO,
     }
 
 
@@ -46,6 +52,7 @@ PORTOS_INICIAIS = [
         longitude=-46.3083,
         profundidade_canal_m=15.0,
         nivel_medio_m=0.78,
+        vento_critico_ms=15.4,  # 30 nós, a condição vermelha da NPCP de São Paulo
     ),
     # https://agenciainfra.com/blog/porto-do-rio-de-janeiro-passa-a-receber-navios-de-ate-366-metros/
     _porto(
@@ -55,6 +62,7 @@ PORTOS_INICIAIS = [
         longitude=-43.1660,
         profundidade_canal_m=16.2,
         nivel_medio_m=0.69,
+        vento_critico_ms=7.7,  # 15 nós, o limite dos terminais de contêineres
     ),
     # Portaria 114/2026 da Portos do Paraná, anexo 2, item 5.2.1
     _porto(
@@ -64,6 +72,7 @@ PORTOS_INICIAIS = [
         longitude=-48.5317,
         profundidade_canal_m=14.5,
         nivel_medio_m=0.99,
+        vento_critico_ms=10.8,  # 21 nós
     ),
     # https://agenciainfra.com/blog/marinha-homologa-novas-profundidades-no-porto-de-suape/
     _porto(
@@ -73,5 +82,6 @@ PORTOS_INICIAIS = [
         longitude=-34.9600,
         profundidade_canal_m=16.25,
         nivel_medio_m=1.27,
+        vento_critico_ms=10.3,  # 20 nós
     ),
 ]

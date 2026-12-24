@@ -25,6 +25,26 @@ class SituacaoDaEscala(StrEnum):
     CANCELADA = "CANCELADA"
 
 
+class TipoDeAtracacao(StrEnum):
+    """Prioridade do navio na programação, da maior para a menor, como nas normas de Santos."""
+
+    IMEDIATA = "IMEDIATA"  # passa à frente de todos: emergência, navio de guerra
+    PREFERENCIAL = "PREFERENCIAL"  # o berço tem preferência para a carga ou o serviço
+    PRIORITARIA = "PRIORITARIA"  # prioridade prevista em norma para o tipo de operação
+    SEQUENCIAL = "SEQUENCIAL"  # ordem de chegada, a regra geral
+
+
+class Anuente(StrEnum):
+    """Órgãos que liberam a escala no Porto sem Papel."""
+
+    ANVISA = "ANVISA"
+    AUTORIDADE_PORTUARIA = "AUTORIDADE_PORTUARIA"
+    MARINHA = "MARINHA"
+    POLICIA_FEDERAL = "POLICIA_FEDERAL"
+    RECEITA_FEDERAL = "RECEITA_FEDERAL"
+    VIGIAGRO = "VIGIAGRO"
+
+
 # Contêineres em unidades por hora; as outras cargas em toneladas por hora
 TAXA_POR_HORA = {
     TipoCarga.CONTEINERES: 60,
@@ -67,7 +87,14 @@ class Escala:
     carga: Carga
     calado_m: float
     chegou_em: datetime
+    tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
+    anuencias: frozenset[Anuente] = frozenset(Anuente)
     id: str | None = None
+
+    @property
+    def anuencias_pendentes(self) -> list[Anuente]:
+        """Quem ainda não liberou o navio. Sem todas as anuências, ele não atraca."""
+        return [anuente for anuente in Anuente if anuente not in self.anuencias]
 
     @property
     def tempo_estimado_h(self) -> float:

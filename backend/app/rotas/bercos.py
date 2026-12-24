@@ -40,6 +40,8 @@ def excluir_berco(berco_id: IdRecebido, porto: PortoPermitido, bercos: Bercos) -
 
 def _documento(entrada: BercoEntrada | BercoAlteracao) -> dict[str, Any]:
     campos = entrada.model_dump(exclude_none=True)
+    if "calado_max_m" in entrada.model_fields_set:
+        campos["calado_max_m"] = entrada.calado_max_m  # nulo retira o limite do berço
     if "tipos_carga" in campos:
         campos["tipos_carga"] = sorted(campos["tipos_carga"])
     return campos

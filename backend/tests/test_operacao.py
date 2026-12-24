@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from pymongo.database import Database
 
 from app.banco import Documento
-from tests.operacao import SANTOS, atracar, incluir, registrar
+from tests.operacao import SANTOS, TODAS_AS_ANUENCIAS, atracar, ha, incluir, registrar
 
 
 def test_operador_so_acessa_o_proprio_porto(operador: TestClient) -> None:
@@ -36,7 +36,7 @@ def test_da_chegada_ao_historico(operador: TestClient, bercos: list[str]) -> Non
     corpo = {campo: sugestao[campo] for campo in ("escala_id", "berco_id", "politica")}
     atracada = operador.post(f"{SANTOS}/atracacoes", json=corpo).json()
     assert atracada["situacao"] == "ATRACADA"
-    assert atracada["atracacao"]["politica"] == "ORDEM_DE_CHEGADA"
+    assert atracada["atracacao"]["politica"] == "TIPO_DE_ATRACACAO"
 
     painel = operador.get(f"{SANTOS}/painel").json()
     assert painel["fila"] == []
@@ -114,17 +114,65 @@ def test_fila_informa_os_bercos_de_cada_navio(operador: TestClient, bercos: list
 
 
 def test_previa_da_fila_por_politica(operador: TestClient) -> None:
-    incluir(operador, "Conteineiro", "CONTEINERES", calado_m=14)
-    incluir(operador, "Petroleiro", "GRANEL_LIQUIDO", calado_m=10)
+    incluir(operador, "Primeiro")
+    incluir(operador, "Urgente", tipo_de_atracacao="IMEDIATA")
 
-    def nomes(politica: str) -> list[str]:
-        fila = operador.get(f"{SANTOS}/fila", params={"politica": politica}).json()
+    def nomes(**params: str) -> list[str]:
+        fila = operador.get(f"{SANTOS}/fila", params=params).json()
         assert {escala["risco"] for escala in fila} == {"NAO_AVALIADO"}
         return [escala["navio"]["nome"] for escala in fila]
 
-    assert nomes("ORDEM_DE_CHEGADA") == ["Conteineiro", "Petroleiro"]
-    assert nomes("PRIORIDADE_DE_CARGA") == ["Petroleiro", "Conteineiro"]
-    assert nomes("MARE") == ["Conteineiro", "Petroleiro"]
+    assert nomes() == ["Urgente", "Primeiro"]
+    assert nomes(politica="ORDEM_DE_CHEGADA") == ["Primeiro", "Urgente"]
+
+
+def test_atracar_fora_da_ordem_exige_motivo(operador: TestClient, bercos: list[str]) -> None:
+    b2, b10 = bercos
+    incluir(operador, "Primeiro", chegou_em=ha(6))
+    segundo = incluir(operador, "Segundo", chegou_em=ha(5))
+    petroleiro = incluir(operador, "Petroleiro", "GRANEL_LIQUIDO", chegou_em=ha(4))
+    fila = operador.get(f"{SANTOS}/fila").json()
+    assert [e["exige_motivo_em"] for e in fila] == [[], [b2], []]
+
+    corpo = {"escala_id": segundo, "berco_id": b2}
+    recusa = operador.post(f"{SANTOS}/atracacoes", json=corpo)
+    assert recusa.status_code == 409
+    assert "Primeiro está à frente" in recusa.json()["detail"]
+    motivo = "Primeiro recusou o berço"
+    atracada = operador.post(f"{SANTOS}/atracacoes", json={**corpo, "motivo": motivo}).json()
+    assert atracada["registros"][-1]["motivo"] == motivo
+    # Quem está à frente não usa o berço de granel líquido
+    assert atracar(operador, petroleiro, b10, motivo=None) == 201
+
+
+def test_registro_tardio_so_considera_quem_ja_tinha_chegado(
+    operador: TestClient, bercos: list[str]
+) -> None:
+    incluir(operador, "Urgente", tipo_de_atracacao="IMEDIATA", chegou_em=ha(1))
+    antigo = incluir(operador, "Antigo", chegou_em=ha(9))
+
+    assert atracar(operador, antigo, bercos[0], motivo=None) == 409
+    assert atracar(operador, antigo, bercos[0], motivo=None, ocorrido_em=ha(8)) == 201
+
+
+def test_sem_todas_as_anuencias_o_navio_nao_atraca(operador: TestClient, bercos: list[str]) -> None:
+    faltam_duas = [a for a in TODAS_AS_ANUENCIAS if a not in ("ANVISA", "MARINHA")]
+    preso = incluir(operador, "Preso", anuencias=faltam_duas, chegou_em=ha(6))
+    livre = incluir(operador, "Livre")
+
+    painel = operador.get(f"{SANTOS}/painel").json()
+    assert painel["fila"][0]["anuencias_pendentes"] == ["ANVISA", "MARINHA"]
+    assert painel["sugestao"]["escala_id"] == livre
+    recusa = operador.post(
+        f"{SANTOS}/atracacoes", json={"escala_id": preso, "berco_id": bercos[0], "motivo": "Teste"}
+    )
+    assert recusa.status_code == 409
+    assert recusa.json()["detail"].endswith("Faltam: Anvisa, Marinha.")
+
+    completas = {"anuencias": TODAS_AS_ANUENCIAS}
+    alterada = operador.patch(f"{SANTOS}/escalas/{preso}", json=completas)
+    assert alterada.json()["anuencias"] == TODAS_AS_ANUENCIAS
+    assert atracar(operador, preso, bercos[0], motivo=None) == 201
 
 
 def test_alterar_e_cancelar_na_fila(operador: TestClient, bercos: list[str]) -> None:
@@ -169,6 +217,9 @@ def test_gerenciar_bercos(admin: TestClient, bercos: list[str]) -> None:
     assert admin.patch(b3, json={"identificador": "B2"}).status_code == 409
     assert admin.patch(b3, json={"tipos_carga": []}).status_code == 422
     assert admin.patch(b3, json={"comprimento_max_m": 260}).json()["comprimento_max_m"] == 260
+    assert admin.patch(b3, json={"calado_max_m": 12}).json()["calado_max_m"] == 12
+    assert admin.patch(b3, json={"identificador": "B4"}).json()["calado_max_m"] == 12
+    assert admin.patch(b3, json={"calado_max_m": None}).json()["calado_max_m"] is None
     assert admin.delete(b3).status_code == 204
     assert admin.delete(b3).status_code == 404
 
@@ -197,9 +248,9 @@ def test_configurar_porto(admin: TestClient) -> None:
     limites = {"vento_critico_ms": 12, "chuva_critica_mm": 30, "mare_minima_m": 0.5}
 
     resposta = admin.patch(
-        f"{SANTOS}/configuracao", json={"limites": limites, "politica_padrao": "MARE"}
+        f"{SANTOS}/configuracao", json={"limites": limites, "politica_padrao": "ORDEM_DE_CHEGADA"}
     )
 
     assert resposta.json()["limites"] == limites
-    assert admin.get(f"{SANTOS}/painel").json()["porto"]["politica_padrao"] == "MARE"
+    assert admin.get(f"{SANTOS}/painel").json()["porto"]["politica_padrao"] == "ORDEM_DE_CHEGADA"
     assert admin.get("/api/v1/portos/rio/painel").json()["porto"]["limites"] != limites

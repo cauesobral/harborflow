@@ -2,7 +2,15 @@
 
 from app.banco import Documento
 from app.dominio.berco import Berco
-from app.dominio.escala import Carga, Escala, Navio, SituacaoDaEscala, TipoCarga
+from app.dominio.escala import (
+    Anuente,
+    Carga,
+    Escala,
+    Navio,
+    SituacaoDaEscala,
+    TipoCarga,
+    TipoDeAtracacao,
+)
 from app.dominio.movimentacao import Evento, LinhaDoTempo, Marco
 from app.dominio.risco import CondicaoClimatica, CondicoesDoPorto, JanelaDeMare, LimitesDeAlerta
 
@@ -14,8 +22,17 @@ def para_escala(documento: Documento) -> Escala:
         carga=Carga(**{**carga, "tipo": TipoCarga(carga["tipo"])}),
         calado_m=documento["calado_m"],
         chegou_em=documento["chegou_em"],
+        tipo_de_atracacao=TipoDeAtracacao(
+            documento.get("tipo_de_atracacao", TipoDeAtracacao.SEQUENCIAL)
+        ),
+        anuencias=_anuencias(documento),
         id=str(documento["_id"]),
     )
+
+
+def _anuencias(documento: Documento) -> frozenset[Anuente]:
+    """Os navios anteriores ao controle de anuências não têm o campo e contam como liberados."""
+    return frozenset(Anuente(anuente) for anuente in documento.get("anuencias", Anuente))
 
 
 # Campo da atracação em que fica o horário de cada evento
@@ -39,6 +56,7 @@ def com_andamento(documento: Documento) -> Documento:
     linha = para_linha_do_tempo(documento)
     return {
         **documento,
+        "anuencias": sorted(_anuencias(documento)),
         "proximos_eventos": linha.proximos(SituacaoDaEscala(documento["situacao"])),
         "tempos": linha.tempos(),
     }
@@ -49,6 +67,7 @@ def para_berco(documento: Documento, *, ocupado: bool = False) -> Berco:
         identificador=documento["identificador"],
         comprimento_max_m=documento["comprimento_max_m"],
         tipos_carga=frozenset(TipoCarga(tipo) for tipo in documento["tipos_carga"]),
+        calado_max_m=documento.get("calado_max_m"),
         ocupado=ocupado,
         em_manutencao=documento["em_manutencao"],
         id=str(documento["_id"]),

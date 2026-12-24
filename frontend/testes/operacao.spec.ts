@@ -71,7 +71,7 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
       await expect(page.getByRole('dialog')).toBeHidden()
     }
     await page.getByRole('link', { name: 'Histórico' }).click()
-    await expect(page.getByRole('row', { name: /MSC Aurora.*B1.*Ordem de chegada/ })).toBeVisible()
+    await expect(page.getByRole('row', { name: /MSC Aurora.*B1.*Tipo de atracação/ })).toBeVisible()
     await page.getByRole('button', { name: 'Diário: MSC Aurora' }).click()
     await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(4)
     await conferirAcessibilidade(page)

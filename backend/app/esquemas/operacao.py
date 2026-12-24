@@ -1,15 +1,31 @@
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    model_validator,
+)
 
-from app.dominio.escala import SituacaoDaEscala, TipoCarga, imo_valido
+from app.dominio.escala import (
+    Anuente,
+    SituacaoDaEscala,
+    TipoCarga,
+    TipoDeAtracacao,
+    imo_valido,
+)
 from app.dominio.movimentacao import Evento
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.risco import Fonte, StatusDeRisco
 from app.esquemas.comum import Entrada, EntradaDeCadastro, IdDoBanco, IdRecebido, Positivo, Texto
 
 Nivel = Literal["BAIXO", "MEDIO", "ALTO"]
+# O MongoDB guarda listas, não conjuntos
+Anuencias = Annotated[set[Anuente], PlainSerializer(sorted, return_type=list[Anuente])]
 TiposDeCarga = Annotated[set[TipoCarga], Field(min_length=1)]
 
 
@@ -44,6 +60,8 @@ class EscalaEntrada(EntradaDeCadastro):
     navio: Navio
     carga: Carga
     calado_m: Positivo
+    tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
+    anuencias: Anuencias = Field(set(), description="Órgãos que já liberaram o navio")
     chegada_prevista: AwareDatetime | None = None
     chegou_em: AwareDatetime | None = None
 
@@ -60,6 +78,8 @@ class EscalaAlteracao(EntradaDeCadastro):
     navio: Navio | None = None
     carga: Carga | None = None
     calado_m: Positivo | None = None
+    tipo_de_atracacao: TipoDeAtracacao | None = None
+    anuencias: Anuencias | None = None
     chegada_prevista: AwareDatetime | None = None
     situacao: Literal[SituacaoDaEscala.CANCELADA] | None = None
 
@@ -71,6 +91,7 @@ class AtracacaoEntrada(EntradaDeCadastro):
         None, description="Política que sugeriu a atracação; vazio se foi escolha do operador"
     )
     ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
+    motivo: Texto | None = Field(None, description="Obrigatório para atracar fora da ordem")
 
 
 class EventoEntrada(Entrada):
@@ -124,6 +145,8 @@ class EscalaSaida(BaseModel):
     navio: Navio
     carga: Carga
     calado_m: float
+    tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
+    anuencias: list[Anuente]
     chegada_prevista: datetime | None = None
     chegou_em: datetime | None = None
     situacao: SituacaoDaEscala
@@ -140,12 +163,19 @@ class EscalaNaFila(EscalaSaida):
         description="Se algum berço aceita a carga e o comprimento, livre ou não"
     )
     bercos_livres: list[str] = Field(description="Berços livres que aceitam este navio")
+    anuencias_pendentes: list[Anuente] = Field(description="Impedem a atracação até serem dadas")
+    exige_motivo_em: list[str] = Field(
+        description="Berços livres em que este navio passaria à frente de outro que pode atracar"
+    )
     tempo_estimado_h: float
 
 
 class BercoEntrada(EntradaDeCadastro):
     identificador: Texto
     comprimento_max_m: Positivo
+    calado_max_m: Positivo | None = Field(
+        None, description="No nível de redução; vazio se só o canal limita"
+    )
     tipos_carga: TiposDeCarga
     em_manutencao: bool = False
 
@@ -155,6 +185,7 @@ class BercoAlteracao(EntradaDeCadastro):
 
     identificador: Texto | None = None
     comprimento_max_m: Positivo | None = None
+    calado_max_m: Positivo | None = None
     tipos_carga: TiposDeCarga | None = None
     em_manutencao: bool | None = None
 
@@ -163,6 +194,7 @@ class BercoSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
     identificador: str
     comprimento_max_m: float
+    calado_max_m: float | None = None
     tipos_carga: list[TipoCarga]
     em_manutencao: bool
 
@@ -172,8 +204,10 @@ class BercoComEscala(BercoSaida):
 
 
 class Limites(EntradaDeCadastro):
-    vento_critico_ms: Positivo
-    chuva_critica_mm: Positivo
+    vento_critico_ms: Positivo = Field(description="A partir dele, nenhum navio atraca")
+    chuva_critica_mm: Positivo = Field(
+        description="Por hora. A partir dela, a operação de granel sólido para"
+    )
     mare_minima_m: float = Field(allow_inf_nan=False)
 
 
@@ -205,6 +239,7 @@ class SugestaoSaida(BaseModel):
 class ClimaSaida(BaseModel):
     vento_ms: float
     chuva_mm: float
+    cargas_paradas: list[TipoCarga] = Field(description="Cargas que a chuva impede de operar")
     nivel: Nivel
     obtido_em: datetime
 

@@ -3,7 +3,15 @@ import type { EscalaNaFila, Painel } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { Vazio } from '@/componentes/Estados'
-import { CARGAS, comprimento, horas, metros, volume } from '@/componentes/formatos'
+import {
+  ANUENTES,
+  CARGAS,
+  comprimento,
+  horas,
+  metros,
+  TIPOS_DE_ATRACACAO,
+  volume,
+} from '@/componentes/formatos'
 
 const PRIMEIROS = 8
 
@@ -71,6 +79,11 @@ function Linha({
       <div>
         <h3 className="text-lg">{navio.nome}</h3>
         <span className="text-sm text-suave">
+          {escala.tipo_de_atracacao !== 'SEQUENCIAL' && (
+            <strong className="font-semibold text-tinta">
+              {TIPOS_DE_ATRACACAO[escala.tipo_de_atracacao]}.{' '}
+            </strong>
+          )}
           {comprimento(navio.comprimento_m)}
           {carga.destino && `, para ${carga.destino}`}
         </span>
@@ -103,7 +116,7 @@ function Linha({
         )}
         {!motivo && escala.risco !== 'NORMAL' && (
           <span className="block text-sm text-suave">
-            {escala.risco === 'ATENCAO' ? 'Com atenção ao clima e à maré' : 'Risco não avaliado'}
+            {escala.risco === 'ATENCAO' ? 'Com atenção ao vento e à maré' : 'Risco não avaliado'}
           </span>
         )}
       </div>
@@ -138,9 +151,14 @@ export function impedimento(
 ): { texto: string; passageiro: boolean } | undefined {
   if (!escala.cabe_no_porto) return { texto: 'Sem berço compatível', passageiro: false }
   if (escala.bloqueios.includes('CLIMA')) {
-    return { texto: 'Clima impede atracar', passageiro: false }
+    return { texto: 'Vento impede atracar', passageiro: false }
   }
   if (escala.bloqueios.includes('MARE')) return { texto: 'Calado alto demais', passageiro: false }
+  if (escala.anuencias_pendentes.length > 0) {
+    const orgaos = escala.anuencias_pendentes.map((orgao) => ANUENTES[orgao])
+    const texto = orgaos.length > 2 ? `${orgaos.length} anuências` : orgaos.join(' e ')
+    return { texto: `Falta liberar: ${texto}`, passageiro: true }
+  }
   if (escala.bercos_livres.length === 0) return { texto: 'Espera um berço', passageiro: true }
   return undefined
 }

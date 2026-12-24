@@ -14,6 +14,8 @@ CAMPOS_CONFERIDOS = (
     "navio",
     "carga",
     "calado_m",
+    "tipo_de_atracacao",
+    "anuencias",
     "chegada_prevista",
     "chegou_em",
     "atracacao",

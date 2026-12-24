@@ -42,7 +42,7 @@ def atracacao(berco_id: ObjectId, fim: datetime | None = None) -> Documento:
         "inicio": AGORA,
         "fim": fim,
         "operador_id": ObjectId(),
-        "politica": "MARE",
+        "politica": "ORDEM_DE_CHEGADA",
     }
 
 
@@ -104,6 +104,8 @@ def test_berco_liberado_pode_receber_outro_navio(pronto: Database[Documento]) ->
         {"calado_m": 0},
         {"calado_m": "12.5"},
         {"situacao": "PERDIDA"},
+        {"tipo_de_atracacao": "URGENTE"},
+        {"anuencias": ["IBAMA"]},
         {"situacao": "ATRACADA"},
         {"situacao": "ESPERADA"},
         {"situacao": "ESPERADA", "chegada_prevista": AGORA},

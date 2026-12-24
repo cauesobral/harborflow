@@ -85,7 +85,7 @@ test('salva os limites e mostra o vento também em km/h', async () => {
 
   expect(await screen.findByText('Limites do Porto de Santos salvos.')).toBeVisible()
   expect(enviado).toEqual({
-    limites: { vento_critico_ms: 10, chuva_critica_mm: 50, mare_minima_m: 1 },
+    limites: { vento_critico_ms: 10, chuva_critica_mm: 0.5, mare_minima_m: 1 },
   })
 })
 
@@ -111,6 +111,7 @@ test('cadastrar berço exige ao menos uma carga', async () => {
   expect(enviado).toEqual({
     identificador: 'B3',
     comprimento_max_m: 250,
+    calado_max_m: null,
     tipos_carga: ['GRANEL_SOLIDO'],
     em_manutencao: false,
   })

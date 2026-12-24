@@ -2,7 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type Escala, ler, type Politica } from '@/api/cliente'
 import { chaveDoPorto, useOperacao } from '@/app/porto'
 
-export type DadosDoNavio = Pick<Escala, 'navio' | 'carga' | 'calado_m'> & {
+export type DadosDoNavio = Pick<
+  Escala,
+  'navio' | 'carga' | 'calado_m' | 'tipo_de_atracacao' | 'anuencias'
+> & {
   chegada_prevista?: string
   chegou_em?: string
 }

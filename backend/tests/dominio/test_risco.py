@@ -1,5 +1,6 @@
 import pytest
 
+from app.dominio.escala import TipoCarga
 from app.dominio.risco import (
     CondicaoClimatica,
     CondicoesDoPorto,
@@ -11,7 +12,7 @@ from app.dominio.risco import (
 )
 from tests.dominio.fabricas import escala
 
-LIMITES = LimitesDeAlerta(vento_critico_ms=15.0, chuva_critica_mm=50.0, mare_minima_m=0.5)
+LIMITES = LimitesDeAlerta(vento_critico_ms=15.0, chuva_critica_mm=0.5, mare_minima_m=0.5)
 
 
 def clima(vento_ms: float = 0.0, chuva_mm: float = 0.0) -> CondicaoClimatica:
@@ -42,21 +43,12 @@ def test_nivel_do_vento_respeita_o_limite_do_porto(vento_ms: float, nivel: Nivel
     assert clima(vento_ms=vento_ms).nivel == nivel
 
 
-@pytest.mark.parametrize(
-    ("chuva_mm", "nivel"),
-    [
-        (2.5, NivelDeImpacto.BAIXO),
-        (2.6, NivelDeImpacto.MEDIO),
-        (49.9, NivelDeImpacto.MEDIO),
-        (50.0, NivelDeImpacto.ALTO),
-    ],
-)
-def test_nivel_da_chuva_respeita_o_limite_do_porto(chuva_mm: float, nivel: NivelDeImpacto) -> None:
-    assert clima(chuva_mm=chuva_mm).nivel == nivel
+def test_chuva_para_o_granel_solido_sem_impedir_a_atracacao() -> None:
+    garoa, chuva = clima(chuva_mm=0.4), clima(chuva_mm=0.5)
 
-
-def test_clima_usa_o_pior_entre_vento_e_chuva() -> None:
-    assert clima(vento_ms=2.0, chuva_mm=60.0).nivel == NivelDeImpacto.ALTO
+    assert (garoa.nivel, garoa.cargas_paradas) == (NivelDeImpacto.BAIXO, set())
+    assert (chuva.nivel, chuva.cargas_paradas) == (NivelDeImpacto.MEDIO, {TipoCarga.GRANEL_SOLIDO})
+    assert not clima(chuva_mm=80).bloqueia(escala())
 
 
 def test_clima_so_bloqueia_a_partir_do_nivel_alto() -> None:

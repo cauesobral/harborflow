@@ -22,15 +22,18 @@ export function DialogoDeAtracacao({ escala, bercos, sugestao, portoId, aoFechar
   const opcoes = bercos.filter((berco) => escala.bercos_livres.includes(berco.id))
   const [escolhido, setEscolhido] = useState(sugerida?.berco_id ?? opcoes[0]?.id ?? '')
   const [quando, setQuando] = useState(() => paraCampo(new Date()))
+  const [motivo, setMotivo] = useState('')
   // A fila pode ser recarregada com a janela aberta e tirar o berço da lista
   const bercoId = opcoes.some((b) => b.id === escolhido) ? escolhido : (opcoes[0]?.id ?? '')
+
+  const foraDaOrdem = escala.exige_motivo_em.includes(bercoId)
 
   return (
     <DialogoDeFormulario
       titulo={`Atracar ${escala.navio.nome}`}
       acao="Atracar"
       ocupado={atracar.isPending}
-      desabilitado={!bercoId || !quando}
+      desabilitado={!bercoId || !quando || (foraDaOrdem && !motivo.trim())}
       erro={atracar.error?.message}
       aoFechar={aoFechar}
       aoEnviar={() =>
@@ -40,6 +43,7 @@ export function DialogoDeAtracacao({ escala, bercos, sugestao, portoId, aoFechar
             berco_id: bercoId,
             politica: sugerida?.berco_id === bercoId ? sugerida.politica : undefined,
             ocorrido_em: doCampo(quando),
+            motivo: foraDaOrdem ? motivo : undefined,
           },
           {
             onSuccess: ({ navio, atracacao }) => {
@@ -56,7 +60,7 @@ export function DialogoDeAtracacao({ escala, bercos, sugestao, portoId, aoFechar
         onChange={(evento) => setEscolhido(evento.target.value)}
         dica={
           opcoes.length > 0
-            ? `Só aparecem os berços livres que aceitam a carga e os ${comprimento(escala.navio.comprimento_m)} do navio.`
+            ? `Só aparecem os berços livres que aceitam a carga, o calado e os ${comprimento(escala.navio.comprimento_m)} do navio.`
             : 'Nenhum berço livre aceita este navio agora.'
         }
       >
@@ -72,6 +76,15 @@ export function DialogoDeAtracacao({ escala, bercos, sugestao, portoId, aoFechar
         value={quando}
         onChange={(evento) => setQuando(evento.target.value)}
       />
+      {foraDaOrdem && (
+        <Campo
+          rotulo="Motivo para atracar fora da ordem"
+          dica="Há navio à frente na fila que pode usar este berço agora. O motivo fica no diário."
+          maxLength={100}
+          value={motivo}
+          onChange={(evento) => setMotivo(evento.target.value)}
+        />
+      )}
     </DialogoDeFormulario>
   )
 }

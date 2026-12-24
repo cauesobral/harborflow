@@ -10,7 +10,7 @@ from pymongo import ASCENDING, DESCENDING, IndexModel
 from pymongo.database import Database
 
 from app.banco import Documento
-from app.dominio.escala import SituacaoDaEscala, TipoCarga
+from app.dominio.escala import Anuente, SituacaoDaEscala, TipoCarga, TipoDeAtracacao
 from app.dominio.movimentacao import Evento
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.usuario import PERFIS_DE_CONSULTA, EventoDeAcesso, Perfil
@@ -71,8 +71,10 @@ BERCO = objeto(
             "uniqueItems": True,
             "items": TIPO_CARGA,
         },
+        "calado_max_m": ou_nulo(POSITIVO),
         "em_manutencao": BOOLEANO,
-    }
+    },
+    opcionais=("calado_max_m",),
 )
 
 ATRACACAO = objeto(
@@ -124,13 +126,22 @@ ESCALA = objeto(
                 "destino": {"bsonType": "string"},
             }
         ),
+        "tipo_de_atracacao": {"enum": list(TipoDeAtracacao)},
+        "anuencias": {"bsonType": "array", "uniqueItems": True, "items": {"enum": list(Anuente)}},
         "chegada_prevista": ou_nulo(DATA),
         "chegou_em": DATA,
         "situacao": {"enum": list(SituacaoDaEscala)},
         "atracacao": ATRACACAO,
         "registros": {"bsonType": "array", "items": REGISTRO},
     },
-    opcionais=("chegada_prevista", "chegou_em", "atracacao", "registros"),
+    opcionais=(
+        "tipo_de_atracacao",
+        "anuencias",
+        "chegada_prevista",
+        "chegou_em",
+        "atracacao",
+        "registros",
+    ),
 ) | {
     # A situação e a atracação precisam contar a mesma história
     "oneOf": [

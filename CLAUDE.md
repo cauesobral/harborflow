@@ -120,7 +120,10 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 - `escala.py` e `berco.py`: dados imutáveis e a compatibilidade entre navio e berço.
 - `risco.py`: `CondicaoClimatica` e `JanelaDeMare` recebem os `LimitesDeAlerta` do porto e calculam o próprio nível. Não há reclassificação posterior, como no app desktop.
-- `politicas.py`: as três estratégias. Empates seguem `chegou_em`.
+- `politicas.py`: duas estratégias, por tipo de atracação (padrão) e por ordem de chegada. Empates seguem `chegou_em`. `preteridos` diz quem está à frente e poderia usar o berço: passar à frente dele exige `motivo`.
+- Sem as seis anuências, o navio não atraca. Escala sem o campo `anuencias` é anterior ao controle e conta como liberada.
+- O vento impede atracar; a chuva só para a operação de granel sólido (`cargas_paradas`).
+- `Berco.calado_max_m` é opcional e não conta com a maré.
 - Vento sempre em m/s; converta de km/h antes de chegar ao domínio.
 - Clima ou maré ausente resulta em `NAO_AVALIADO`, nunca em `NORMAL`, mas não impede a sugestão de atracação.
 
@@ -230,7 +233,7 @@ O front em React foi aprovado e vem antes do deploy, em cinco etapas:
 Depois delas, Cauê pediu regras iguais às dos portos reais, em três pacotes:
 
 1. ~~A: tela Movimentação, com a hora real de cada evento, no lugar de "Avançar turno"; navios esperados, IMO e perfis de carga da ANTAQ.~~ Concluído.
-2. B: tipos de atracação, motivo para sair da ordem, vento por porto, calado por berço, anuências e chuva sobre a operação.
+2. ~~B: tipos de atracação, motivo para sair da ordem, vento por porto, calado por berço, anuências e chuva sobre a operação.~~ Concluído, com base na norma de Santos de 2021; falta conferir a de 2026 (NAP SUPOP.OPR.021.2026).
 3. C: paradas, produtividade mínima, mudança de berço, plano de berços, práticos e rebocadores.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

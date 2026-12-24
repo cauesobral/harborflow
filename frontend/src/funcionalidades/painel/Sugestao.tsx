@@ -40,7 +40,7 @@ function explicacao(painel: Painel, sugerido?: EscalaNaFila): string {
       frases.push(`Sobram ${metros(folga)} de água sob a quilha.`)
     }
     if (!mare) frases.push('Sem previsão de maré: confira a profundidade antes de atracar.')
-    if (!clima) frases.push('Sem previsão do tempo: confira o vento e a chuva antes de atracar.')
+    if (!clima) frases.push('Sem previsão do tempo: confira o vento antes de atracar.')
     return frases.join(' ')
   }
   if (bercos.length === 0) return 'Este porto ainda não tem berços cadastrados.'
@@ -48,5 +48,5 @@ function explicacao(painel: Painel, sugerido?: EscalaNaFila): string {
   if (bercos.every((berco) => berco.escala || berco.em_manutencao)) {
     return 'Não há berço livre: a próxima atracação espera a saída de um navio.'
   }
-  return 'Os navios da fila não cabem nos berços livres ou esperam outra condição de clima ou maré.'
+  return 'Os navios da fila não cabem nos berços livres, esperam o vento ou a maré, ou ainda não têm todas as anuências.'
 }

@@ -1,17 +1,24 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Sequence
 from enum import StrEnum
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from app.dominio.berco import Berco
-from app.dominio.escala import Escala, TipoCarga
+from app.dominio.escala import Escala, TipoDeAtracacao
 from app.dominio.risco import CondicoesDoPorto
 
 
 class NomeDaPolitica(StrEnum):
+    TIPO_DE_ATRACACAO = "TIPO_DE_ATRACACAO"
     ORDEM_DE_CHEGADA = "ORDEM_DE_CHEGADA"
-    PRIORIDADE_DE_CARGA = "PRIORIDADE_DE_CARGA"
-    MARE = "MARE"
+
+    @classmethod
+    def _missing_(cls, value: object) -> "NomeDaPolitica | None":
+        """Lê os nomes antigos enquanto `scripts.importar_json` não atualiza o banco."""
+        return {
+            "PRIORIDADE_DE_CARGA": cls.TIPO_DE_ATRACACAO,
+            "MARE": cls.ORDEM_DE_CHEGADA,
+        }.get(str(value))
 
 
 class PoliticaDeAtracacao(ABC):
@@ -20,56 +27,59 @@ class PoliticaDeAtracacao(ABC):
     nome: ClassVar[NomeDaPolitica]
 
     @abstractmethod
-    def prioridade(self, escala: Escala, condicoes: CondicoesDoPorto) -> Any:
+    def prioridade(self, escala: Escala) -> int:
         """Chave de ordenação: o menor valor atraca primeiro."""
 
-    def ordenar(self, fila: Iterable[Escala], condicoes: CondicoesDoPorto) -> list[Escala]:
-        return sorted(fila, key=lambda e: (self.prioridade(e, condicoes), e.chegou_em))
+    def ordenar(self, fila: Iterable[Escala]) -> list[Escala]:
+        return sorted(fila, key=lambda e: (self.prioridade(e), e.chegou_em))
 
     def sugerir(
         self, fila: Iterable[Escala], bercos: Sequence[Berco], condicoes: CondicoesDoPorto
     ) -> tuple[Escala, Berco] | None:
         """Primeiro navio da fila que pode atracar agora, com o primeiro berço que o aceita."""
-        for escala in self.ordenar(fila, condicoes):
-            if condicoes.bloqueios(escala):
+        for escala in self.ordenar(fila):
+            if not pode_atracar(escala, condicoes):
                 continue
             for berco in bercos:
                 if berco.aceita(escala):
                     return escala, berco
         return None
 
+    def preteridos(
+        self, escala: Escala, berco: Berco, fila: Iterable[Escala], condicoes: CondicoesDoPorto
+    ) -> list[Escala]:
+        """Navios à frente deste que também poderiam atracar agora no berço.
+
+        Passar à frente deles é permitido, mas exige um motivo. Quem não pode atracar perde a
+        vez sem travar os de trás.
+        """
+        a_frente = []
+        for outra in self.ordenar(fila):
+            if outra.id == escala.id:
+                break
+            if berco.aceita(outra) and pode_atracar(outra, condicoes):
+                a_frente.append(outra)
+        return a_frente
+
+
+def pode_atracar(escala: Escala, condicoes: CondicoesDoPorto) -> bool:
+    return not escala.anuencias_pendentes and not condicoes.bloqueios(escala)
+
+
+class PorTipoDeAtracacao(PoliticaDeAtracacao):
+    nome = NomeDaPolitica.TIPO_DE_ATRACACAO
+
+    def prioridade(self, escala: Escala) -> int:
+        return list(TipoDeAtracacao).index(escala.tipo_de_atracacao)
+
 
 class PorOrdemDeChegada(PoliticaDeAtracacao):
     nome = NomeDaPolitica.ORDEM_DE_CHEGADA
 
-    def prioridade(self, escala: Escala, condicoes: CondicoesDoPorto) -> int:
+    def prioridade(self, escala: Escala) -> int:
         return 0
 
 
-class PorPrioridadeDeCarga(PoliticaDeAtracacao):
-    nome = NomeDaPolitica.PRIORIDADE_DE_CARGA
-
-    ORDEM: ClassVar[dict[TipoCarga, int]] = {
-        TipoCarga.GRANEL_LIQUIDO: 0,
-        TipoCarga.GRANEL_SOLIDO: 1,
-        TipoCarga.CONTEINERES: 2,
-        TipoCarga.CARGA_GERAL: 3,
-    }
-
-    def prioridade(self, escala: Escala, condicoes: CondicoesDoPorto) -> int:
-        return self.ORDEM[escala.carga.tipo]
-
-
-class PorMare(PoliticaDeAtracacao):
-    """Aproveita a maré atual: navios de maior calado primeiro, bloqueados por último."""
-
-    nome = NomeDaPolitica.MARE
-
-    def prioridade(self, escala: Escala, condicoes: CondicoesDoPorto) -> tuple[bool, float]:
-        bloqueado = condicoes.mare is not None and condicoes.mare.bloqueia(escala)
-        return bloqueado, -escala.calado_m
-
-
 POLITICAS: dict[NomeDaPolitica, PoliticaDeAtracacao] = {
-    politica.nome: politica for politica in (PorOrdemDeChegada(), PorPrioridadeDeCarga(), PorMare())
+    politica.nome: politica for politica in (PorTipoDeAtracacao(), PorOrdemDeChegada())
 }

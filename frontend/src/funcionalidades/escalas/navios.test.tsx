@@ -37,6 +37,8 @@ test('valida e inclui um navio na fila', async () => {
   await usuario.type(janela.getByLabelText('Número IMO'), '9074729')
   await usuario.clear(janela.getByLabelText('Chegada'))
   await usuario.type(janela.getByLabelText('Chegada'), '2026-12-24T08:15')
+  await usuario.selectOptions(janela.getByLabelText('Tipo de atracação'), 'PRIORITARIA')
+  await usuario.click(janela.getByLabelText('Anvisa'))
   await usuario.click(enviar)
 
   expect(await screen.findByText('Boreal entrou na fila.')).toBeVisible()
@@ -51,6 +53,8 @@ test('valida e inclui um navio na fila', async () => {
     },
     carga: { tipo: 'GRANEL_SOLIDO', volume: 70000, origem: '', destino: '' },
     calado_m: 12.5,
+    tipo_de_atracacao: 'PRIORITARIA',
+    anuencias: ['ANVISA'],
     chegou_em: new Date('2026-12-24T08:15').toISOString(),
   })
 })

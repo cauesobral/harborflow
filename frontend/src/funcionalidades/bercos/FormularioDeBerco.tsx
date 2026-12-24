@@ -8,11 +8,12 @@ import { Botao } from '@/componentes/Botao'
 import { Campo, MarcarOpcao, MensagemDeErro } from '@/componentes/Campo'
 import { Dialogo } from '@/componentes/Dialogo'
 import { CARGAS, TIPOS_DE_CARGA } from '@/componentes/formatos'
-import { positivo, texto } from '@/componentes/validacao'
+import { numeroOpcional, positivo, positivoOpcional, texto } from '@/componentes/validacao'
 
 const esquema = z.object({
   identificador: texto,
   comprimento_max_m: positivo,
+  calado_max_m: positivoOpcional,
   tipos_carga: z.array(z.enum(TIPOS_DE_CARGA)).min(1, 'Escolha ao menos uma carga.'),
   em_manutencao: z.boolean(),
 })
@@ -72,6 +73,15 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
           inputMode="decimal"
           erro={errors.comprimento_max_m?.message}
           {...register('comprimento_max_m', { valueAsNumber: true })}
+        />
+        <Campo
+          rotulo="Maior calado (m)"
+          dica="Opcional. Sem contar com a maré. Vazio, vale só o limite do canal."
+          type="number"
+          step="any"
+          inputMode="decimal"
+          erro={errors.calado_max_m?.message}
+          {...register('calado_max_m', { setValueAs: numeroOpcional })}
         />
         <fieldset>
           <legend className="font-medium">Cargas aceitas</legend>

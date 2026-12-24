@@ -8,7 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.banco import Documento
 from app.dominio.berco import Berco
-from app.dominio.escala import SituacaoDaEscala
+from app.dominio.escala import Anuente, Escala, SituacaoDaEscala
 from app.dominio.movimentacao import Evento, HorarioInvalido
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
@@ -25,7 +25,15 @@ from app.servicos.conversao import (
 from app.servicos.erros import Conflito, DadosInvalidos, NaoEncontrado
 from app.servicos.previsao import ServicoDePrevisao
 
-MOTIVOS = {Fonte.CLIMA: "clima", Fonte.MARE: "maré"}
+MOTIVOS = {Fonte.CLIMA: "vento", Fonte.MARE: "maré"}
+ANUENTES = {
+    Anuente.ANVISA: "Anvisa",
+    Anuente.AUTORIDADE_PORTUARIA: "Autoridade Portuária",
+    Anuente.MARINHA: "Marinha",
+    Anuente.POLICIA_FEDERAL: "Polícia Federal",
+    Anuente.RECEITA_FEDERAL: "Receita Federal",
+    Anuente.VIGIAGRO: "Vigiagro",
+}
 # A previsão é a de agora: não serve para julgar uma atracação que aconteceu antes disso
 REGISTRO_TARDIO = timedelta(hours=1)
 
@@ -127,6 +135,7 @@ class ServicoDeOperacao:
         berco_id: ObjectId,
         politica: NomeDaPolitica | None,
         ocorrido_em: datetime | None,
+        motivo: str | None,
         operador_id: ObjectId,
         agora: datetime,
     ) -> Documento:
@@ -143,12 +152,18 @@ class ServicoDeOperacao:
         self._conferir_evento(documento, Evento.ATRACACAO, em, agora)
         escala = para_escala(documento)
         if not para_berco(berco).aceita(escala):
-            raise DadosInvalidos("O berço não aceita o tipo de carga ou o comprimento do navio.")
-        if agora - em < REGISTRO_TARDIO and (
-            bloqueios := self._condicoes(porto, agora).bloqueios(escala)
-        ):
+            raise DadosInvalidos("O berço não aceita a carga, o comprimento ou o calado do navio.")
+        if pendentes := escala.anuencias_pendentes:
+            orgaos = ", ".join(ANUENTES[anuente] for anuente in pendentes)
+            raise Conflito(f"O navio ainda não tem todas as anuências. Faltam: {orgaos}.")
+        condicoes = CondicoesDoPorto(clima=None, mare=None)
+        if agora - em < REGISTRO_TARDIO:
+            condicoes = self._condicoes(porto, agora)
+        if bloqueios := condicoes.bloqueios(escala):
             motivos = " e ".join(MOTIVOS[evento.fonte] for evento in bloqueios)
             raise Conflito(f"As condições do porto impedem esta atracação agora: {motivos}.")
+        if not motivo:
+            self._conferir_ordem(porto, escala, para_berco(berco), em, condicoes)
 
         atracacao = {
             "berco_id": berco_id,
@@ -164,7 +179,7 @@ class ServicoDeOperacao:
         return self._gravar(
             documento,
             {"situacao": SituacaoDaEscala.ATRACADA, "atracacao": atracacao},
-            _registro(Evento.ATRACACAO, em, operador_id, agora),
+            _registro(Evento.ATRACACAO, em, operador_id, agora, motivo=motivo),
         )
 
     def fila(self, porto: Documento, politica: NomeDaPolitica, agora: datetime) -> list[Documento]:
@@ -195,6 +210,7 @@ class ServicoDeOperacao:
             and {
                 "vento_ms": condicoes.clima.vento_ms,
                 "chuva_mm": condicoes.clima.chuva_mm,
+                "cargas_paradas": condicoes.clima.cargas_paradas,
                 "nivel": condicoes.clima.nivel.name,
                 "obtido_em": clima["obtido_em"],
             },
@@ -231,6 +247,23 @@ class ServicoDeOperacao:
             raise Conflito("Este evento não pode ser registrado na situação atual do navio.")
         with _horario_conferido():
             linha.conferir(em, agora)
+
+    def _conferir_ordem(
+        self,
+        porto: Documento,
+        escala: Escala,
+        berco: Berco,
+        em: datetime,
+        condicoes: CondicoesDoPorto,
+    ) -> None:
+        politica = POLITICAS[NomeDaPolitica(porto["politica_padrao"])]
+        fila = map(para_escala, self._escalas.listar(porto["_id"], SituacaoDaEscala.NA_FILA))
+        ja_chegados = [outra for outra in fila if outra.chegou_em <= em]
+        if preteridos := politica.preteridos(escala, berco, ja_chegados, condicoes):
+            raise Conflito(
+                f"{preteridos[0].navio.nome} está à frente na fila e pode atracar neste berço. "
+                "Informe o motivo para atracar fora da ordem."
+            )
 
     def _conferir_ocupacao(self, escala_id: ObjectId, atracacao: Documento) -> None:
         """O índice único só enxerga quem está atracado agora; isto protege o passado."""
@@ -313,6 +346,8 @@ def _ordenar(
     bercos: list[Berco],
 ) -> list[Documento]:
     documentos = {str(escala["_id"]): escala for escala in fila}
+    escalas = [para_escala(escala) for escala in fila]
+    regra = POLITICAS[politica]
     return [
         {
             **com_andamento(documentos[escala.id]),
@@ -320,7 +355,13 @@ def _ordenar(
             "bloqueios": [evento.fonte for evento in condicoes.bloqueios(escala)],
             "cabe_no_porto": any(berco.comporta(escala) for berco in bercos),
             "bercos_livres": [berco.id for berco in bercos if berco.aceita(escala)],
+            "anuencias_pendentes": escala.anuencias_pendentes,
+            "exige_motivo_em": [
+                berco.id
+                for berco in bercos
+                if berco.aceita(escala) and regra.preteridos(escala, berco, escalas, condicoes)
+            ],
             "tempo_estimado_h": escala.tempo_estimado_h,
         }
-        for escala in POLITICAS[politica].ordenar(map(para_escala, fila), condicoes)
+        for escala in regra.ordenar(escalas)
     ]

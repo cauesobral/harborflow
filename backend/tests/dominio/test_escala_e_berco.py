@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from app.dominio.berco import Berco
-from app.dominio.escala import TipoCarga
+from app.dominio.escala import Anuente, TipoCarga
 from tests.dominio.fabricas import escala
 
 
@@ -24,11 +24,14 @@ def test_escala_e_imutavel() -> None:
         escala().calado_m = 10.0  # type: ignore[misc]
 
 
-def berco(*, ocupado: bool = False, em_manutencao: bool = False) -> Berco:
+def berco(
+    *, ocupado: bool = False, em_manutencao: bool = False, calado_max_m: float | None = None
+) -> Berco:
     return Berco(
         identificador="B1",
         comprimento_max_m=300.0,
         tipos_carga=frozenset({TipoCarga.GRANEL_SOLIDO}),
+        calado_max_m=calado_max_m,
         ocupado=ocupado,
         em_manutencao=em_manutencao,
     )
@@ -54,3 +57,13 @@ def test_berco_ocupado_ainda_comporta_o_navio() -> None:
 def test_berco_ocupado_ou_em_manutencao_nao_aceita_navio() -> None:
     assert not berco(ocupado=True).aceita(escala())
     assert not berco(em_manutencao=True).aceita(escala())
+
+
+def test_calado_do_berco_nao_conta_com_a_mare() -> None:
+    assert berco(calado_max_m=12.0).aceita(escala(calado_m=12.0))
+    assert not berco(calado_max_m=12.0).comporta(escala(calado_m=12.1))
+
+
+def test_anuencias_pendentes() -> None:
+    assert escala().anuencias_pendentes == []
+    assert escala(anuencias=set(Anuente) - {Anuente.ANVISA}).anuencias_pendentes == [Anuente.ANVISA]

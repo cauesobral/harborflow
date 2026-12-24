@@ -1,4 +1,4 @@
-import type { Evento, Politica, TipoCarga } from '@/api/cliente'
+import type { Anuente, Evento, Politica, TipoCarga, TipoDeAtracacao } from '@/api/cliente'
 
 const numero = (casas: number) =>
   new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
@@ -45,17 +45,32 @@ export const TIPOS_DE_CARGA = Object.keys(CARGAS) as [TipoCarga, ...TipoCarga[]]
 export const volume = (valor: number, tipo: TipoCarga) =>
   `${inteiro.format(valor)} ${tipo === 'CONTEINERES' ? 'unidades' : 't'}`
 
+/** Da maior para a menor prioridade. */
+export const TIPOS_DE_ATRACACAO: Record<TipoDeAtracacao, string> = {
+  IMEDIATA: 'Imediata',
+  PREFERENCIAL: 'Preferencial',
+  PRIORITARIA: 'Prioritária',
+  SEQUENCIAL: 'Sequencial',
+}
+
+/** Órgãos que liberam a escala antes da atracação. */
+export const ANUENTES: Record<Anuente, string> = {
+  ANVISA: 'Anvisa',
+  AUTORIDADE_PORTUARIA: 'Autoridade Portuária',
+  MARINHA: 'Marinha',
+  POLICIA_FEDERAL: 'Polícia Federal',
+  RECEITA_FEDERAL: 'Receita Federal',
+  VIGIAGRO: 'Vigiagro',
+}
+
 export const POLITICAS: Record<Politica, { nome: string; descricao: string }> = {
+  TIPO_DE_ATRACACAO: {
+    nome: 'Tipo de atracação',
+    descricao:
+      'Imediata, preferencial, prioritária e sequencial. No mesmo tipo, quem chegou antes.',
+  },
   ORDEM_DE_CHEGADA: {
     nome: 'Ordem de chegada',
-    descricao: 'Quem chegou primeiro atraca primeiro.',
-  },
-  PRIORIDADE_DE_CARGA: {
-    nome: 'Prioridade de carga',
-    descricao: 'Granel líquido primeiro, depois granel sólido, contêineres e carga geral.',
-  },
-  MARE: {
-    nome: 'Maré',
-    descricao: 'Aproveita a água de agora: maior calado primeiro, bloqueados no fim.',
+    descricao: 'Quem chegou primeiro atraca primeiro, qualquer que seja o tipo.',
   },
 }

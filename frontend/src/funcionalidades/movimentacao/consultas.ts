@@ -18,6 +18,7 @@ export type Atracacao = {
   berco_id: string
   politica?: Politica
   ocorrido_em: string
+  motivo?: string
 }
 
 export const useAtracar = (portoId: string) =>

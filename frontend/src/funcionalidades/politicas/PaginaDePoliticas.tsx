@@ -14,9 +14,9 @@ export function PaginaDePoliticas() {
   return (
     <Pagina
       titulo="Políticas"
-      descricao={`Compare como cada política ordena os ${PRIMEIROS} primeiros navios agora. Em vermelho, os que o clima ou a maré impedem de atracar.`}
+      descricao={`Compare como cada política ordena os ${PRIMEIROS} primeiros navios agora. Em vermelho, os que o vento ou a maré impedem de atracar.`}
     >
-      <div className="grid gap-x-8 gap-y-10 md:grid-cols-3">
+      <div className="grid gap-x-8 gap-y-10 md:grid-cols-2">
         {(Object.keys(POLITICAS) as Politica[]).map((politica) => (
           <Previa key={politica} politica={politica} />
         ))}

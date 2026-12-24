@@ -423,7 +423,8 @@ export interface paths {
          * Atracar
          * @description Atraca um navio da fila.
          *
-         *     Responde 409 se o berço estiver ocupado ou se o clima ou a maré impedirem.
+         *     Responde 409 se o berço estiver ocupado, se faltar uma anuência, se o vento ou a maré
+         *     impedirem ou se o navio passar à frente de outro sem um motivo.
          */
         post: operations["atracar_api_v1_portos__porto_id__atracacoes_post"];
         delete?: never;
@@ -475,6 +476,12 @@ export interface components {
             /** Navegador */
             navegador: string | null;
         };
+        /**
+         * Anuente
+         * @description Órgãos que liberam a escala no Porto sem Papel.
+         * @enum {string}
+         */
+        Anuente: "ANVISA" | "AUTORIDADE_PORTUARIA" | "MARINHA" | "POLICIA_FEDERAL" | "RECEITA_FEDERAL" | "VIGIAGRO";
         /** AtracacaoEntrada */
         AtracacaoEntrada: {
             /** Escala Id */
@@ -488,6 +495,11 @@ export interface components {
              * @description Hora real; vazio significa agora
              */
             ocorrido_em?: string | null;
+            /**
+             * Motivo
+             * @description Obrigatório para atracar fora da ordem
+             */
+            motivo?: string | null;
         };
         /** AtracacaoSaida */
         AtracacaoSaida: {
@@ -519,6 +531,8 @@ export interface components {
             identificador?: string | null;
             /** Comprimento Max M */
             comprimento_max_m?: number | null;
+            /** Calado Max M */
+            calado_max_m?: number | null;
             /** Tipos Carga */
             tipos_carga?: components["schemas"]["TipoCarga"][] | null;
             /** Em Manutencao */
@@ -532,6 +546,8 @@ export interface components {
             identificador: string;
             /** Comprimento Max M */
             comprimento_max_m: number;
+            /** Calado Max M */
+            calado_max_m?: number | null;
             /** Tipos Carga */
             tipos_carga: components["schemas"]["TipoCarga"][];
             /** Em Manutencao */
@@ -545,6 +561,11 @@ export interface components {
             identificador: string;
             /** Comprimento Max M */
             comprimento_max_m: number;
+            /**
+             * Calado Max M
+             * @description No nível de redução; vazio se só o canal limita
+             */
+            calado_max_m?: number | null;
             /** Tipos Carga */
             tipos_carga: components["schemas"]["TipoCarga"][];
             /**
@@ -561,6 +582,8 @@ export interface components {
             identificador: string;
             /** Comprimento Max M */
             comprimento_max_m: number;
+            /** Calado Max M */
+            calado_max_m?: number | null;
             /** Tipos Carga */
             tipos_carga: components["schemas"]["TipoCarga"][];
             /** Em Manutencao */
@@ -591,6 +614,11 @@ export interface components {
             vento_ms: number;
             /** Chuva Mm */
             chuva_mm: number;
+            /**
+             * Cargas Paradas
+             * @description Cargas que a chuva impede de operar
+             */
+            cargas_paradas: components["schemas"]["TipoCarga"][];
             /**
              * Nivel
              * @enum {string}
@@ -664,6 +692,9 @@ export interface components {
             carga?: components["schemas"]["Carga"] | null;
             /** Calado M */
             calado_m?: number | null;
+            tipo_de_atracacao?: components["schemas"]["TipoDeAtracacao"] | null;
+            /** Anuencias */
+            anuencias?: components["schemas"]["Anuente"][] | null;
             /** Chegada Prevista */
             chegada_prevista?: string | null;
             /** Situacao */
@@ -678,6 +709,14 @@ export interface components {
             carga: components["schemas"]["Carga"];
             /** Calado M */
             calado_m: number;
+            /** @default SEQUENCIAL */
+            tipo_de_atracacao: components["schemas"]["TipoDeAtracacao"];
+            /**
+             * Anuencias
+             * @description Órgãos que já liberaram o navio
+             * @default []
+             */
+            anuencias: components["schemas"]["Anuente"][];
             /** Chegada Prevista */
             chegada_prevista?: string | null;
             /** Chegou Em */
@@ -691,6 +730,10 @@ export interface components {
             carga: components["schemas"]["Carga"];
             /** Calado M */
             calado_m: number;
+            /** @default SEQUENCIAL */
+            tipo_de_atracacao: components["schemas"]["TipoDeAtracacao"];
+            /** Anuencias */
+            anuencias: components["schemas"]["Anuente"][];
             /** Chegada Prevista */
             chegada_prevista?: string | null;
             /** Chegou Em */
@@ -724,6 +767,16 @@ export interface components {
              * @description Berços livres que aceitam este navio
              */
             bercos_livres: string[];
+            /**
+             * Anuencias Pendentes
+             * @description Impedem a atracação até serem dadas
+             */
+            anuencias_pendentes: components["schemas"]["Anuente"][];
+            /**
+             * Exige Motivo Em
+             * @description Berços livres em que este navio passaria à frente de outro que pode atracar
+             */
+            exige_motivo_em: string[];
             /** Tempo Estimado H */
             tempo_estimado_h: number;
         };
@@ -735,6 +788,10 @@ export interface components {
             carga: components["schemas"]["Carga"];
             /** Calado M */
             calado_m: number;
+            /** @default SEQUENCIAL */
+            tipo_de_atracacao: components["schemas"]["TipoDeAtracacao"];
+            /** Anuencias */
+            anuencias: components["schemas"]["Anuente"][];
             /** Chegada Prevista */
             chegada_prevista?: string | null;
             /** Chegou Em */
@@ -791,9 +848,15 @@ export interface components {
         };
         /** Limites */
         Limites: {
-            /** Vento Critico Ms */
+            /**
+             * Vento Critico Ms
+             * @description A partir dele, nenhum navio atraca
+             */
             vento_critico_ms: number;
-            /** Chuva Critica Mm */
+            /**
+             * Chuva Critica Mm
+             * @description Por hora. A partir dela, a operação de granel sólido para
+             */
             chuva_critica_mm: number;
             /** Mare Minima M */
             mare_minima_m: number;
@@ -846,7 +909,7 @@ export interface components {
          * NomeDaPolitica
          * @enum {string}
          */
-        NomeDaPolitica: "ORDEM_DE_CHEGADA" | "PRIORIDADE_DE_CARGA" | "MARE";
+        NomeDaPolitica: "TIPO_DE_ATRACACAO" | "ORDEM_DE_CHEGADA";
         /** NovaSenhaEntrada */
         NovaSenhaEntrada: {
             /**
@@ -1005,6 +1068,12 @@ export interface components {
          * @enum {string}
          */
         TipoCarga: "CONTEINERES" | "GRANEL_SOLIDO" | "GRANEL_LIQUIDO" | "CARGA_GERAL";
+        /**
+         * TipoDeAtracacao
+         * @description Prioridade do navio na programação, da maior para a menor, como nas normas de Santos.
+         * @enum {string}
+         */
+        TipoDeAtracacao: "IMEDIATA" | "PREFERENCIAL" | "PRIORITARIA" | "SEQUENCIAL";
         /**
          * UsuarioAlteracao
          * @description Só os campos informados mudam.

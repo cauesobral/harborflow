@@ -57,15 +57,15 @@ export function Limites() {
       )}
     >
       <p className="text-suave">
-        Valem só para o {porto.nome}. O vento e a chuva acima do limite impedem a atracação; a maré
-        abaixo do mínimo gera um alerta.
+        Valem só para o {porto.nome}. O vento acima do limite impede a atracação, a chuva para a
+        operação de granel sólido e a maré abaixo do mínimo gera um alerta.
       </p>
       <Campo
         rotulo="Vento crítico (m/s)"
         dica={vento > 0 ? `Equivale a ${decimal(vento * KMH_POR_MS)} km/h.` : undefined}
         {...campo('vento_critico_ms')}
       />
-      <Campo rotulo="Chuva crítica (mm por hora)" {...campo('chuva_critica_mm')} />
+      <Campo rotulo="Chuva que para a operação (mm por hora)" {...campo('chuva_critica_mm')} />
       <Campo
         rotulo="Maré mínima (m)"
         dica="Acima do nível de redução, a referência das cartas náuticas."

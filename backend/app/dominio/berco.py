@@ -8,6 +8,7 @@ class Berco:
     identificador: str
     comprimento_max_m: float
     tipos_carga: frozenset[TipoCarga]
+    calado_max_m: float | None = None  # no nível de redução, sem contar com a maré
     ocupado: bool = False
     em_manutencao: bool = False
     id: str | None = None
@@ -17,6 +18,7 @@ class Berco:
         return (
             escala.carga.tipo in self.tipos_carga
             and escala.navio.comprimento_m <= self.comprimento_max_m
+            and (self.calado_max_m is None or escala.calado_m <= self.calado_max_m)
         )
 
     def aceita(self, escala: Escala) -> bool:
