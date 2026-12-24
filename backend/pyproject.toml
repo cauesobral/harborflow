@@ -1,0 +1,32 @@
+[project]
+name = "siga-api"
+version = "0.1.0"
+description = "API do SIGA Porto"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi",
+    "pydantic-settings",
+    "pymongo",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2",
+    "pytest",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]

@@ -1,0 +1,27 @@
+# Ambiente de desenvolvimento. O MongoDB não tem senha e só aceita conexões desta máquina.
+services:
+  banco:
+    image: mongo:8.0 # mesma versão do Atlas gratuito
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - dados-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      MONGODB_URI: mongodb://banco:27017
+      MONGODB_BANCO: siga
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      banco:
+        condition: service_healthy
+
+volumes:
+  dados-mongo:

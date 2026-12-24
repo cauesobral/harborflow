@@ -26,6 +26,8 @@ O SIGA Porto é uma aplicação desktop em Python (Tkinter) para apoiar o operad
 
 Cada operação de atracação e liberação fica registrada em um histórico persistente.
 
+> Uma versão web está em construção. A API em FastAPI e MongoDB fica em [`backend/`](backend/README.md).
+
 ## ✨ Funcionalidades
 
 - **Login por operador e porto**: cada usuário está vinculado a um porto e só acessa os dados dele.
