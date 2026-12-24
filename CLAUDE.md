@@ -13,7 +13,7 @@ O repositório tem duas partes:
 - **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
 - **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários, fila, berços, atracação e histórico. Falta o clima e a maré.
 
-O front web ainda não existe.
+O front web ainda não existe. A logo, o símbolo, o favicon e as cores que ele deve usar estão em `docs/marca/`.
 
 ## Comandos
 

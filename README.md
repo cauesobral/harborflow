@@ -1,4 +1,9 @@
-# 🚢 HarborFlow
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/logo-tema-escuro.svg">
+    <img src="docs/marca/logo-tema-claro.svg" alt="HarborFlow" width="420">
+  </picture>
+</h1>
 
 **Sistema Inteligente de Gestão de Atracações de Navios**
 
@@ -91,7 +96,7 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 │   ├── info_suape.json      # Porto de Suape
 │   └── tests/
 ├── backend/                 # Nova API em FastAPI e MongoDB
-├── docs/                    # Diagrama de classes
+├── docs/                    # Diagrama de classes e marca (logo e cores)
 └── compose.yaml             # API e MongoDB para desenvolvimento
 ```
 
