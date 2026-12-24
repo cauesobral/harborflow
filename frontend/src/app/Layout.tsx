@@ -11,6 +11,8 @@ const PAGINAS: { caminho: string; nome: string; soAdministrador?: boolean }[] = 
   { caminho: 'navios', nome: 'Navios' },
   { caminho: 'politicas', nome: 'Políticas' },
   { caminho: 'historico', nome: 'Histórico' },
+  { caminho: 'bercos', nome: 'Berços', soAdministrador: true },
+  { caminho: 'administracao', nome: 'Administração', soAdministrador: true },
 ]
 
 export function Layout({ usuario }: { usuario: Usuario }) {

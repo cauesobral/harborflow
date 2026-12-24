@@ -62,3 +62,12 @@ export function MensagemDeErro({ children }: { children?: ReactNode }) {
     </p>
   )
 }
+
+export function MarcarOpcao({ rotulo, ...resto }: { rotulo: string } & ComponentProps<'input'>) {
+  return (
+    <label className="flex min-h-10 w-fit items-center gap-2.5">
+      <input type="checkbox" className="size-5 accent-marrom" {...resto} />
+      {rotulo}
+    </label>
+  )
+}

@@ -1,5 +1,10 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Consulta } from '@/componentes/Estados'
+import { Acessos } from '@/funcionalidades/administracao/Acessos'
+import { Administracao } from '@/funcionalidades/administracao/Administracao'
+import { Limites } from '@/funcionalidades/administracao/Limites'
+import { Usuarios } from '@/funcionalidades/administracao/Usuarios'
+import { PaginaDeBercos } from '@/funcionalidades/bercos/PaginaDeBercos'
 import { PaginaDeNavios } from '@/funcionalidades/escalas/PaginaDeNavios'
 import { PaginaDeHistorico } from '@/funcionalidades/historico/PaginaDeHistorico'
 import { PaginaDoPainel } from '@/funcionalidades/painel/PaginaDoPainel'
@@ -7,7 +12,7 @@ import { PaginaDePoliticas } from '@/funcionalidades/politicas/PaginaDePoliticas
 import { PaginaDeLogin } from '@/funcionalidades/sessao/PaginaDeLogin'
 import { useSessao } from '@/funcionalidades/sessao/sessao'
 import { Layout } from './Layout'
-import { usePortos } from './porto'
+import { usePorto, usePortos } from './porto'
 
 export function App() {
   return (
@@ -31,6 +36,15 @@ function AreaRestrita() {
               <Route path="navios" element={<PaginaDeNavios />} />
               <Route path="politicas" element={<PaginaDePoliticas />} />
               <Route path="historico" element={<PaginaDeHistorico />} />
+              <Route element={<SoAdministrador />}>
+                <Route path="bercos" element={<PaginaDeBercos />} />
+                <Route path="administracao" element={<Administracao />}>
+                  <Route index element={<Navigate to="usuarios" replace />} />
+                  <Route path="usuarios" element={<Usuarios />} />
+                  <Route path="limites" element={<Limites />} />
+                  <Route path="acessos" element={<Acessos />} />
+                </Route>
+              </Route>
               <Route path="*" element={<Navigate to="../painel" replace />} />
               <Route index element={<Navigate to="painel" replace />} />
             </Route>
@@ -58,4 +72,11 @@ function PrimeiroPorto() {
       }
     </Consulta>
   )
+}
+
+/** Só esconde as telas; quem protege os dados é a API. */
+function SoAdministrador() {
+  const contexto = usePorto()
+  if (contexto.usuario.perfil !== 'ADMINISTRADOR') return <Navigate to="/" replace />
+  return <Outlet context={contexto} />
 }

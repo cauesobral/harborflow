@@ -1,0 +1,103 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { api, type Berco, ler } from '@/api/cliente'
+import { useOperacao, usePorto } from '@/app/porto'
+import { useAvisar } from '@/componentes/Avisos'
+import { Botao } from '@/componentes/Botao'
+import { Campo, MarcarOpcao, MensagemDeErro } from '@/componentes/Campo'
+import { Dialogo } from '@/componentes/Dialogo'
+import { CARGAS, TIPOS_DE_CARGA } from '@/componentes/formatos'
+import { positivo, texto } from '@/componentes/validacao'
+
+const esquema = z.object({
+  identificador: texto,
+  comprimento_max_m: positivo,
+  tipos_carga: z
+    .array(z.enum(['CONTEINERES', 'GRANEL', 'PETROLEO']))
+    .min(1, 'Escolha ao menos uma carga.'),
+  em_manutencao: z.boolean(),
+})
+type Dados = z.infer<typeof esquema>
+
+export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar: () => void }) {
+  const { porto } = usePorto()
+  const avisar = useAvisar()
+  const salvar = useOperacao(porto.id, (body: Dados) =>
+    berco
+      ? ler(
+          api.PATCH('/api/v1/portos/{porto_id}/bercos/{berco_id}', {
+            params: { path: { porto_id: porto.id, berco_id: berco.id } },
+            body,
+          }),
+        )
+      : ler(
+          api.POST('/api/v1/portos/{porto_id}/bercos', {
+            params: { path: { porto_id: porto.id } },
+            body,
+          }),
+        ),
+  )
+  const { register, handleSubmit, formState } = useForm<Dados>({
+    resolver: zodResolver(esquema),
+    defaultValues: berco ?? { identificador: '', tipos_carga: [], em_manutencao: false },
+  })
+  const { errors } = formState
+
+  return (
+    <Dialogo
+      titulo={berco ? `Editar ${berco.identificador}` : 'Cadastrar berço'}
+      aoFechar={aoFechar}
+    >
+      <form
+        noValidate
+        className="grid gap-4"
+        onSubmit={handleSubmit((dados) =>
+          salvar.mutate(dados, {
+            onSuccess: () => {
+              aoFechar()
+              avisar(`${dados.identificador} ${berco ? 'atualizado' : 'cadastrado'}.`)
+            },
+          }),
+        )}
+      >
+        <Campo
+          rotulo="Identificador"
+          dica="O nome usado no cais, como B1."
+          erro={errors.identificador?.message}
+          {...register('identificador')}
+        />
+        <Campo
+          rotulo="Maior navio que recebe (m)"
+          type="number"
+          step="any"
+          inputMode="decimal"
+          erro={errors.comprimento_max_m?.message}
+          {...register('comprimento_max_m', { valueAsNumber: true })}
+        />
+        <fieldset>
+          <legend className="font-medium">Cargas aceitas</legend>
+          {TIPOS_DE_CARGA.map((tipo) => (
+            <MarcarOpcao
+              key={tipo}
+              rotulo={CARGAS[tipo]}
+              value={tipo}
+              {...register('tipos_carga')}
+            />
+          ))}
+          <MensagemDeErro>{errors.tipos_carga?.message}</MensagemDeErro>
+        </fieldset>
+        <MarcarOpcao rotulo="Em manutenção" {...register('em_manutencao')} />
+        <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Botao variante="secundario" onClick={aoFechar}>
+            Voltar
+          </Botao>
+          <Botao type="submit" ocupado={salvar.isPending}>
+            {berco ? 'Salvar' : 'Cadastrar'}
+          </Botao>
+        </div>
+      </form>
+    </Dialogo>
+  )
+}
