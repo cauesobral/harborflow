@@ -2,4 +2,5 @@
 usuarios.json
 
 __pycache__/
+.vercel/
 .cache.sqlite

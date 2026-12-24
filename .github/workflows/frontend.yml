@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   verificar:
+    # A Vercel espera esta verificação pelo nome antes de publicar
+    name: Verificar site
     runs-on: ubuntu-latest
     services:
       banco:

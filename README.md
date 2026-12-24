@@ -52,6 +52,7 @@ Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com n
 | API | Python, FastAPI, Pydantic, PyMongo | [`backend/`](backend/README.md) |
 | Banco | MongoDB | [Modelo e consultas](backend/README.md#banco) |
 | Testes | pytest, Vitest, Playwright, axe | GitHub Actions |
+| Publicação | Vercel e MongoDB Atlas, nos planos gratuitos | [`docs/publicacao.md`](docs/publicacao.md) |
 
 As seções abaixo descrevem o app desktop.
 
@@ -119,8 +120,9 @@ As seções abaixo descrevem o app desktop.
 │   └── tests/
 ├── backend/                 # API em FastAPI e MongoDB
 ├── frontend/                # Site em React e TypeScript
-├── docs/                    # Diagrama de classes e marca (logo e cores)
-└── compose.yaml             # Site, API e MongoDB
+├── docs/                    # Diagrama de classes, marca e publicação
+├── compose.yaml             # Site, API e MongoDB
+└── vercel.json              # Publicação do site e da API
 ```
 
 ## ⚙️ Requisitos

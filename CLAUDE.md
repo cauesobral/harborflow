@@ -162,6 +162,15 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
 - Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 
+## Publicação
+
+Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no mesmo endereço, porque o cookie da sessão é `SameSite=Strict`. O passo a passo está em `docs/publicacao.md`.
+
+- Vercel Services está em beta. Para conferir o `vercel.json` sem conta, use `npx vercel dev --local` na raiz.
+- Só a `main` é publicada, e a Vercel espera os jobs `Verificar API` e `Verificar site` pelo nome. Se renomear um deles, avise Cauê para atualizar Deployment Checks.
+- O IP do cliente vem de `X-Forwarded-For`, que a Vercel sobrescreve e o Uvicorn aceita só de `127.0.0.1`. Não leia o cabeçalho na aplicação.
+- Mudanças em `app/colecoes.py` não são aplicadas pelo deploy: rode `scripts.importar_json` contra o Atlas.
+
 ## Decisões
 
 ### Decidido
@@ -192,7 +201,7 @@ Os commits saem com a identidade Git de Cauê, como autor e committer, e a mensa
 4. ~~Acesso: login, perfis e histórico de acessos.~~ Concluída.
 5. ~~Operação: escalas, berços, atracação e histórico.~~ Concluída.
 6. ~~Clima e maré: previsão por porto, com cache no banco.~~ Concluída.
-7. Deploy: Atlas e Vercel.
+7. Deploy: Atlas e Vercel. Configuração pronta; falta Cauê criar o projeto na Vercel e o cluster.
 
 O front em React foi aprovado e vem antes do deploy, em cinco etapas:
 
