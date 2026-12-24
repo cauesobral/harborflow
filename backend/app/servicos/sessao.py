@@ -1,0 +1,90 @@
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from bson import ObjectId
+
+from app.banco import Documento
+from app.dominio.usuario import EventoDeAcesso, normalizar_nome
+from app.repositorios.acessos import RepositorioDeAcessos
+from app.repositorios.usuarios import RepositorioDeUsuarios
+from app.seguranca import criar_token, identificar_conta, ler_token, verificar_senha
+from app.servicos.erros import MuitasTentativas, NaoAutenticado
+
+logger = logging.getLogger(__name__)
+
+LIMITE_DE_FALHAS = 5
+JANELA_DE_FALHAS = timedelta(minutes=15)
+
+
+@dataclass(frozen=True, slots=True)
+class Origem:
+    """De onde veio a requisição."""
+
+    ip: str | None
+    navegador: str | None
+
+
+class ServicoDeSessao:
+    def __init__(
+        self, usuarios: RepositorioDeUsuarios, acessos: RepositorioDeAcessos, segredo: str
+    ) -> None:
+        self._usuarios = usuarios
+        self._acessos = acessos
+        self._segredo = segredo
+
+    def entrar(
+        self, nome: str, senha: str, origem: Origem, agora: datetime
+    ) -> tuple[Documento, str]:
+        """Confere a senha e devolve o usuário e o token da sessão."""
+        nome_usuario = normalizar_nome(nome)
+        usuario = self._usuarios.por_nome(nome_usuario)
+        conta = identificar_conta(nome_usuario, self._segredo)
+
+        # Registrada como falha antes de conferir a senha: assim, pedidos simultâneos
+        # não passam do limite
+        acesso_id = self._registrar(EventoDeAcesso.FALHA, usuario, conta, origem, agora)
+        falhas = self._acessos.contar_falhas(conta, origem.ip, agora - JANELA_DE_FALHAS)
+        if falhas > LIMITE_DE_FALHAS:
+            self._acessos.descartar(acesso_id)
+            logger.warning("Login bloqueado por excesso de tentativas")
+            raise MuitasTentativas("Muitas tentativas. Aguarde 15 minutos e tente de novo.")
+
+        confere = verificar_senha(senha, usuario["senha_hash"] if usuario else None)
+        if usuario is None or not confere or not usuario["ativo"]:
+            raise NaoAutenticado("Usuário ou senha incorretos.")
+
+        self._acessos.confirmar_login(acesso_id)
+        return usuario, criar_token(usuario["_id"], self._segredo, agora)
+
+    def usuario_do_token(self, token: str | None) -> Documento:
+        """Recarrega o usuário do banco: desativar alguém ou trocar a senha vale na hora."""
+        sessao = ler_token(token, self._segredo) if token else None
+        if sessao is not None:
+            usuario_id, emitido_em = sessao
+            usuario = self._usuarios.por_id(usuario_id)
+            if usuario and usuario["ativo"] and emitido_em >= usuario["senha_definida_em"]:
+                return usuario
+        raise NaoAutenticado("Entre para continuar.")
+
+    def sair(self, usuario: Documento, origem: Origem, agora: datetime) -> None:
+        self._registrar(EventoDeAcesso.SAIDA, usuario, None, origem, agora)
+
+    def _registrar(
+        self,
+        evento: EventoDeAcesso,
+        usuario: Documento | None,
+        conta: str | None,
+        origem: Origem,
+        agora: datetime,
+    ) -> ObjectId:
+        return self._acessos.registrar(
+            {
+                "usuario_id": usuario["_id"] if usuario else None,
+                "conta": conta,
+                "evento": evento,
+                "ocorrido_em": agora,
+                "ip": origem.ip,
+                "navegador": origem.navegador,
+            }
+        )

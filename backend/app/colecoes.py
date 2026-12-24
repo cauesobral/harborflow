@@ -12,6 +12,7 @@ from pymongo.database import Database
 from app.banco import Documento
 from app.dominio.escala import SituacaoDaEscala, TipoCarga
 from app.dominio.politicas import NomeDaPolitica
+from app.dominio.usuario import EventoDeAcesso, Perfil
 
 RETENCAO_DE_ACESSOS_S = 90 * 24 * 60 * 60
 
@@ -131,14 +132,15 @@ USUARIO = objeto(
     {
         "nome_usuario": TEXTO,
         "senha_hash": TEXTO,
-        "perfil": {"enum": ["ADMINISTRADOR", "OPERADOR"]},
+        "senha_definida_em": DATA,
+        "perfil": {"enum": list(Perfil)},
         "porto_id": ou_nulo(TEXTO),
         "ativo": BOOLEANO,
         "criado_em": DATA,
     }
 ) | {
     "anyOf": [
-        {"properties": {"perfil": {"enum": ["ADMINISTRADOR"]}}},
+        {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR]}}},
         {"properties": {"porto_id": TEXTO}},
     ]
 }
@@ -146,7 +148,8 @@ USUARIO = objeto(
 ACESSO = objeto(
     {
         "usuario_id": ou_nulo(ID),
-        "evento": {"enum": ["LOGIN", "FALHA", "SAIDA"]},
+        "conta": ou_nulo(TEXTO),
+        "evento": {"enum": list(EventoDeAcesso)},
         "ocorrido_em": DATA,
         "ip": ou_nulo(TEXTO),
         "navegador": ou_nulo(TEXTO),
@@ -204,6 +207,10 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
             IndexModel(
                 [("usuario_id", ASCENDING), ("ocorrido_em", DESCENDING)],
                 name="acessos_do_usuario",
+            ),
+            IndexModel(
+                [("conta", ASCENDING), ("ip", ASCENDING), ("ocorrido_em", DESCENDING)],
+                name="tentativas_da_conta",
             ),
         ],
     ),

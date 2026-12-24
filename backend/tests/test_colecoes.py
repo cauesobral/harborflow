@@ -45,6 +45,7 @@ def usuario(**campos: Any) -> Documento:
     return {
         "nome_usuario": "marina",
         "senha_hash": "$argon2id$exemplo",
+        "senha_definida_em": AGORA,
         "perfil": "OPERADOR",
         "porto_id": "paranagua",
         "ativo": True,

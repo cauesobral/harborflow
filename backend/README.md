@@ -1,6 +1,6 @@
 # API do HarborFlow
 
-Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: por enquanto há a rota de saúde, as regras de atracação e o banco com os dados iniciais, ainda sem rotas que os usem. O aplicativo completo ainda é o de desktop, em `desktop/`.
+Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: já tem login, cadastro de usuários e histórico de acessos. As regras de atracação e os dados dos portos estão prontos, mas ainda sem rotas que os usem. O aplicativo completo ainda é o de desktop, em `desktop/`.
 
 ## Rodar com Docker
 
@@ -14,6 +14,12 @@ Isso cria as coleções, importa os portos, navios e berços do app de desktop e
 
 - Saúde: http://localhost:8000/api/v1/saude
 - Documentação interativa: http://localhost:8000/docs
+
+Para entrar, crie o primeiro administrador:
+
+```bash
+docker compose exec api python -m scripts.criar_admin admin
+```
 
 ## Desenvolver
 
@@ -62,6 +68,23 @@ db.escalas.aggregate([
 
 Coordenadas, profundidades e nível médio do mar de cada porto estão em `scripts/portos_iniciais.py`, com as fontes. Servem para demonstração, não para navegação.
 
+## Acesso
+
+| Rota em `/api/v1` | O que faz | Quem pode |
+| --- | --- | --- |
+| `POST /sessao` | Entrar | Todos |
+| `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
+| `GET`, `POST /usuarios`, `PATCH /usuarios/{id}` | Gerenciar usuários | Administrador |
+| `GET /acessos` | Consultar entradas, falhas e saídas | Administrador |
+
+- A senha é guardada em Argon2, e a sessão é um JWT de 8 horas em cookie `HttpOnly`, `Secure` e `SameSite=Strict`.
+- Cada requisição recarrega o usuário. Desativar alguém ou trocar sua senha encerra as sessões na hora.
+- Cinco falhas em 15 minutos, para o mesmo nome e IP, bloqueiam novas tentativas.
+- Os acessos são apagados após 90 dias. O nome digitado em uma tentativa não é gravado, porque pode ser uma senha no campo errado; fica só um código (HMAC) que permite contar as falhas.
+- `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento.
+
+Na página `/docs`, basta executar `POST /sessao`: o navegador guarda o cookie e o envia nas outras rotas.
+
 ## Camadas
 
 | Pasta | Responsabilidade | Em Spring |
@@ -73,4 +96,4 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | `app/repositorios/` | Ler e gravar no MongoDB | `@Repository` |
 | `app/integracoes/` | Consultar serviços externos | Cliente HTTP |
 
-`servicos`, `repositorios` e `integracoes` serão criadas nas próximas etapas.
+`integracoes` será criada na etapa de clima e maré. `app/dependencias.py` monta os serviços para as rotas, o papel do contêiner do Spring, e `app/rotas/erros.py` traduz os erros de negócio em status HTTP, como um `@ControllerAdvice`.

@@ -21,6 +21,7 @@ services:
     environment: &ambiente
       MONGODB_URI: mongodb://banco:27017
       MONGODB_BANCO: harborflow
+      JWT_SEGREDO: valor-publico-apenas-para-desenvolvimento-local
     volumes:
       - ./desktop:/dados:ro
     depends_on:

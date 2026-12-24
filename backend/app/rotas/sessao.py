@@ -1,0 +1,55 @@
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, Response, status
+
+from app.dependencias import COOKIE_DA_SESSAO, OrigemDaRequisicao, Sessoes, UsuarioAtual
+from app.esquemas.usuarios import CredenciaisEntrada, UsuarioSaida
+from app.seguranca import DURACAO_DA_SESSAO
+
+# Strict: o navegador não envia o cookie em pedidos vindos de outros sites (CSRF).
+# Os navegadores aceitam Secure também em http://localhost.
+ATRIBUTOS_DO_COOKIE: dict[str, Any] = {
+    "key": COOKIE_DA_SESSAO,
+    "path": "/api",
+    "httponly": True,
+    "secure": True,
+    "samesite": "strict",
+}
+
+rotas = APIRouter(prefix="/sessao", tags=["sessão"])
+
+
+@rotas.post("", response_model=UsuarioSaida)
+def entrar(
+    credenciais: CredenciaisEntrada,
+    sessoes: Sessoes,
+    origem: OrigemDaRequisicao,
+    resposta: Response,
+) -> Any:
+    """Confere a senha e grava o cookie da sessão, válido por 8 horas."""
+    usuario, token = sessoes.entrar(
+        credenciais.nome_usuario,
+        credenciais.senha.get_secret_value(),
+        origem,
+        datetime.now(UTC),
+    )
+    resposta.set_cookie(
+        value=token, max_age=int(DURACAO_DA_SESSAO.total_seconds()), **ATRIBUTOS_DO_COOKIE
+    )
+    return usuario
+
+
+@rotas.get("", response_model=UsuarioSaida)
+def ver_sessao(usuario: UsuarioAtual) -> Any:
+    """Informa quem está conectado."""
+    return usuario
+
+
+@rotas.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def sair(
+    usuario: UsuarioAtual, sessoes: Sessoes, origem: OrigemDaRequisicao, resposta: Response
+) -> None:
+    """Registra a saída e apaga o cookie."""
+    sessoes.sair(usuario, origem, datetime.now(UTC))
+    resposta.delete_cookie(**ATRIBUTOS_DO_COOKIE)

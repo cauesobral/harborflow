@@ -11,7 +11,7 @@ O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual b
 O repositório tem duas partes:
 
 - **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
-- **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Por enquanto tem a rota de saúde, as regras de atracação em `app/dominio/` e o banco com os dados iniciais, ainda sem rotas que os usem.
+- **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários e histórico de acessos. As regras de atracação em `app/dominio/` e os dados dos portos ainda não têm rotas que os usem.
 
 O front web ainda não existe.
 
@@ -31,6 +31,7 @@ cd backend
 cp .env.example .env
 uv sync
 uv run python -m scripts.importar_json   # coleções, índices e dados iniciais
+uv run python -m scripts.criar_admin admin  # primeiro usuário
 uv run uvicorn app.main:app --reload
 
 # verificações, as mesmas do CI
@@ -89,13 +90,14 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 ## Arquitetura da API
 
-Já existem `rotas/`, `esquemas/` e `dominio/`. As outras pastas entram com o primeiro código que as usa.
+Só falta criar `integracoes/`, que entra na etapa 6.
 
 `rotas/` (HTTP) → `servicos/` (caso de uso) → `dominio/` (regras puras, sem banco nem HTTP), `repositorios/` (MongoDB) e `integracoes/` (Open-Meteo). `esquemas/` valida entrada e saída com Pydantic. O serviço busca os dados, entrega ao domínio para decidir e grava pelo repositório.
 
 - PyMongo **síncrono**, com rotas `def` comuns. Consultas escritas à mão, sem ODM como o Beanie, para que fiquem explícitas. Não use Motor, que foi descontinuado.
 - Classe abstrata só quando há mais de uma implementação. No domínio novo, atributos no lugar de getters e setters.
 - Rotas sob `/api/v1`.
+- `app/dependencias.py` monta os serviços e o usuário da sessão. Serviços lançam `ErroDeNegocio`, e `app/rotas/erros.py` define o status de cada um.
 
 ### Domínio
 
@@ -119,6 +121,11 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 ### Acesso
 
 O operador só acessa o próprio porto; o administrador acessa todos e gerencia os cadastros. Senhas em Argon2 (`pwdlib`) e JWT em cookie `HttpOnly`. Cada requisição recarrega o usuário do banco.
+
+- Rotas que exigem login recebem `UsuarioAtual`; as de cadastro, `AdministradorAtual`. A checagem do porto do operador entra com as rotas de operação, na etapa 5.
+- Um token emitido antes de `senha_definida_em` é recusado.
+- Cada tentativa de login é gravada como `FALHA` antes de conferir a senha e vira `LOGIN` se ela estiver certa. É isso que mantém o limite de cinco falhas sob pedidos simultâneos.
+- `acessos.conta` é um HMAC do nome digitado. Nunca grave o nome em si.
 
 ## Decisões
 
@@ -147,7 +154,7 @@ Os commits saem com a identidade Git de Cauê, como autor e committer, e a mensa
 1. ~~Base: `backend/`, Docker Compose, CI e rota de saúde.~~ Concluída.
 2. ~~Domínio: políticas, regras de risco e seus testes, sem Tkinter nem banco.~~ Concluída.
 3. ~~Banco: coleções, índices, validação e importação dos JSON atuais.~~ Concluída.
-4. Acesso: login, perfis e histórico de acessos.
+4. ~~Acesso: login, perfis e histórico de acessos.~~ Concluída.
 5. Operação: escalas, berços, atracação e histórico.
 6. Clima e maré: previsão por porto, com cache no banco.
 7. Deploy: Atlas e Vercel.

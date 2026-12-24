@@ -12,6 +12,13 @@ def test_exige_a_uri_do_banco(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_nao_expoe_a_uri_ao_imprimir(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("MONGODB_URI", "mongodb://usuario:segredo@servidor")
+    monkeypatch.setenv("MONGODB_URI", "mongodb://usuario:s3nh4-do-banco@servidor")
 
-    assert "segredo" not in repr(Config(_env_file=None))
+    assert "s3nh4-do-banco" not in repr(Config(_env_file=None))
+
+
+def test_recusa_segredo_curto(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SEGREDO", "curto")
+
+    with pytest.raises(ValidationError, match="JWT_SEGREDO"):
+        Config(_env_file=None)
