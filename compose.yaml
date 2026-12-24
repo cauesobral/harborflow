@@ -12,16 +12,27 @@ services:
       timeout: 5s
       retries: 10
 
-  api:
+  # Cria coleções e índices, importa os dados de demonstração e encerra
+  dados:
     build: ./backend
-    environment:
+    command: python -m scripts.importar_json --pasta /dados
+    environment: &ambiente
       MONGODB_URI: mongodb://banco:27017
       MONGODB_BANCO: siga
-    ports:
-      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./Siga/model:/dados:ro
     depends_on:
       banco:
         condition: service_healthy
+
+  api:
+    build: ./backend
+    environment: *ambiente
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      dados:
+        condition: service_completed_successfully
 
 volumes:
   dados-mongo:

@@ -9,6 +9,13 @@ class TipoCarga(StrEnum):
     PETROLEO = "PETROLEO"
 
 
+class SituacaoDaEscala(StrEnum):
+    NA_FILA = "NA_FILA"
+    ATRACADA = "ATRACADA"
+    CONCLUIDA = "CONCLUIDA"
+    CANCELADA = "CANCELADA"
+
+
 # Contêineres em unidades por hora; granel e petróleo em toneladas por hora
 TAXA_POR_HORA = {
     TipoCarga.CONTEINERES: 60,

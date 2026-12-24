@@ -9,6 +9,7 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev --no-cache
 
 COPY app ./app
+COPY scripts ./scripts
 
 RUN useradd --system siga
 USER siga
