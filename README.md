@@ -79,7 +79,6 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 .
 ├── main.py                  # Interface gráfica (App) e ponto de entrada
 ├── configuracoes.json       # Preferências do operador
-├── usuarios.json            # Usuários e porto vinculado
 ├── docs/
 │   └── diagrama_classes_siga.jpg
 └── model/
@@ -96,6 +95,8 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
     ├── PoliticaDeAtracacao.py
     ├── Repositorio.py
     ├── StatusOperacional.py
+    ├── Usuarios.py          # Cadastro de usuários e hash de senhas
+    ├── usuarios.json        # Gerado localmente, fora do Git
     ├── historico.json
     ├── info.json            # Porto de Santos
     ├── info_rio.json        # Porto do Rio de Janeiro
@@ -115,11 +116,28 @@ pip install requests-cache retry-requests
 
 ## ▶️ Como executar
 
+Na primeira vez, crie os usuários de demonstração. As senhas são aleatórias e aparecem uma única vez no terminal:
+
+```bash
+cd Siga/model
+python Usuarios.py demo
+```
+
+Para criar um usuário ou trocar uma senha:
+
+```bash
+python Usuarios.py definir operador --porto "Porto de Santos"
+```
+
+Depois, abra o sistema:
+
 ```bash
 python main.py
 ```
 
-1. Na tela de login, informe **operador**, **senha** e o **porto** vinculado ao usuário (veja `usuarios.json`).
+> O `usuarios.json` guarda apenas o hash das senhas (scrypt com salt) e está no `.gitignore`. Não o envie para o repositório.
+
+1. Na tela de login, informe **operador**, **senha** e o **porto** vinculado ao usuário.
 2. No **Painel geral**, confira a próxima atracação sugerida e clique em **Atracar**.
 3. Use **Avançar turno** para liberar os berços ocupados.
 4. Em **Política de Atracação**, compare a prévia da fila de cada política antes de confirmar.

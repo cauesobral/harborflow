@@ -20,22 +20,7 @@ CINZA: str = "#e8e8e8"
 BORDA: str = "#dcdcdc"
 FONTE: str = "Helvetica"
 TIPOS_CARGA: list[str] = ["Contêineres", "Granel", "Petróleo"]
-PORTOS: list[str] = ["Porto de Santos", "Porto do Rio de Janeiro",
-                     "Porto de Paranaguá", "Porto de Suape"]
 CFG_PATH: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configuracoes.json")
-USUARIOS_PATH: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "usuarios.json")
-
-
-def _carregar_usuarios() -> list[dict[str, str]]:
-    """Lê usuarios.json e retorna lista de dicts {nome, senha, porto}."""
-    if not os.path.exists(USUARIOS_PATH):
-        return []
-    try:
-        with open(USUARIOS_PATH, "r", encoding="utf-8") as f:
-            dados: list[dict[str, str]] = json.load(f)
-        return dados
-    except (json.JSONDecodeError, ValueError):
-        return []
 
 from Berco import Berco
 from Carga import Carga
@@ -48,6 +33,7 @@ from Navio import Navio
 from PoliticaDeAtracacao import (PoliticaDeAtracacao, PorMare, PorOrdemDeChegada,
                                   PorPrioridadeDeCarga)
 from StatusOperacional import StatusOperacional
+from Usuarios import PORTOS, autenticar, carregar_usuarios
 import Repositorio
 
 
@@ -265,13 +251,15 @@ class App(tk.Tk):
                 messagebox.showerror("SIGA", "\n".join(erros), parent=card)
                 return
 
-            usuarios = _carregar_usuarios()
-            usuario = next(
-                (u for u in usuarios
-                 if u.get("nome", "").lower() == op.lower()
-                 and u.get("senha", "") == senha),
-                None,
-            )
+            usuarios = carregar_usuarios()
+            if not usuarios:
+                messagebox.showerror(
+                    "SIGA",
+                    "Nenhum usuário cadastrado.\n"
+                    "Rode 'python Usuarios.py demo' na pasta model.",
+                    parent=card)
+                return
+            usuario = autenticar(op, senha, usuarios)
             if not usuario:
                 messagebox.showerror(
                     "SIGA", "Usuário ou senha incorretos.", parent=card)
