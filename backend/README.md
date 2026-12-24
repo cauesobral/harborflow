@@ -1,6 +1,6 @@
 # API do SIGA
 
-Back-end do SIGA em FastAPI e MongoDB. Está em construção: por enquanto há só a base do projeto e a rota de saúde. O aplicativo completo ainda é o de desktop, em `Siga/`.
+Back-end do SIGA em FastAPI e MongoDB. Está em construção: por enquanto há a rota de saúde e as regras de atracação, ainda sem rotas que as usem. O aplicativo completo ainda é o de desktop, em `Siga/`.
 
 ## Rodar com Docker
 
@@ -30,7 +30,8 @@ Verificações, as mesmas do CI:
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run pytest            # precisa do banco no ar
+uv run pytest                  # precisa do banco no ar
+uv run pytest tests/dominio    # só as regras, sem banco
 ```
 
 Os testes usam o banco `siga_teste`, separado do banco de desenvolvimento.
@@ -46,4 +47,4 @@ Os testes usam o banco `siga_teste`, separado do banco de desenvolvimento.
 | `app/repositorios/` | Ler e gravar no MongoDB | `@Repository` |
 | `app/integracoes/` | Consultar serviços externos | Cliente HTTP |
 
-`servicos`, `dominio`, `repositorios` e `integracoes` serão criadas nas próximas etapas.
+`servicos`, `repositorios` e `integracoes` serão criadas nas próximas etapas.

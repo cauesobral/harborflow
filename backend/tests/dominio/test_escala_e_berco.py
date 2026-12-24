@@ -1,0 +1,51 @@
+from dataclasses import FrozenInstanceError
+
+import pytest
+
+from app.dominio.berco import Berco
+from app.dominio.escala import TipoCarga
+from tests.dominio.fabricas import escala
+
+
+@pytest.mark.parametrize(
+    ("tipo", "volume", "horas"),
+    [
+        (TipoCarga.GRANEL, 4000.0, 2.0),
+        (TipoCarga.PETROLEO, 4500.0, 1.5),
+        (TipoCarga.CONTEINERES, 600.0, 10.0),
+    ],
+)
+def test_tempo_estimado_de_operacao(tipo: TipoCarga, volume: float, horas: float) -> None:
+    assert escala(tipo=tipo, volume=volume).tempo_estimado_h == horas
+
+
+def test_escala_e_imutavel() -> None:
+    with pytest.raises(FrozenInstanceError):
+        escala().calado_m = 10.0  # type: ignore[misc]
+
+
+def berco(*, ocupado: bool = False, em_manutencao: bool = False) -> Berco:
+    return Berco(
+        identificador="B1",
+        comprimento_max_m=300.0,
+        tipos_carga=frozenset({TipoCarga.GRANEL}),
+        ocupado=ocupado,
+        em_manutencao=em_manutencao,
+    )
+
+
+def test_berco_aceita_navio_do_comprimento_maximo() -> None:
+    assert berco().aceita(escala(comprimento_m=300.0))
+
+
+def test_berco_recusa_navio_mais_longo() -> None:
+    assert not berco().aceita(escala(comprimento_m=300.1))
+
+
+def test_berco_recusa_carga_incompativel() -> None:
+    assert not berco().aceita(escala(tipo=TipoCarga.PETROLEO))
+
+
+def test_berco_ocupado_ou_em_manutencao_nao_aceita_navio() -> None:
+    assert not berco(ocupado=True).aceita(escala())
+    assert not berco(em_manutencao=True).aceita(escala())
