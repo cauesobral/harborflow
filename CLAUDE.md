@@ -96,8 +96,7 @@ Desenho aprovado; só `rotas/` e `esquemas/` nascem com o PR #3. As outras pasta
 
 `rotas/` (HTTP) → `servicos/` (caso de uso) → `dominio/` (regras puras, sem banco nem HTTP), `repositorios/` (MongoDB) e `integracoes/` (Open-Meteo). `esquemas/` valida entrada e saída com Pydantic. O serviço busca os dados, entrega ao domínio para decidir e grava pelo repositório.
 
-- PyMongo **síncrono**, com rotas `def` comuns. Consultas escritas à mão, sem ODM como o Beanie: aprender MongoDB é um dos objetivos. Não use Motor, que foi descontinuado.
-- Cauê vem de Spring e Struts e nunca usou NoSQL: ao explicar, compare com eles.
+- PyMongo **síncrono**, com rotas `def` comuns. Consultas escritas à mão, sem ODM como o Beanie, para que fiquem explícitas. Não use Motor, que foi descontinuado.
 - Classe abstrata só quando há mais de uma implementação. No domínio novo, atributos no lugar de getters e setters.
 - Rotas sob `/api/v1`.
 
