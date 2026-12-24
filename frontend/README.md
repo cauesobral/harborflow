@@ -18,6 +18,7 @@ Verificações, as mesmas do CI:
 ```bash
 npm run verificar # lint e formatação, com o Biome
 npm test          # componentes, com uma API falsa
+npm test -- --coverage # com a cobertura de testes
 npm run build     # tipos e versão de produção
 npm run test:navegador # fluxo completo, com o Playwright
 ```

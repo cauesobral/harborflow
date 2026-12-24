@@ -15,5 +15,11 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: './src/testes/preparar.ts',
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/testes/**', 'src/api/tipos.gerados.ts'],
+      // O Sonar analisa o repositório inteiro e procura os arquivos a partir da raiz
+      reporter: ['text-summary', ['lcov', { projectRoot: '..' }]],
+    },
   },
 })

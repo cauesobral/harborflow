@@ -178,6 +178,7 @@ Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no me
 - Vercel Services está em beta. Para conferir o `vercel.json` sem conta, use `npx vercel dev --local` na raiz.
 - Só a `main` é publicada, e a Vercel espera os jobs `Verificar API` e `Verificar site` pelo nome. Se renomear um deles, avise Cauê para atualizar Deployment Checks.
 - O IP do cliente vem de `X-Forwarded-For`, que a Vercel sobrescreve e o Uvicorn aceita só de `127.0.0.1`. Não leia o cabeçalho na aplicação.
+- `qualidade.yml` mede a cobertura e envia a análise ao SonarQube Cloud, com as regras em `sonar-project.properties`. Sem o segredo `SONAR_TOKEN` no GitHub, a análise é pulada. A Vercel não espera esse job, e o app desktop fica fora da análise.
 - Mudanças em `app/colecoes.py` não são aplicadas pelo deploy: rode `scripts.importar_json` contra o Atlas.
 
 ## Decisões
@@ -185,6 +186,7 @@ Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no me
 ### Decidido
 
 - Back-end em FastAPI, em camadas, com MongoDB (Atlas gratuito em produção) e PyMongo.
+- SonarQube Cloud, no plano gratuito, para qualidade e cobertura.
 - pytest, Ruff e GitHub Actions no back-end; os testes de `desktop/` continuam em `unittest`.
 - JWT + Argon2 para autenticação.
 - Front-end separado do back-end, em React + TypeScript.

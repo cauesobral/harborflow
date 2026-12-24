@@ -3,3 +3,4 @@ dist/
 openapi.json
 playwright-report/
 test-results/
+coverage/

@@ -51,6 +51,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run pytest                  # precisa do banco no ar
 uv run pytest tests/dominio    # só as regras, sem banco
+uv run pytest --cov            # com a cobertura de testes
 ```
 
 Os testes usam o banco `harborflow_teste`, separado do banco de desenvolvimento.

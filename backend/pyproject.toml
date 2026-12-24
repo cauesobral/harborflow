@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest",
+    "pytest-cov",
     "ruff",
 ]
 
@@ -27,6 +28,10 @@ package = false
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*"]
 
 [tool.ruff]
 line-length = 100

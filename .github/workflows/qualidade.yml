@@ -1,0 +1,50 @@
+name: Qualidade
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonar:
+    # A Vercel não espera esta verificação: o Quality Gate avisa, mas não segura a publicação
+    name: Analisar no SonarQube Cloud
+    runs-on: ubuntu-latest
+    env:
+      TEM_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+    services:
+      banco:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # o Sonar usa o histórico para saber o que é código novo
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked
+        working-directory: backend
+      - run: uv run pytest --cov --cov-report=xml
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test -- --coverage
+        working-directory: frontend
+      # Sem o token, a análise é pulada e o job continua verde
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        if: env.TEM_TOKEN == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
