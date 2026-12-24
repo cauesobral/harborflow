@@ -1,19 +1,15 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr
 
 from app.dominio.usuario import EventoDeAcesso, Perfil
-from app.esquemas.comum import IdDoBanco
+from app.esquemas.comum import Entrada, IdDoBanco
 
 SENHA_MIN, SENHA_MAX = 8, 128
 
 NomeDeUsuario = Annotated[str, Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9._-]+$")]
 Senha = Annotated[SecretStr, Field(min_length=SENHA_MIN, max_length=SENHA_MAX)]
-
-
-class Entrada(BaseModel):
-    model_config = ConfigDict(extra="forbid")
 
 
 class CredenciaisEntrada(Entrada):

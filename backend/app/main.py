@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from app.banco import criar_cliente
 from app.config import Config
-from app.rotas import saude, sessao, usuarios
+from app.rotas import bercos, operacao, portos, saude, sessao, usuarios
 from app.rotas.erros import registrar_erros
 
 
@@ -20,5 +20,5 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="HarborFlow", version="0.1.0", lifespan=ciclo_de_vida)
 registrar_erros(app)
-for modulo in (saude, sessao, usuarios):
+for modulo in (saude, sessao, usuarios, portos, bercos, operacao):
     app.include_router(modulo.rotas, prefix="/api/v1")

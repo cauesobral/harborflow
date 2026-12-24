@@ -1,6 +1,6 @@
 # API do HarborFlow
 
-Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: já tem login, cadastro de usuários e histórico de acessos. As regras de atracação e os dados dos portos estão prontos, mas ainda sem rotas que os usem. O aplicativo completo ainda é o de desktop, em `desktop/`.
+Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: já tem login, usuários, fila, berços, atracação e histórico. Falta o clima e a maré, por isso o risco de todos os navios aparece como `NAO_AVALIADO`. O aplicativo completo ainda é o de desktop, em `desktop/`.
 
 ## Rodar com Docker
 
@@ -84,6 +84,27 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento.
 
 Na página `/docs`, basta executar `POST /sessao`: o navegador guarda o cookie e o envia nas outras rotas.
+
+## Operação
+
+As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio porto; o administrador, todos.
+
+| Rota | O que faz |
+| --- | --- |
+| `GET /painel` | Fila, berços e próxima atracação sugerida |
+| `GET /fila?politica=` | Prévia da fila com outra política |
+| `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios na fila |
+| `POST /atracacoes` | Atracar; responde `409` se o berço já estiver ocupado |
+| `POST /atracacoes/{escala_id}/liberacao` | Liberar um berço |
+| `POST /turnos` | Avançar o turno, liberando todos os berços do porto |
+| `GET /historico` | Operações concluídas |
+| `GET /bercos` | Berços e quem está em cada um |
+| `POST /bercos`, `PATCH` e `DELETE /bercos/{id}` | Gerenciar berços (administrador) |
+| `PATCH /configuracao` | Limites de alerta e política padrão (administrador) |
+
+`GET /api/v1/portos` lista os portos que o usuário pode acessar.
+
+Atracar é uma única escrita: o filtro só aceita a escala que ainda está na fila, e o índice único em `atracacao.berco_id` recusa um segundo navio no mesmo berço. Por isso não é preciso transação, mesmo com pedidos simultâneos.
 
 ## Camadas
 

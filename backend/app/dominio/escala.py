@@ -47,6 +47,7 @@ class Escala:
     carga: Carga
     calado_m: float
     chegou_em: datetime
+    id: str | None = None
 
     @property
     def tempo_estimado_h(self) -> float:

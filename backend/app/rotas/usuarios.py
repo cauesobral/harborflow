@@ -1,10 +1,10 @@
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, status
 
 from app.dependencias import Acessos, AdministradorAtual, Usuarios, administrador_atual
-from app.esquemas.comum import IdRecebido
+from app.esquemas.comum import IdRecebido, Limite, Pagina
 from app.esquemas.usuarios import AcessoSaida, UsuarioAlteracao, UsuarioEntrada, UsuarioSaida
 
 rotas = APIRouter(tags=["usuários"], dependencies=[Depends(administrador_atual)])
@@ -49,8 +49,8 @@ def alterar_usuario(
 def listar_acessos(
     acessos: Acessos,
     usuario_id: IdRecebido | None = None,
-    pagina: Annotated[int, Query(ge=1, le=10_000)] = 1,
-    limite: Annotated[int, Query(ge=1, le=100)] = 50,
+    pagina: Pagina = 1,
+    limite: Limite = 50,
 ) -> Any:
     """Entradas, falhas e saídas dos últimos 90 dias, das mais recentes para as mais antigas."""
     return acessos.listar(usuario_id, (pagina - 1) * limite, limite)

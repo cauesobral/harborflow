@@ -1,4 +1,3 @@
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
@@ -9,46 +8,9 @@ from fastapi.testclient import TestClient
 from pymongo.database import Database
 
 from app.banco import Documento
-from app.colecoes import preparar_banco
 from app.main import app
-from app.seguranca import criar_token, gerar_hash
-from scripts.portos_iniciais import PORTOS_INICIAIS
-
-SENHA = "maré-alta-123"
-HASH = gerar_hash(SENHA)
-ONTEM = datetime.now(UTC).replace(microsecond=0) - timedelta(days=1)
-
-
-@pytest.fixture
-def pronto(banco: Database[Documento]) -> Database[Documento]:
-    preparar_banco(banco)
-    banco["portos"].insert_many(PORTOS_INICIAIS)
-    comum = {"senha_hash": HASH, "senha_definida_em": ONTEM, "ativo": True, "criado_em": ONTEM}
-    banco["usuarios"].insert_many(
-        [
-            {"nome_usuario": "admin", "perfil": "ADMINISTRADOR", "porto_id": None, **comum},
-            {"nome_usuario": "marina", "perfil": "OPERADOR", "porto_id": "santos", **comum},
-        ]
-    )
-    return banco
-
-
-@pytest.fixture
-def cliente(pronto: Database[Documento]) -> Iterator[TestClient]:
-    # https: o cookie da sessão é Secure
-    with TestClient(app, base_url="https://testserver") as cliente:
-        yield cliente
-
-
-def entrar(cliente: TestClient, nome: str, senha: str = SENHA) -> int:
-    corpo = {"nome_usuario": nome, "senha": senha}
-    return cliente.post("/api/v1/sessao", json=corpo).status_code
-
-
-@pytest.fixture
-def admin(cliente: TestClient) -> TestClient:
-    assert entrar(cliente, "admin") == 200
-    return cliente
+from app.seguranca import criar_token
+from tests.conftest import ONTEM, SENHA, entrar
 
 
 def id_de(banco: Database[Documento], nome: str) -> ObjectId:

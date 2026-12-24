@@ -10,6 +10,7 @@ class Berco:
     tipos_carga: frozenset[TipoCarga]
     ocupado: bool = False
     em_manutencao: bool = False
+    id: str | None = None
 
     def aceita(self, escala: Escala) -> bool:
         return (

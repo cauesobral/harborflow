@@ -11,7 +11,7 @@ O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual b
 O repositório tem duas partes:
 
 - **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
-- **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários e histórico de acessos. As regras de atracação em `app/dominio/` e os dados dos portos ainda não têm rotas que os usem.
+- **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários, fila, berços, atracação e histórico. Falta o clima e a maré.
 
 O front web ainda não existe.
 
@@ -105,6 +105,7 @@ Só falta criar `integracoes/`, que entra na etapa 6.
 - `risco.py`: `CondicaoClimatica` e `JanelaDeMare` recebem os `LimitesDeAlerta` do porto e calculam o próprio nível. Não há reclassificação posterior, como no app desktop.
 - `politicas.py`: as três estratégias. Empates seguem `chegou_em`.
 - Vento sempre em m/s; converta de km/h antes de chegar ao domínio.
+- `ServicoDeOperacao` usa `SEM_PREVISAO` no lugar das condições do porto até a etapa 6.
 - Clima ou maré ausente resulta em `NAO_AVALIADO`, nunca em `NORMAL`, mas não impede a sugestão de atracação.
 
 ### Dados no MongoDB
@@ -114,6 +115,8 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`. Escalas concluídas são o histórico de operações.
 - Um índice único parcial em `atracacao.berco_id`, válido para `situacao: "ATRACADA"`, garante um navio por berço sem transação. A ocupação é calculada a partir das escalas ativas; nunca a grave também no berço.
 
+- Toda mudança de situação confere a situação atual no filtro da própria escrita (`repositorios/escalas.py`). Não troque por ler e depois gravar.
+- Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
 - `app/colecoes.py` guarda validação (`$jsonSchema`) e índices de todas as coleções. Mudou o formato de um documento, mude lá também; `preparar_banco` reaplica as regras e pode rodar várias vezes.
 - `scripts/importar_json.py` lê os `info*.json` do app desktop. A `chegou_em` importada é fictícia, porque o JSON só guarda a ordem da fila. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
 - A profundidade do canal parte do nível de redução, e a Open-Meteo mede a maré a partir do nível médio do mar. Some `nivel_medio_m` do porto à altura recebida antes de criar a `JanelaDeMare`.
@@ -122,7 +125,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 
 O operador só acessa o próprio porto; o administrador acessa todos e gerencia os cadastros. Senhas em Argon2 (`pwdlib`) e JWT em cookie `HttpOnly`. Cada requisição recarrega o usuário do banco.
 
-- Rotas que exigem login recebem `UsuarioAtual`; as de cadastro, `AdministradorAtual`. A checagem do porto do operador entra com as rotas de operação, na etapa 5.
+- Rotas que exigem login recebem `UsuarioAtual`; as de cadastro, `AdministradorAtual`. Rotas sob `/portos/{porto_id}` recebem `PortoPermitido`, que barra o operador de outro porto.
 - Um token emitido antes de `senha_definida_em` é recusado.
 - Cada tentativa de login é gravada como `FALHA` antes de conferir a senha e vira `LOGIN` se ela estiver certa. É isso que mantém o limite de cinco falhas sob pedidos simultâneos.
 - `acessos.conta` é um HMAC do nome digitado. Nunca grave o nome em si.
@@ -155,7 +158,7 @@ Os commits saem com a identidade Git de Cauê, como autor e committer, e a mensa
 2. ~~Domínio: políticas, regras de risco e seus testes, sem Tkinter nem banco.~~ Concluída.
 3. ~~Banco: coleções, índices, validação e importação dos JSON atuais.~~ Concluída.
 4. ~~Acesso: login, perfis e histórico de acessos.~~ Concluída.
-5. Operação: escalas, berços, atracação e histórico.
+5. ~~Operação: escalas, berços, atracação e histórico.~~ Concluída.
 6. Clima e maré: previsão por porto, com cache no banco.
 7. Deploy: Atlas e Vercel.
 

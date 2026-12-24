@@ -8,9 +8,13 @@ from app.banco import Banco, Documento
 from app.config import Config
 from app.dominio.usuario import Perfil
 from app.repositorios.acessos import RepositorioDeAcessos
+from app.repositorios.bercos import RepositorioDeBercos
+from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.usuarios import RepositorioDeUsuarios
-from app.servicos.erros import SemPermissao
+from app.servicos.bercos import ServicoDeBercos
+from app.servicos.erros import NaoEncontrado, SemPermissao
+from app.servicos.operacao import ServicoDeOperacao
 from app.servicos.sessao import Origem, ServicoDeSessao
 from app.servicos.usuarios import ServicoDeUsuarios
 
@@ -50,6 +54,21 @@ def obter_servico_de_usuarios(banco: Banco) -> ServicoDeUsuarios:
     return ServicoDeUsuarios(RepositorioDeUsuarios(banco), RepositorioDePortos(banco))
 
 
+def obter_portos(banco: Banco) -> RepositorioDePortos:
+    return RepositorioDePortos(banco)
+
+
+def obter_servico_de_operacao(banco: Banco) -> ServicoDeOperacao:
+    return ServicoDeOperacao(RepositorioDeEscalas(banco), RepositorioDeBercos(banco))
+
+
+def obter_servico_de_bercos(banco: Banco) -> ServicoDeBercos:
+    return ServicoDeBercos(RepositorioDeBercos(banco), RepositorioDeEscalas(banco))
+
+
+Portos = Annotated[RepositorioDePortos, Depends(obter_portos)]
+Operacao = Annotated[ServicoDeOperacao, Depends(obter_servico_de_operacao)]
+Bercos = Annotated[ServicoDeBercos, Depends(obter_servico_de_bercos)]
 Sessoes = Annotated[ServicoDeSessao, Depends(obter_servico_de_sessao)]
 Usuarios = Annotated[ServicoDeUsuarios, Depends(obter_servico_de_usuarios)]
 
@@ -71,3 +90,16 @@ def administrador_atual(usuario: UsuarioAtual) -> Documento:
 
 
 AdministradorAtual = Annotated[Documento, Depends(administrador_atual)]
+
+
+def porto_permitido(porto_id: str, usuario: UsuarioAtual, portos: Portos) -> Documento:
+    """Porto da URL, se o usuário puder acessá-lo: o operador só acessa o próprio."""
+    if usuario["perfil"] != Perfil.ADMINISTRADOR and usuario["porto_id"] != porto_id:
+        raise SemPermissao("Você não tem acesso a este porto.")
+    porto = portos.por_id(porto_id)
+    if porto is None:
+        raise NaoEncontrado("Porto não encontrado.")
+    return porto
+
+
+PortoPermitido = Annotated[Documento, Depends(porto_permitido)]
