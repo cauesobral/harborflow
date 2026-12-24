@@ -18,6 +18,7 @@ from app.banco import Documento, criar_cliente
 from app.colecoes import preparar_banco
 from app.config import Config
 from app.dominio.escala import SituacaoDaEscala, TipoCarga
+from scripts.atualizar_dados import atualizar_dados
 from scripts.portos_iniciais import PORTOS_INICIAIS
 
 ARQUIVOS = {
@@ -28,8 +29,8 @@ ARQUIVOS = {
 }
 TIPOS_CARGA = {
     "Contêineres": TipoCarga.CONTEINERES,
-    "Granel": TipoCarga.GRANEL,
-    "Petróleo": TipoCarga.PETROLEO,
+    "Granel": TipoCarga.GRANEL_SOLIDO,
+    "Petróleo": TipoCarga.GRANEL_LIQUIDO,
 }
 
 
@@ -59,6 +60,7 @@ def _inserir_se_faltar(filtro: Documento, documento: Documento) -> UpdateOne:
 
 def importar(banco: Database[Documento], pasta: Path, agora: datetime) -> None:
     preparar_banco(banco)
+    atualizar_dados(banco)
     banco["portos"].bulk_write(
         [_inserir_se_faltar({"_id": porto["_id"]}, porto) for porto in PORTOS_INICIAIS]
     )

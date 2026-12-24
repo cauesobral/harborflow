@@ -124,14 +124,19 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 - Vento sempre em m/s; converta de km/h antes de chegar ao domínio.
 - Clima ou maré ausente resulta em `NAO_AVALIADO`, nunca em `NORMAL`, mas não impede a sugestão de atracação.
 
+- `movimentacao.py`: os eventos da escala (chegada, atracação, início e fim da operação, saída), a ordem entre eles e os tempos medidos pela ANTAQ. O tempo nunca avança sozinho: o controlador registra a hora real, e horário futuro ou fora de ordem é recusado.
+- `TipoCarga` segue os quatro perfis da ANTAQ. Os nomes antigos (`GRANEL`, `PETROLEO`) ainda são lidos, por `_missing_`.
+
 ### Dados no MongoDB
 
 Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `previsoes` e `recuperacoes` (links de troca de senha, apagados após 1 hora).
 
-- A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`. Escalas concluídas são o histórico de operações.
+- A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `ESPERADA` (anunciado, ainda não chegou) ou `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`. Escalas concluídas são o histórico de operações.
 - Um índice único parcial em `atracacao.berco_id`, válido para `situacao: "ATRACADA"`, garante um navio por berço sem transação. A ocupação é calculada a partir das escalas ativas; nunca a grave também no berço.
 
 - Toda mudança de situação confere a situação atual no filtro da própria escrita (`repositorios/escalas.py`). Não troque por ler e depois gravar.
+- Cada evento ou correção acrescenta um item a `registros`, o diário da escala. Nunca edite nem apague um registro.
+- `scripts/atualizar_dados.py`, chamado pelo `importar_json`, converte documentos de versões anteriores.
 - Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
 - `app/colecoes.py` guarda validação (`$jsonSchema`) e índices de todas as coleções. Mudou o formato de um documento, mude lá também; `preparar_banco` reaplica as regras e pode rodar várias vezes.
 - `scripts/importar_json.py` lê os `info*.json` do app desktop. A `chegou_em` importada é fictícia, porque o JSON só guarda a ordem da fila. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
@@ -221,5 +226,11 @@ O front em React foi aprovado e vem antes do deploy, em cinco etapas:
 3. ~~Operação: navios, políticas e histórico.~~ Concluída.
 4. ~~Administração: berços, usuários, acessos e limites.~~ Concluída.
 5. ~~Acabamento: teste do fluxo completo, acessibilidade, celular e README.~~ Concluída.
+
+Depois delas, Cauê pediu regras iguais às dos portos reais, em três pacotes:
+
+1. ~~A: tela Movimentação, com a hora real de cada evento, no lugar de "Avançar turno"; navios esperados, IMO e perfis de carga da ANTAQ.~~ Concluído.
+2. B: tipos de atracação, motivo para sair da ordem, vento por porto, calado por berço, anuências e chuva sobre a operação.
+3. C: paradas, produtividade mínima, mudança de berço, plano de berços, práticos e rebocadores.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

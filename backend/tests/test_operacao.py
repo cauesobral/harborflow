@@ -1,5 +1,4 @@
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
 
 import pytest
 from bson import ObjectId
@@ -7,56 +6,14 @@ from fastapi.testclient import TestClient
 from pymongo.database import Database
 
 from app.banco import Documento
-from tests.conftest import entrar
-
-SANTOS = "/api/v1/portos/santos"
-
-
-@pytest.fixture
-def operador(cliente: TestClient) -> TestClient:
-    assert entrar(cliente, "marina") == 200
-    return cliente
-
-
-@pytest.fixture
-def bercos(pronto: Database[Documento]) -> list[str]:
-    """B2 e B10 em Santos: o primeiro aceita granel e contêineres; o segundo, só petróleo."""
-    comum = {"porto_id": "santos", "comprimento_max_m": 300.0, "em_manutencao": False}
-    resultado = pronto["bercos"].insert_many(
-        [
-            {**comum, "identificador": "B10", "tipos_carga": ["PETROLEO"]},
-            {**comum, "identificador": "B2", "tipos_carga": ["CONTEINERES", "GRANEL"]},
-        ]
-    )
-    b10, b2 = map(str, resultado.inserted_ids)
-    return [b2, b10]
-
-
-def navio(nome: str = "Aurora", tipo: str = "GRANEL", **campos: Any) -> Documento:
-    return {
-        "navio": {"nome": nome, "comprimento_m": 200.0, "capacidade": 50000.0},
-        "carga": {"tipo": tipo, "volume": 4000.0, "origem": "Santos", "destino": "Roterdã"},
-        "calado_m": 12.0,
-        **campos,
-    }
-
-
-def incluir(cliente: TestClient, *args: str, **campos: Any) -> str:
-    resposta = cliente.post(f"{SANTOS}/escalas", json=navio(*args, **campos))
-    assert resposta.status_code == 201, resposta.text
-    return resposta.json()["id"]
-
-
-def atracar(cliente: TestClient, escala_id: str, berco_id: str) -> int:
-    corpo = {"escala_id": escala_id, "berco_id": berco_id}
-    return cliente.post(f"{SANTOS}/atracacoes", json=corpo).status_code
+from tests.operacao import SANTOS, atracar, incluir, registrar
 
 
 def test_operador_so_acessa_o_proprio_porto(operador: TestClient) -> None:
     assert operador.get(f"{SANTOS}/painel").status_code == 200
     for porto in ("rio", "atlantida"):
         assert operador.get(f"/api/v1/portos/{porto}/painel").status_code == 403
-        assert operador.post(f"/api/v1/portos/{porto}/turnos").status_code == 403
+        assert operador.post(f"/api/v1/portos/{porto}/escalas").status_code == 403
     assert [p["id"] for p in operador.get("/api/v1/portos").json()] == ["santos"]
 
 
@@ -86,10 +43,10 @@ def test_da_chegada_ao_historico(operador: TestClient, bercos: list[str]) -> Non
     assert painel["bercos"][0]["escala"]["id"] == escala
     assert painel["sugestao"] is None
 
-    liberada = operador.post(f"{SANTOS}/atracacoes/{escala}/liberacao").json()
-    assert liberada["situacao"] == "CONCLUIDA"
+    for evento in ("INICIO_DA_OPERACAO", "FIM_DA_OPERACAO", "DESATRACACAO"):
+        assert registrar(operador, escala, evento).status_code == 200
     assert [e["id"] for e in operador.get(f"{SANTOS}/historico").json()] == [escala]
-    assert operador.post(f"{SANTOS}/atracacoes/{escala}/liberacao").status_code == 409
+    assert registrar(operador, escala, "DESATRACACAO").status_code == 409
 
 
 def test_berco_recebe_um_navio_por_vez(operador: TestClient, bercos: list[str]) -> None:
@@ -105,7 +62,7 @@ def test_berco_recebe_um_navio_por_vez(operador: TestClient, bercos: list[str]) 
 def test_navio_ocupa_um_berco_so(
     operador: TestClient, pronto: Database[Documento], bercos: list[str]
 ) -> None:
-    pronto["bercos"].update_many({}, {"$set": {"tipos_carga": ["GRANEL"]}})
+    pronto["bercos"].update_many({}, {"$set": {"tipos_carga": ["GRANEL_SOLIDO"]}})
     escala = incluir(operador)
 
     with ThreadPoolExecutor(10) as executor:
@@ -125,7 +82,7 @@ def test_atracacao_recusada(
             "porto_id": "rio",
             "identificador": "R1",
             "comprimento_max_m": 300.0,
-            "tipos_carga": ["GRANEL"],
+            "tipos_carga": ["GRANEL_SOLIDO"],
             "em_manutencao": False,
         }
     )
@@ -136,17 +93,6 @@ def test_atracacao_recusada(
     assert atracar(operador, str(ObjectId()), b2) == 404
     pronto["bercos"].update_one({"_id": ObjectId(b2)}, {"$set": {"em_manutencao": True}})
     assert atracar(operador, escala, b2) == 409
-
-
-def test_turno_libera_so_os_bercos_do_porto(
-    operador: TestClient, pronto: Database[Documento], bercos: list[str]
-) -> None:
-    atracar(operador, incluir(operador), bercos[0])
-    atracar(operador, incluir(operador, "Petroleiro", "PETROLEO"), bercos[1])
-    pronto["escalas"].update_one({"navio.nome": "Petroleiro"}, {"$set": {"porto_id": "rio"}})
-
-    assert operador.post(f"{SANTOS}/turnos").json() == {"bercos_liberados": 1}
-    assert pronto["escalas"].count_documents({"situacao": "ATRACADA"}) == 1
 
 
 def test_fila_informa_os_bercos_de_cada_navio(operador: TestClient, bercos: list[str]) -> None:
@@ -169,7 +115,7 @@ def test_fila_informa_os_bercos_de_cada_navio(operador: TestClient, bercos: list
 
 def test_previa_da_fila_por_politica(operador: TestClient) -> None:
     incluir(operador, "Conteineiro", "CONTEINERES", calado_m=14)
-    incluir(operador, "Petroleiro", "PETROLEO", calado_m=10)
+    incluir(operador, "Petroleiro", "GRANEL_LIQUIDO", calado_m=10)
 
     def nomes(politica: str) -> list[str]:
         fila = operador.get(f"{SANTOS}/fila", params={"politica": politica}).json()
@@ -200,7 +146,8 @@ def test_alterar_e_cancelar_na_fila(operador: TestClient, bercos: list[str]) -> 
 def test_medida_invalida_e_recusada(operador: TestClient, valor: str) -> None:
     corpo = (
         '{"navio": {"nome": "A", "comprimento_m": 200, "capacidade": 10},'
-        ' "carga": {"tipo": "GRANEL", "volume": 10}, "calado_m": ' + valor + "}"
+        ' "carga": {"tipo": "GRANEL_SOLIDO", "volume": 10},'
+        ' "chegou_em": "2026-01-01T00:00:00Z", "calado_m": ' + valor + "}"
     )
     resposta = operador.post(
         f"{SANTOS}/escalas", content=corpo, headers={"content-type": "application/json"}
@@ -211,7 +158,7 @@ def test_medida_invalida_e_recusada(operador: TestClient, valor: str) -> None:
 
 def test_gerenciar_bercos(admin: TestClient, bercos: list[str]) -> None:
     url = f"{SANTOS}/bercos"
-    novo = {"identificador": "B3", "comprimento_max_m": 250, "tipos_carga": ["GRANEL"]}
+    novo = {"identificador": "B3", "comprimento_max_m": 250, "tipos_carga": ["GRANEL_SOLIDO"]}
 
     criado = admin.post(url, json=novo)
     assert criado.status_code == 201
@@ -228,10 +175,11 @@ def test_gerenciar_bercos(admin: TestClient, bercos: list[str]) -> None:
 
 def test_berco_usado_nao_e_excluido(admin: TestClient, bercos: list[str]) -> None:
     url = f"{SANTOS}/bercos/{bercos[0]}"
-    atracar(admin, incluir(admin), bercos[0])
+    escala = incluir(admin)
+    atracar(admin, escala, bercos[0])
 
     assert admin.patch(url, json={"em_manutencao": True}).status_code == 409
-    admin.post(f"{SANTOS}/turnos")
+    registrar(admin, escala, "DESATRACACAO")
     assert admin.delete(url).status_code == 409
     assert admin.patch(url, json={"em_manutencao": True}).json()["em_manutencao"] is True
 

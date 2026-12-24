@@ -67,3 +67,23 @@ def test_importar_de_novo_nao_duplica_nem_desfaz_mudancas(importado: Database[Do
     assert porto["politica_padrao"] == "MARE"
     assert importado["escalas"].count_documents({"porto_id": "santos"}) == 26
     assert importado["bercos"].count_documents({}) == 25
+
+
+def test_atualiza_os_dados_de_versoes_anteriores(importado: Database[Documento]) -> None:
+    for colecao in ("escalas", "bercos"):
+        importado.command("collMod", colecao, validator={})
+    importado["escalas"].update_one(
+        {"navio.nome": "MSC Aurora"}, {"$set": {"carga.tipo": "GRANEL"}}
+    )
+    berco = importado["bercos"].find_one_and_update(
+        {}, {"$set": {"tipos_carga": ["PETROLEO", "GRANEL", "CONTEINERES"]}}
+    )
+    assert berco is not None
+
+    importar(importado, PASTA, AGORA)
+
+    escala = importado["escalas"].find_one({"navio.nome": "MSC Aurora"})
+    atualizado = importado["bercos"].find_one({"_id": berco["_id"]})
+    assert escala is not None and atualizado is not None
+    assert escala["carga"]["tipo"] == "GRANEL_SOLIDO"
+    assert atualizado["tipos_carga"] == ["CONTEINERES", "GRANEL_LIQUIDO", "GRANEL_SOLIDO"]

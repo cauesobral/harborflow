@@ -4,6 +4,7 @@ from pymongo.errors import DuplicateKeyError
 from app.banco import Documento
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
+from app.servicos.conversao import com_andamento
 from app.servicos.erros import Conflito, NaoEncontrado
 
 NOME_REPETIDO = "Já existe um berço com este identificador no porto."
@@ -18,8 +19,9 @@ class ServicoDeBercos:
         """Berços com a escala atracada em cada um. A ocupação vem sempre das escalas."""
         atracadas = self._escalas.atracadas_por_berco(porto_id)
         return [
-            {**berco, "escala": atracadas.get(berco["_id"])}
+            {**berco, "escala": escala and com_andamento(escala)}
             for berco in self._bercos.listar(porto_id)
+            for escala in [atracadas.get(berco["_id"])]
         ]
 
     def criar(self, porto_id: str, dados: Documento) -> Documento:

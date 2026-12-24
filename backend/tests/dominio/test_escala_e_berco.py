@@ -10,8 +10,8 @@ from tests.dominio.fabricas import escala
 @pytest.mark.parametrize(
     ("tipo", "volume", "horas"),
     [
-        (TipoCarga.GRANEL, 4000.0, 2.0),
-        (TipoCarga.PETROLEO, 4500.0, 1.5),
+        (TipoCarga.GRANEL_SOLIDO, 4000.0, 2.0),
+        (TipoCarga.GRANEL_LIQUIDO, 4500.0, 1.5),
         (TipoCarga.CONTEINERES, 600.0, 10.0),
     ],
 )
@@ -28,7 +28,7 @@ def berco(*, ocupado: bool = False, em_manutencao: bool = False) -> Berco:
     return Berco(
         identificador="B1",
         comprimento_max_m=300.0,
-        tipos_carga=frozenset({TipoCarga.GRANEL}),
+        tipos_carga=frozenset({TipoCarga.GRANEL_SOLIDO}),
         ocupado=ocupado,
         em_manutencao=em_manutencao,
     )
@@ -43,7 +43,7 @@ def test_berco_recusa_navio_mais_longo() -> None:
 
 
 def test_berco_recusa_carga_incompativel() -> None:
-    assert not berco().aceita(escala(tipo=TipoCarga.PETROLEO))
+    assert not berco().aceita(escala(tipo=TipoCarga.GRANEL_LIQUIDO))
 
 
 def test_berco_ocupado_ainda_comporta_o_navio() -> None:

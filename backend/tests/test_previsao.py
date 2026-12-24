@@ -27,7 +27,7 @@ def berco(pronto: Database[Documento]) -> str:
             "porto_id": "santos",
             "identificador": "B1",
             "comprimento_max_m": 300.0,
-            "tipos_carga": ["GRANEL"],
+            "tipos_carga": ["GRANEL_SOLIDO"],
             "em_manutencao": False,
         }
     )

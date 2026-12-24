@@ -16,6 +16,7 @@ export type Escala = Esquemas['EscalaSaida']
 export type Berco = Esquemas['BercoComEscala']
 export type TipoCarga = Esquemas['TipoCarga']
 export type Politica = Esquemas['NomeDaPolitica']
+export type Evento = Esquemas['Evento']
 export type Perfil = Esquemas['Perfil']
 export type Acesso = Esquemas['AcessoSaida']
 

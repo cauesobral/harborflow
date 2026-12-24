@@ -1,7 +1,8 @@
-import type { Berco, EscalaNaFila, Painel } from '@/api/cliente'
+import type { Berco, Escala, EscalaNaFila, Painel } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
-import { metros, metrosExatos } from '@/componentes/formatos'
+import { EVENTOS, metros, metrosExatos } from '@/componentes/formatos'
+import type { EventoRegistravel } from '@/funcionalidades/movimentacao/consultas'
 
 // Medidas do desenho, em pixels. A altura é fixa e a escala vertical acompanha a profundidade.
 const AR = 58
@@ -14,11 +15,11 @@ const MARGEM = 10
 type Props = {
   painel: Painel
   sugerido?: EscalaNaFila
-  aoLiberar: (berco: Berco) => void
+  aoRegistrar: (escala: Escala, evento: EventoRegistravel) => void
 }
 
 /** Corte do cais: cada navio aparece em escala de calado e comprimento sobre a profundidade. */
-export function Cais({ painel, sugerido, aoLiberar }: Props) {
+export function Cais({ painel, sugerido, aoRegistrar }: Props) {
   const podeOperar = usePodeOperar()
   const { bercos, mare, porto, sugestao } = painel
   const profundidade = mare?.profundidade_disponivel_m ?? porto.profundidade_canal_m
@@ -44,15 +45,7 @@ export function Cais({ painel, sugerido, aoLiberar }: Props) {
                   maiorBerco={maiorBerco}
                 />
                 {podeOperar && berco.escala && (
-                  <Botao
-                    variante="secundario"
-                    tamanho="pequeno"
-                    className="absolute bottom-2.5 left-1/2 -translate-x-1/2"
-                    aria-label={`Liberar ${berco.identificador}, ${berco.escala.navio.nome}`}
-                    onClick={() => aoLiberar(berco)}
-                  >
-                    Liberar
-                  </Botao>
+                  <ProximoPasso escala={berco.escala} aoRegistrar={aoRegistrar} />
                 )}
               </div>
             </li>
@@ -65,6 +58,28 @@ export function Cais({ painel, sugerido, aoLiberar }: Props) {
           : `Sem previsão de maré. O fundo aparece na profundidade do canal, ${metros(profundidade)}.`}
       </p>
     </section>
+  )
+}
+
+function ProximoPasso({
+  escala,
+  aoRegistrar,
+}: {
+  escala: Escala
+  aoRegistrar: Props['aoRegistrar']
+}) {
+  const [evento] = escala.proximos_eventos
+  if (!evento || evento === 'ATRACACAO') return null
+  return (
+    <Botao
+      variante="secundario"
+      tamanho="pequeno"
+      className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap"
+      aria-label={`${EVENTOS[evento].acao}: ${escala.navio.nome}`}
+      onClick={() => aoRegistrar(escala, evento)}
+    >
+      {EVENTOS[evento].acao}
+    </Botao>
   )
 }
 

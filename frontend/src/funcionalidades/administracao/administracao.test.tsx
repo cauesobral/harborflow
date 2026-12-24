@@ -104,14 +104,14 @@ test('cadastrar berço exige ao menos uma carga', async () => {
   await usuario.type(screen.getByLabelText('Maior navio que recebe (m)'), '250')
   await usuario.click(screen.getByRole('button', { name: 'Cadastrar' }))
   expect(await screen.findByText('Escolha ao menos uma carga.')).toBeVisible()
-  await usuario.click(screen.getByLabelText('Granel'))
+  await usuario.click(screen.getByLabelText('Granel sólido'))
   await usuario.click(screen.getByRole('button', { name: 'Cadastrar' }))
 
   expect(await screen.findByText('B3 cadastrado.')).toBeVisible()
   expect(enviado).toEqual({
     identificador: 'B3',
     comprimento_max_m: 250,
-    tipos_carga: ['GRANEL'],
+    tipos_carga: ['GRANEL_SOLIDO'],
     em_manutencao: false,
   })
 })

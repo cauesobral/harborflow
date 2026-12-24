@@ -8,7 +8,7 @@ import { Consulta, Vazio } from '@/componentes/Estados'
 import { CARGAS, comprimento, metros, momento, volume } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
-import { useCancelarEscala, useFila } from './consultas'
+import { useCancelarEscala, useEsperadas, useFila } from './consultas'
 import { FormularioDeNavio } from './FormularioDeNavio'
 
 type Janela = { tipo: 'incluir' } | { tipo: 'editar' | 'cancelar'; escala: Escala }
@@ -18,28 +18,30 @@ export function PaginaDeNavios() {
   const podeOperar = usePodeOperar()
   const avisar = useAvisar()
   const fila = useFila(porto.id, 'ORDEM_DE_CHEGADA')
+  const esperadas = useEsperadas(porto.id)
   const cancelar = useCancelarEscala(porto.id)
   const [janela, setJanela] = useState<Janela | null>(null)
 
   return (
     <Pagina
       titulo="Navios"
-      descricao="Navios que esperam atracação, por ordem de chegada."
+      descricao="Navios na fila, por ordem de chegada, e os que ainda vão chegar."
       acao={
         podeOperar && <Botao onClick={() => setJanela({ tipo: 'incluir' })}>Incluir navio</Botao>
       }
     >
       <Consulta consulta={fila}>
         {(navios) =>
-          navios.length === 0 ? (
-            <Vazio>Nenhum navio na fila.</Vazio>
+          navios.length + (esperadas.data?.length ?? 0) === 0 ? (
+            <Vazio>Nenhum navio na fila nem anunciado.</Vazio>
           ) : (
             <Tabela
-              legenda="Navios na fila"
-              itens={navios}
-              chave={(escala) => escala.id}
+              legenda="Navios na fila e esperados"
+              itens={[...navios, ...(esperadas.data ?? [])]}
+              chave={(escala: Escala) => escala.id}
               colunas={[
                 { nome: 'Navio', valor: (e) => e.navio.nome },
+                { nome: 'IMO', valor: (e) => e.navio.imo ?? 'Não informado' },
                 { nome: 'Comprimento', valor: (e) => comprimento(e.navio.comprimento_m) },
                 { nome: 'Calado', valor: (e) => metros(e.calado_m) },
                 {
@@ -48,7 +50,7 @@ export function PaginaDeNavios() {
                 },
                 { nome: 'Origem', valor: (e) => e.carga.origem || 'Não informada' },
                 { nome: 'Destino', valor: (e) => e.carga.destino || 'Não informado' },
-                { nome: 'Chegada', valor: (e) => momento(e.chegou_em) },
+                { nome: 'Chegada', valor: chegada },
               ]}
               acoes={
                 podeOperar
@@ -100,15 +102,20 @@ export function PaginaDeNavios() {
             cancelar.mutate(janela.escala.id, {
               onSuccess: () => {
                 setJanela(null)
-                avisar(`${janela.escala.navio.nome} saiu da fila.`)
+                avisar(`Escala do ${janela.escala.navio.nome} cancelada.`)
               },
             })
           }
         >
-          O navio sai da fila, e isso não pode ser desfeito. Se ele voltar ao porto, inclua-o de
+          O navio sai da lista, e isso não pode ser desfeito. Se ele voltar ao porto, inclua-o de
           novo.
         </Confirmacao>
       )}
     </Pagina>
   )
+}
+
+function chegada({ chegou_em, chegada_prevista }: Escala): string {
+  if (chegou_em) return momento(chegou_em)
+  return chegada_prevista ? `Prevista para ${momento(chegada_prevista)}` : 'Não informada'
 }

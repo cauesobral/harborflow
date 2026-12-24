@@ -31,7 +31,11 @@ def test_visitante_nao_altera_nada(visitante: TestClient) -> None:
 
     for metodo, rota in rotas:
         url = rota.format(
-            porto_id="santos", escala_id=ObjectId(), berco_id=ObjectId(), usuario_id=ObjectId()
+            porto_id="santos",
+            escala_id=ObjectId(),
+            berco_id=ObjectId(),
+            usuario_id=ObjectId(),
+            evento="CHEGADA",
         )
         assert visitante.request(metodo, url, json={}).status_code == 403, (metodo, rota)
 

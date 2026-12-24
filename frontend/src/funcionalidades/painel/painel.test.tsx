@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
-import type { Painel } from '@/api/cliente'
+import type { Berco, Painel } from '@/api/cliente'
 import { abrir } from '@/testes/abrir'
 import { API, escala, painel, servidor } from '@/testes/servidor'
 
@@ -23,10 +23,22 @@ test('atraca o navio sugerido e recarrega o painel', async () => {
 
   const [sugerido] = await screen.findAllByRole('button', { name: 'Atracar Aurora' })
   await usuario.click(sugerido as HTMLElement)
+  const janela = within(screen.getByRole('dialog'))
+  const horario = janela.getByLabelText('Data e hora da atracação')
+  await usuario.clear(horario)
+  await usuario.type(horario, '2026-12-24T09:30')
+  await usuario.click(janela.getByRole('button', { name: 'Atracar' }))
 
   expect(await screen.findByText('Aurora atracou no B1.')).toBeVisible()
   expect(await screen.findByText('Nenhuma atracação possível agora')).toBeVisible()
-  expect(enviados).toEqual([{ escala_id: 'Aurora', berco_id: 'b1', politica: 'ORDEM_DE_CHEGADA' }])
+  expect(enviados).toEqual([
+    {
+      escala_id: 'Aurora',
+      berco_id: 'b1',
+      politica: 'ORDEM_DE_CHEGADA',
+      ocorrido_em: new Date('2026-12-24T09:30').toISOString(),
+    },
+  ])
 })
 
 test('na escolha manual, oferece só os berços que a API informou e mostra a recusa', async () => {
@@ -72,22 +84,24 @@ test('sem previsão, informa que não avaliou o risco', async () => {
   expect(screen.getByText(/Sem previsão de maré: confira/)).toBeVisible()
 })
 
-test('avançar o turno pede confirmação', async () => {
-  let turnos = 0
-  comPainel({ bercos: painel().bercos.map((berco) => ({ ...berco, escala: escala('Boreal') })) })
+test('o cais oferece o próximo passo de cada navio atracado', async () => {
+  const boreal = escala('Boreal', { situacao: 'ATRACADA', proximos_eventos: ['FIM_DA_OPERACAO'] })
+  const [b1, b2] = painel().bercos as [Berco, Berco]
+  comPainel({ bercos: [{ ...b1, escala: boreal }, b2] })
+  let enviado: unknown
   servidor.use(
-    http.post(`${PORTO}/turnos`, () => {
-      turnos += 1
-      return HttpResponse.json({ bercos_liberados: 1 })
+    http.post(`${PORTO}/escalas/Boreal/eventos`, async ({ request }) => {
+      enviado = await request.json()
+      return HttpResponse.json(boreal)
     }),
   )
   const usuario = abrir('/portos/santos/painel')
 
-  await usuario.click(await screen.findByRole('button', { name: 'Avançar turno' }))
-  expect(turnos).toBe(0)
+  await usuario.click(await screen.findByRole('button', { name: 'Encerrar operação: Boreal' }))
+  expect(enviado).toBeUndefined()
   const janela = within(screen.getByRole('dialog'))
-  await usuario.click(janela.getByRole('button', { name: 'Avançar turno' }))
+  await usuario.click(janela.getByRole('button', { name: 'Encerrar operação' }))
 
-  expect(await screen.findByText('1 berço liberado.')).toBeVisible()
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(enviado).toMatchObject({ evento: 'FIM_DA_OPERACAO' })
 })

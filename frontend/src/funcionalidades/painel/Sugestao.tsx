@@ -6,15 +6,12 @@ import { metros, POLITICAS } from '@/componentes/formatos'
 type Props = {
   painel: Painel
   sugerido?: EscalaNaFila
-  ocupado: boolean
-  aoAtracar: () => void
-  aoAvancarTurno: () => void
+  aoAtracar: (escala: EscalaNaFila) => void
 }
 
-export function Sugestao({ painel, sugerido, ocupado, aoAtracar, aoAvancarTurno }: Props) {
+export function Sugestao({ painel, sugerido, aoAtracar }: Props) {
   const podeOperar = usePodeOperar()
-  const { sugestao, bercos } = painel
-  const haNavioAtracado = bercos.some((berco) => berco.escala)
+  const { sugestao } = painel
   return (
     <section aria-labelledby="titulo-da-sugestao" className="bg-creme">
       <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 py-6">
@@ -26,17 +23,8 @@ export function Sugestao({ painel, sugerido, ocupado, aoAtracar, aoAvancarTurno 
           </h1>
           <p className="mt-1.5 max-w-prose text-suave">{explicacao(painel, sugerido)}</p>
         </div>
-        {podeOperar && (
-          <div className="flex flex-wrap gap-3">
-            {sugestao && (
-              <Botao ocupado={ocupado} onClick={aoAtracar}>
-                Atracar {sugestao.navio}
-              </Botao>
-            )}
-            <Botao variante="secundario" disabled={!haNavioAtracado} onClick={aoAvancarTurno}>
-              Avançar turno
-            </Botao>
-          </div>
+        {podeOperar && sugerido && (
+          <Botao onClick={() => aoAtracar(sugerido)}>Atracar {sugerido.navio.nome}</Botao>
         )}
       </div>
     </section>
@@ -58,7 +46,7 @@ function explicacao(painel: Painel, sugerido?: EscalaNaFila): string {
   if (bercos.length === 0) return 'Este porto ainda não tem berços cadastrados.'
   if (fila.length === 0) return 'A fila está vazia.'
   if (bercos.every((berco) => berco.escala || berco.em_manutencao)) {
-    return 'Não há berço livre: é preciso liberar um berço ou avançar o turno.'
+    return 'Não há berço livre: a próxima atracação espera a saída de um navio.'
   }
   return 'Os navios da fila não cabem nos berços livres ou esperam outra condição de clima ou maré.'
 }

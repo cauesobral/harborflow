@@ -298,7 +298,7 @@ export interface paths {
         };
         /**
          * Ver Painel
-         * @description Clima, maré, fila na ordem da política padrão, berços e próxima atracação sugerida.
+         * @description Condições do porto, navios esperados, fila, berços e próxima atracação sugerida.
          */
         get: operations["ver_painel_api_v1_portos__porto_id__painel_get"];
         put?: never;
@@ -339,8 +339,8 @@ export interface paths {
         /** Listar Escalas */
         get: operations["listar_escalas_api_v1_portos__porto_id__escalas_get"];
         put?: never;
-        /** Incluir Na Fila */
-        post: operations["incluir_na_fila_api_v1_portos__porto_id__escalas_post"];
+        /** Incluir Escala */
+        post: operations["incluir_escala_api_v1_portos__porto_id__escalas_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -362,9 +362,52 @@ export interface paths {
         head?: never;
         /**
          * Alterar Escala
-         * @description Altera ou cancela um navio que ainda está na fila.
+         * @description Altera ou cancela um navio que ainda não atracou.
          */
         patch: operations["alterar_escala_api_v1_portos__porto_id__escalas__escala_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/portos/{porto_id}/escalas/{escala_id}/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar Evento
+         * @description Registra a chegada, o início ou o fim da operação, ou a saída do navio.
+         *
+         *     Responde 409 se o evento não couber na situação atual e 422 se o horário for futuro ou
+         *     anterior ao do último evento.
+         */
+        post: operations["registrar_evento_api_v1_portos__porto_id__escalas__escala_id__eventos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portos/{porto_id}/escalas/{escala_id}/eventos/{evento}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Corrigir Evento
+         * @description Corrige o horário de um evento. O valor anterior continua em `registros`.
+         */
+        patch: operations["corrigir_evento_api_v1_portos__porto_id__escalas__escala_id__eventos__evento__patch"];
         trace?: never;
     };
     "/api/v1/portos/{porto_id}/atracacoes": {
@@ -383,43 +426,6 @@ export interface paths {
          *     Responde 409 se o berço estiver ocupado ou se o clima ou a maré impedirem.
          */
         post: operations["atracar_api_v1_portos__porto_id__atracacoes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/portos/{porto_id}/atracacoes/{escala_id}/liberacao": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Liberar Berco */
-        post: operations["liberar_berco_api_v1_portos__porto_id__atracacoes__escala_id__liberacao_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/portos/{porto_id}/turnos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Avancar Turno
-         * @description Libera todos os berços ocupados do porto.
-         */
-        post: operations["avancar_turno_api_v1_portos__porto_id__turnos_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -477,6 +483,11 @@ export interface components {
             berco_id: string;
             /** @description Política que sugeriu a atracação; vazio se foi escolha do operador */
             politica?: components["schemas"]["NomeDaPolitica"] | null;
+            /**
+             * Ocorrido Em
+             * @description Hora real; vazio significa agora
+             */
+            ocorrido_em?: string | null;
         };
         /** AtracacaoSaida */
         AtracacaoSaida: {
@@ -489,6 +500,10 @@ export interface components {
              * Format: date-time
              */
             inicio: string;
+            /** Operacao Inicio */
+            operacao_inicio?: string | null;
+            /** Operacao Fim */
+            operacao_fim?: string | null;
             /** Fim */
             fim: string | null;
             /** Operador Id */
@@ -553,7 +568,7 @@ export interface components {
         };
         /**
          * Carga
-         * @description Volume em unidades para contêineres e em toneladas para granel e petróleo.
+         * @description Volume em unidades para contêineres e em toneladas para as outras cargas.
          */
         Carga: {
             tipo: components["schemas"]["TipoCarga"];
@@ -615,6 +630,16 @@ export interface components {
              */
             recaptcha?: string | null;
         };
+        /** CorrecaoEntrada */
+        CorrecaoEntrada: {
+            /**
+             * Ocorrido Em
+             * Format: date-time
+             */
+            ocorrido_em: string;
+            /** Motivo */
+            motivo: string;
+        };
         /** CredenciaisEntrada */
         CredenciaisEntrada: {
             /** Nome Usuario */
@@ -639,15 +664,24 @@ export interface components {
             carga?: components["schemas"]["Carga"] | null;
             /** Calado M */
             calado_m?: number | null;
+            /** Chegada Prevista */
+            chegada_prevista?: string | null;
             /** Situacao */
             situacao?: "CANCELADA" | null;
         };
-        /** EscalaEntrada */
+        /**
+         * EscalaEntrada
+         * @description Com `chegou_em`, o navio entra na fila; só com a previsão, fica entre os esperados.
+         */
         EscalaEntrada: {
             navio: components["schemas"]["Navio"];
             carga: components["schemas"]["Carga"];
             /** Calado M */
             calado_m: number;
+            /** Chegada Prevista */
+            chegada_prevista?: string | null;
+            /** Chegou Em */
+            chegou_em?: string | null;
         };
         /** EscalaNaFila */
         EscalaNaFila: {
@@ -657,13 +691,23 @@ export interface components {
             carga: components["schemas"]["Carga"];
             /** Calado M */
             calado_m: number;
-            /**
-             * Chegou Em
-             * Format: date-time
-             */
-            chegou_em: string;
+            /** Chegada Prevista */
+            chegada_prevista?: string | null;
+            /** Chegou Em */
+            chegou_em?: string | null;
             situacao: components["schemas"]["SituacaoDaEscala"];
             atracacao?: components["schemas"]["AtracacaoSaida"] | null;
+            /**
+             * Registros
+             * @default []
+             */
+            registros: components["schemas"]["RegistroSaida"][];
+            /**
+             * Proximos Eventos
+             * @description O que pode ser registrado agora
+             */
+            proximos_eventos: components["schemas"]["Evento"][];
+            tempos: components["schemas"]["TemposSaida"];
             risco: components["schemas"]["StatusDeRisco"];
             /**
              * Bloqueios
@@ -691,19 +735,50 @@ export interface components {
             carga: components["schemas"]["Carga"];
             /** Calado M */
             calado_m: number;
-            /**
-             * Chegou Em
-             * Format: date-time
-             */
-            chegou_em: string;
+            /** Chegada Prevista */
+            chegada_prevista?: string | null;
+            /** Chegou Em */
+            chegou_em?: string | null;
             situacao: components["schemas"]["SituacaoDaEscala"];
             atracacao?: components["schemas"]["AtracacaoSaida"] | null;
+            /**
+             * Registros
+             * @default []
+             */
+            registros: components["schemas"]["RegistroSaida"][];
+            /**
+             * Proximos Eventos
+             * @description O que pode ser registrado agora
+             */
+            proximos_eventos: components["schemas"]["Evento"][];
+            tempos: components["schemas"]["TemposSaida"];
         };
+        /**
+         * Evento
+         * @enum {string}
+         */
+        Evento: "CHEGADA" | "ATRACACAO" | "INICIO_DA_OPERACAO" | "FIM_DA_OPERACAO" | "DESATRACACAO";
         /**
          * EventoDeAcesso
          * @enum {string}
          */
         EventoDeAcesso: "LOGIN" | "FALHA" | "SAIDA";
+        /**
+         * EventoEntrada
+         * @description A atracação tem rota própria, porque depende do berço.
+         */
+        EventoEntrada: {
+            /**
+             * Evento
+             * @enum {string}
+             */
+            evento: "CHEGADA" | "INICIO_DA_OPERACAO" | "FIM_DA_OPERACAO" | "DESATRACACAO";
+            /**
+             * Ocorrido Em
+             * @description Hora real; vazio significa agora
+             */
+            ocorrido_em?: string | null;
+        };
         /**
          * Fonte
          * @enum {string}
@@ -756,6 +831,16 @@ export interface components {
             comprimento_m: number;
             /** Capacidade */
             capacidade: number;
+            /**
+             * Imo
+             * @description Sete dígitos que identificam o casco, mesmo que o navio mude de nome
+             */
+            imo?: string | null;
+            /**
+             * Boca M
+             * @description Largura do navio
+             */
+            boca_m?: number | null;
         };
         /**
          * NomeDaPolitica
@@ -798,6 +883,8 @@ export interface components {
             porto: components["schemas"]["PortoSaida"];
             clima: components["schemas"]["ClimaSaida"] | null;
             mare: components["schemas"]["MareSaida"] | null;
+            /** Esperadas */
+            esperadas: components["schemas"]["EscalaSaida"][];
             /** Fila */
             fila: components["schemas"]["EscalaNaFila"][];
             /** Bercos */
@@ -837,6 +924,27 @@ export interface components {
              */
             recaptcha?: string | null;
         };
+        /** RegistroSaida */
+        RegistroSaida: {
+            evento: components["schemas"]["Evento"];
+            /**
+             * Ocorrido Em
+             * Format: date-time
+             */
+            ocorrido_em: string;
+            /**
+             * Registrado Em
+             * Format: date-time
+             */
+            registrado_em: string;
+            /**
+             * Corrige
+             * @description Horário substituído, se for uma correção
+             */
+            corrige: string | null;
+            /** Motivo */
+            motivo: string | null;
+        };
         /** SaudeSaida */
         SaudeSaida: {
             /**
@@ -855,7 +963,7 @@ export interface components {
          * SituacaoDaEscala
          * @enum {string}
          */
-        SituacaoDaEscala: "NA_FILA" | "ATRACADA" | "CONCLUIDA" | "CANCELADA";
+        SituacaoDaEscala: "ESPERADA" | "NA_FILA" | "ATRACADA" | "CONCLUIDA" | "CANCELADA";
         /**
          * StatusDeRisco
          * @enum {string}
@@ -874,15 +982,29 @@ export interface components {
             politica: components["schemas"]["NomeDaPolitica"];
         };
         /**
+         * TemposSaida
+         * @description Tempos da metodologia da ANTAQ, em horas. Nulos até a etapa terminar.
+         */
+        TemposSaida: {
+            /** Espera Para Atracar H */
+            espera_para_atracar_h: number | null;
+            /** Espera Para Operar H */
+            espera_para_operar_h: number | null;
+            /** Operacao H */
+            operacao_h: number | null;
+            /** Espera Para Sair H */
+            espera_para_sair_h: number | null;
+            /** Atracado H */
+            atracado_h: number | null;
+            /** Estadia H */
+            estadia_h: number | null;
+        };
+        /**
          * TipoCarga
+         * @description Os quatro perfis de carga das estatísticas da ANTAQ.
          * @enum {string}
          */
-        TipoCarga: "CONTEINERES" | "GRANEL" | "PETROLEO";
-        /** TurnoSaida */
-        TurnoSaida: {
-            /** Bercos Liberados */
-            bercos_liberados: number;
-        };
+        TipoCarga: "CONTEINERES" | "GRANEL_SOLIDO" | "GRANEL_LIQUIDO" | "CARGA_GERAL";
         /**
          * UsuarioAlteracao
          * @description Só os campos informados mudam.
@@ -1643,7 +1765,7 @@ export interface operations {
             };
         };
     };
-    incluir_na_fila_api_v1_portos__porto_id__escalas_post: {
+    incluir_escala_api_v1_portos__porto_id__escalas_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1714,6 +1836,79 @@ export interface operations {
             };
         };
     };
+    registrar_evento_api_v1_portos__porto_id__escalas__escala_id__eventos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                escala_id: string;
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalaSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corrigir_evento_api_v1_portos__porto_id__escalas__escala_id__eventos__evento__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                escala_id: string;
+                evento: components["schemas"]["Evento"];
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrecaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalaSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     atracar_api_v1_portos__porto_id__atracacoes_post: {
         parameters: {
             query?: never;
@@ -1736,69 +1931,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EscalaSaida"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    liberar_berco_api_v1_portos__porto_id__atracacoes__escala_id__liberacao_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                escala_id: string;
-                porto_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EscalaSaida"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    avancar_turno_api_v1_portos__porto_id__turnos_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                porto_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TurnoSaida"];
                 };
             };
             /** @description Validation Error */

@@ -7,19 +7,37 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro, Selecao } from '@/componentes/Campo'
 import { Dialogo } from '@/componentes/Dialogo'
-import { CARGAS, TIPOS_DE_CARGA } from '@/componentes/formatos'
-import { positivo, texto, textoOpcional } from '@/componentes/validacao'
+import { CARGAS, doCampo, paraCampo, TIPOS_DE_CARGA } from '@/componentes/formatos'
+import {
+  horario,
+  numeroOpcional,
+  positivo,
+  positivoOpcional,
+  texto,
+  textoOpcional,
+} from '@/componentes/validacao'
 import { useSalvarNavio } from './consultas'
 
 const esquema = z.object({
-  navio: z.object({ nome: texto, comprimento_m: positivo, capacidade: positivo }),
+  navio: z.object({
+    nome: texto,
+    comprimento_m: positivo,
+    capacidade: positivo,
+    imo: z
+      .string()
+      .trim()
+      .regex(/^(\d{7})?$/, 'São sete dígitos.'),
+    boca_m: positivoOpcional,
+  }),
   carga: z.object({
-    tipo: z.enum(['CONTEINERES', 'GRANEL', 'PETROLEO']),
+    tipo: z.enum(TIPOS_DE_CARGA),
     volume: positivo,
     origem: textoOpcional,
     destino: textoOpcional,
   }),
   calado_m: positivo,
+  chegada: z.enum(['JA_CHEGOU', 'VAI_CHEGAR']),
+  quando: horario,
 })
 
 export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFechar: () => void }) {
@@ -29,11 +47,23 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
   const { register, handleSubmit, watch, formState } = useForm<z.infer<typeof esquema>>({
     resolver: zodResolver(esquema),
     defaultValues: escala
-      ? { navio: escala.navio, carga: escala.carga, calado_m: escala.calado_m }
-      : { carga: { tipo: 'CONTEINERES', origem: '', destino: '' } },
+      ? {
+          navio: { ...escala.navio, imo: escala.navio.imo ?? '' },
+          carga: escala.carga,
+          calado_m: escala.calado_m,
+          chegada: escala.chegou_em ? 'JA_CHEGOU' : 'VAI_CHEGAR',
+          quando: paraCampo(new Date(escala.chegou_em ?? escala.chegada_prevista ?? Date.now())),
+        }
+      : {
+          navio: { imo: '' },
+          carga: { tipo: 'CONTEINERES', origem: '', destino: '' },
+          chegada: 'JA_CHEGOU',
+          quando: paraCampo(new Date()),
+        },
   })
   const { navio, carga, calado_m } = formState.errors
   const unidade = watch('carga.tipo') === 'CONTEINERES' ? 'unidades' : 'toneladas'
+  const jaChegou = watch('chegada') === 'JA_CHEGOU'
   const medida = { type: 'number', step: 'any', inputMode: 'decimal' } as const
 
   return (
@@ -41,16 +71,23 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
       <form
         noValidate
         className="grid gap-4 sm:grid-cols-2"
-        onSubmit={handleSubmit((dados) =>
+        onSubmit={handleSubmit(({ chegada, quando, ...dados }) =>
           salvar.mutate(
-            { id: escala?.id, dados },
+            {
+              id: escala?.id,
+              dados: {
+                ...dados,
+                navio: { ...dados.navio, imo: dados.navio.imo || null },
+                [chegada === 'JA_CHEGOU' ? 'chegou_em' : 'chegada_prevista']: doCampo(quando),
+              },
+            },
             {
               onSuccess: () => {
                 aoFechar()
                 avisar(
                   escala
                     ? `${dados.navio.nome} atualizado.`
-                    : `${dados.navio.nome} entrou na fila.`,
+                    : `${dados.navio.nome} ${jaChegou ? 'entrou na fila' : 'está entre os esperados'}.`,
                 )
               },
             },
@@ -60,6 +97,20 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
         <div className="sm:col-span-2">
           <Campo rotulo="Nome do navio" erro={navio?.nome?.message} {...register('navio.nome')} />
         </div>
+        <Campo
+          rotulo="Número IMO"
+          dica="Opcional. Identifica o casco, mesmo se o nome mudar."
+          inputMode="numeric"
+          erro={navio?.imo?.message}
+          {...register('navio.imo')}
+        />
+        <Campo
+          rotulo="Boca (m)"
+          dica="Opcional. É a largura do navio."
+          erro={navio?.boca_m?.message}
+          {...medida}
+          {...register('navio.boca_m', { setValueAs: numeroOpcional })}
+        />
         <Campo
           rotulo="Comprimento (m)"
           erro={navio?.comprimento_m?.message}
@@ -94,6 +145,20 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
         />
         <Campo rotulo="Origem" erro={carga?.origem?.message} {...register('carga.origem')} />
         <Campo rotulo="Destino" erro={carga?.destino?.message} {...register('carga.destino')} />
+        {!escala && (
+          <Selecao rotulo="O navio" {...register('chegada')}>
+            <option value="JA_CHEGOU">já está no porto</option>
+            <option value="VAI_CHEGAR">ainda vai chegar</option>
+          </Selecao>
+        )}
+        {!escala?.chegou_em && (
+          <Campo
+            rotulo={jaChegou ? 'Chegada' : 'Previsão de chegada'}
+            type="datetime-local"
+            erro={formState.errors.quando?.message}
+            {...register('quando')}
+          />
+        )}
         <div className="grid gap-4 sm:col-span-2">
           <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
           <div className="flex flex-wrap justify-end gap-3">
@@ -101,7 +166,7 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
               Voltar
             </Botao>
             <Botao type="submit" ocupado={salvar.isPending}>
-              {escala ? 'Salvar' : 'Incluir na fila'}
+              {escala ? 'Salvar' : 'Incluir navio'}
             </Botao>
           </div>
         </div>

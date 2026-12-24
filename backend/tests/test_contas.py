@@ -110,7 +110,7 @@ def test_conta_nova_entra_e_so_consulta(
     assert cliente.get("/api/v1/sessao").json()["nome_usuario"] == "joana"
     assert len(cliente.get("/api/v1/portos").json()) == 4
     assert cliente.get("/api/v1/portos/rio/painel").status_code == 200
-    assert cliente.post("/api/v1/portos/rio/turnos").status_code == 403
+    assert cliente.post("/api/v1/portos/rio/escalas").status_code == 403
     assert cliente.get("/api/v1/usuarios").status_code == 403
     assert pronto["acessos"].find_one()["evento"] == "LOGIN"
 

@@ -32,15 +32,27 @@ export const santos: Porto = {
   politica_padrao: 'ORDEM_DE_CHEGADA',
 }
 
+const SEM_TEMPOS = {
+  espera_para_atracar_h: null,
+  espera_para_operar_h: null,
+  operacao_h: null,
+  espera_para_sair_h: null,
+  atracado_h: null,
+  estadia_h: null,
+}
+
 export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): EscalaNaFila {
   return {
     id: nome,
     navio: { nome, comprimento_m: 200, capacidade: 50_000 },
-    carga: { tipo: 'GRANEL', volume: 4000, origem: 'Santos', destino: 'Roterdã' },
+    carga: { tipo: 'GRANEL_SOLIDO', volume: 4000, origem: 'Santos', destino: 'Roterdã' },
     calado_m: 12,
     chegou_em: '2026-12-24T12:00:00Z',
     situacao: 'NA_FILA',
     atracacao: null,
+    registros: [],
+    proximos_eventos: ['ATRACACAO'],
+    tempos: SEM_TEMPOS,
     risco: 'NORMAL',
     bloqueios: [],
     cabe_no_porto: true,
@@ -53,7 +65,7 @@ export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): Escala
 export function painel(campos: Partial<Painel> = {}): Painel {
   const berco = {
     comprimento_max_m: 300,
-    tipos_carga: ['GRANEL' as const],
+    tipos_carga: ['GRANEL_SOLIDO' as const],
     em_manutencao: false,
     escala: null,
   }
@@ -67,6 +79,7 @@ export function painel(campos: Partial<Painel> = {}): Painel {
       nivel: 'BAIXO',
       obtido_em: '2026-12-24T12:00:00Z',
     },
+    esperadas: [],
     fila: [escala('Aurora')],
     bercos: [
       { id: 'b1', identificador: 'B1', ...berco },
@@ -90,5 +103,6 @@ export const servidor = setupServer(
     HttpResponse.json({ recaptcha_chave: null, cadastro: false, recuperacao: false }),
   ),
   http.get(`${API}/portos`, () => HttpResponse.json([santos])),
+  http.get(`${API}/portos/santos/escalas`, () => HttpResponse.json([])),
   http.get(`${API}/portos/santos/painel`, () => HttpResponse.json(painel())),
 )

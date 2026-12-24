@@ -111,18 +111,20 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 
 | Rota | O que faz |
 | --- | --- |
-| `GET /painel` | Clima, maré, fila, berços e próxima atracação sugerida |
+| `GET /painel` | Clima, maré, navios esperados, fila, berços e próxima atracação sugerida |
 | `GET /fila?politica=` | Prévia da fila com outra política |
-| `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios na fila |
+| `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios que ainda não atracaram |
 | `POST /atracacoes` | Atracar; responde `409` se o berço estiver ocupado ou se o clima ou a maré impedirem |
-| `POST /atracacoes/{escala_id}/liberacao` | Liberar um berço |
-| `POST /turnos` | Avançar o turno, liberando todos os berços do porto |
+| `POST /escalas/{id}/eventos` | Registrar chegada, início e fim da operação ou saída, com a hora em que aconteceu |
+| `PATCH /escalas/{id}/eventos/{evento}` | Corrigir um horário, com o motivo |
 | `GET /historico` | Operações concluídas |
 | `GET /bercos` | Berços e quem está em cada um |
 | `POST /bercos`, `PATCH` e `DELETE /bercos/{id}` | Gerenciar berços (administrador) |
 | `PATCH /configuracao` | Limites de alerta e política padrão (administrador) |
 
 `GET /api/v1/portos` lista os portos que o usuário pode acessar.
+
+Os horários seguem as etapas que a ANTAQ mede: chegada, atracação, início e fim da operação e desatracação. A API recusa horário no futuro ou fora de ordem, e cada registro ou correção fica no diário da escala, com quem fez e quando.
 
 Cada navio da fila traz os berços livres que o aceitam, e a maré traz o maior calado que passa agora. Assim, quem consome a API não precisa repetir as regras de atracação.
 

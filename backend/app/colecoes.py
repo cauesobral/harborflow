@@ -11,6 +11,7 @@ from pymongo.database import Database
 
 from app.banco import Documento
 from app.dominio.escala import SituacaoDaEscala, TipoCarga
+from app.dominio.movimentacao import Evento
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.usuario import PERFIS_DE_CONSULTA, EventoDeAcesso, Perfil
 
@@ -79,16 +80,41 @@ ATRACACAO = objeto(
         "berco_id": ID,
         "berco_identificador": TEXTO,
         "inicio": DATA,
+        "operacao_inicio": ou_nulo(DATA),
+        "operacao_fim": ou_nulo(DATA),
         "fim": ou_nulo(DATA),
         "operador_id": ID,
         "politica": ou_nulo(POLITICA),
+    },
+    # As atracações anteriores ao registro de eventos não têm
+    opcionais=("operacao_inicio", "operacao_fim"),
+)
+
+# Diário da escala: só cresce. Uma correção é um registro novo, com o horário que substituiu
+REGISTRO = objeto(
+    {
+        "evento": {"enum": list(Evento)},
+        "ocorrido_em": DATA,
+        "registrado_em": DATA,
+        "usuario_id": ID,
+        "corrige": ou_nulo(DATA),
+        "motivo": ou_nulo(TEXTO),
     }
 )
 
 ESCALA = objeto(
     {
         "porto_id": TEXTO,
-        "navio": objeto({"nome": TEXTO, "comprimento_m": POSITIVO, "capacidade": POSITIVO}),
+        "navio": objeto(
+            {
+                "nome": TEXTO,
+                "comprimento_m": POSITIVO,
+                "capacidade": POSITIVO,
+                "imo": ou_nulo({"bsonType": "string", "pattern": "^[0-9]{7}$"}),
+                "boca_m": ou_nulo(POSITIVO),
+            },
+            opcionais=("imo", "boca_m"),
+        ),
         "calado_m": POSITIVO,
         "carga": objeto(
             {
@@ -98,18 +124,31 @@ ESCALA = objeto(
                 "destino": {"bsonType": "string"},
             }
         ),
+        "chegada_prevista": ou_nulo(DATA),
         "chegou_em": DATA,
         "situacao": {"enum": list(SituacaoDaEscala)},
         "atracacao": ATRACACAO,
+        "registros": {"bsonType": "array", "items": REGISTRO},
     },
-    opcionais=("atracacao",),
+    opcionais=("chegada_prevista", "chegou_em", "atracacao", "registros"),
 ) | {
     # A situação e a atracação precisam contar a mesma história
     "oneOf": [
         {
             "properties": {
-                "situacao": {"enum": [SituacaoDaEscala.NA_FILA, SituacaoDaEscala.CANCELADA]}
+                "situacao": {"enum": [SituacaoDaEscala.ESPERADA]},
+                "chegada_prevista": DATA,
             },
+            "required": ["chegada_prevista"],
+            "not": {"anyOf": [{"required": ["chegou_em"]}, {"required": ["atracacao"]}]},
+        },
+        {
+            "properties": {"situacao": {"enum": [SituacaoDaEscala.NA_FILA]}},
+            "required": ["chegou_em"],
+            "not": {"required": ["atracacao"]},
+        },
+        {
+            "properties": {"situacao": {"enum": [SituacaoDaEscala.CANCELADA]}},
             "not": {"required": ["atracacao"]},
         },
         {
@@ -117,14 +156,14 @@ ESCALA = objeto(
                 "situacao": {"enum": [SituacaoDaEscala.ATRACADA]},
                 "atracacao": {"properties": {"fim": {"bsonType": "null"}}},
             },
-            "required": ["atracacao"],
+            "required": ["chegou_em", "atracacao"],
         },
         {
             "properties": {
                 "situacao": {"enum": [SituacaoDaEscala.CONCLUIDA]},
                 "atracacao": {"properties": {"fim": DATA}},
             },
-            "required": ["atracacao"],
+            "required": ["chegou_em", "atracacao"],
         },
     ]
 }

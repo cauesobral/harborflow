@@ -1,25 +1,36 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from app.dominio.escala import SituacaoDaEscala, TipoCarga
+from app.dominio.escala import SituacaoDaEscala, TipoCarga, imo_valido
+from app.dominio.movimentacao import Evento
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.risco import Fonte, StatusDeRisco
-from app.esquemas.comum import EntradaDeCadastro, IdDoBanco, IdRecebido, Positivo, Texto
+from app.esquemas.comum import Entrada, EntradaDeCadastro, IdDoBanco, IdRecebido, Positivo, Texto
 
 Nivel = Literal["BAIXO", "MEDIO", "ALTO"]
 TiposDeCarga = Annotated[set[TipoCarga], Field(min_length=1)]
+
+
+def _conferir_imo(imo: str) -> str:
+    if not imo_valido(imo):
+        raise ValueError("número IMO inválido")
+    return imo
 
 
 class Navio(EntradaDeCadastro):
     nome: Texto
     comprimento_m: Positivo
     capacidade: Positivo
+    imo: Annotated[str, AfterValidator(_conferir_imo)] | None = Field(
+        None, description="Sete dígitos que identificam o casco, mesmo que o navio mude de nome"
+    )
+    boca_m: Positivo | None = Field(None, description="Largura do navio")
 
 
 class Carga(EntradaDeCadastro):
-    """Volume em unidades para contêineres e em toneladas para granel e petróleo."""
+    """Volume em unidades para contêineres e em toneladas para as outras cargas."""
 
     tipo: TipoCarga
     volume: Positivo
@@ -28,9 +39,19 @@ class Carga(EntradaDeCadastro):
 
 
 class EscalaEntrada(EntradaDeCadastro):
+    """Com `chegou_em`, o navio entra na fila; só com a previsão, fica entre os esperados."""
+
     navio: Navio
     carga: Carga
     calado_m: Positivo
+    chegada_prevista: AwareDatetime | None = None
+    chegou_em: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def _conferir_chegada(self) -> Self:
+        if self.chegada_prevista is None and self.chegou_em is None:
+            raise ValueError("informe a chegada ou a previsão de chegada")
+        return self
 
 
 class EscalaAlteracao(EntradaDeCadastro):
@@ -39,6 +60,7 @@ class EscalaAlteracao(EntradaDeCadastro):
     navio: Navio | None = None
     carga: Carga | None = None
     calado_m: Positivo | None = None
+    chegada_prevista: AwareDatetime | None = None
     situacao: Literal[SituacaoDaEscala.CANCELADA] | None = None
 
 
@@ -48,15 +70,53 @@ class AtracacaoEntrada(EntradaDeCadastro):
     politica: NomeDaPolitica | None = Field(
         None, description="Política que sugeriu a atracação; vazio se foi escolha do operador"
     )
+    ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
+
+
+class EventoEntrada(Entrada):
+    """A atracação tem rota própria, porque depende do berço."""
+
+    evento: Literal[
+        Evento.CHEGADA, Evento.INICIO_DA_OPERACAO, Evento.FIM_DA_OPERACAO, Evento.DESATRACACAO
+    ]
+    ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
+
+
+class CorrecaoEntrada(EntradaDeCadastro):
+    ocorrido_em: AwareDatetime
+    motivo: Texto
 
 
 class AtracacaoSaida(BaseModel):
     berco_id: IdDoBanco
     berco_identificador: str
     inicio: datetime
+    operacao_inicio: datetime | None = None
+    operacao_fim: datetime | None = None
     fim: datetime | None
     operador_id: IdDoBanco
     politica: NomeDaPolitica | None
+
+
+class RegistroSaida(BaseModel):
+    evento: Evento
+    ocorrido_em: datetime
+    registrado_em: datetime
+    corrige: datetime | None = Field(description="Horário substituído, se for uma correção")
+    motivo: str | None
+
+
+class TemposSaida(BaseModel):
+    """Tempos da metodologia da ANTAQ, em horas. Nulos até a etapa terminar."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    espera_para_atracar_h: float | None
+    espera_para_operar_h: float | None
+    operacao_h: float | None
+    espera_para_sair_h: float | None
+    atracado_h: float | None
+    estadia_h: float | None
 
 
 class EscalaSaida(BaseModel):
@@ -64,9 +124,13 @@ class EscalaSaida(BaseModel):
     navio: Navio
     carga: Carga
     calado_m: float
-    chegou_em: datetime
+    chegada_prevista: datetime | None = None
+    chegou_em: datetime | None = None
     situacao: SituacaoDaEscala
     atracacao: AtracacaoSaida | None = None
+    registros: list[RegistroSaida] = []
+    proximos_eventos: list[Evento] = Field(description="O que pode ser registrado agora")
+    tempos: TemposSaida
 
 
 class EscalaNaFila(EscalaSaida):
@@ -77,10 +141,6 @@ class EscalaNaFila(EscalaSaida):
     )
     bercos_livres: list[str] = Field(description="Berços livres que aceitam este navio")
     tempo_estimado_h: float
-
-
-class TurnoSaida(BaseModel):
-    bercos_liberados: int
 
 
 class BercoEntrada(EntradaDeCadastro):
@@ -163,6 +223,7 @@ class PainelSaida(BaseModel):
     porto: PortoSaida
     clima: ClimaSaida | None
     mare: MareSaida | None
+    esperadas: list[EscalaSaida]
     fila: list[EscalaNaFila]
     bercos: list[BercoComEscala]
     sugestao: SugestaoSaida | None

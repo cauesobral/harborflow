@@ -23,7 +23,12 @@ def escala(**campos: Any) -> Documento:
         "porto_id": "santos",
         "navio": {"nome": "MSC Aurora", "comprimento_m": 300.0, "capacidade": 6000.0},
         "calado_m": 12.5,
-        "carga": {"tipo": "GRANEL", "volume": 4800.0, "origem": "Santos", "destino": "Roterdã"},
+        "carga": {
+            "tipo": "GRANEL_SOLIDO",
+            "volume": 4800.0,
+            "origem": "Santos",
+            "destino": "Roterdã",
+        },
         "chegou_em": AGORA,
         "situacao": "NA_FILA",
         **campos,
@@ -100,6 +105,8 @@ def test_berco_liberado_pode_receber_outro_navio(pronto: Database[Documento]) ->
         {"calado_m": "12.5"},
         {"situacao": "PERDIDA"},
         {"situacao": "ATRACADA"},
+        {"situacao": "ESPERADA"},
+        {"situacao": "ESPERADA", "chegada_prevista": AGORA},
         {"situacao": "NA_FILA", "atracacao": atracacao(ObjectId())},
         {"situacao": "ATRACADA", "atracacao": atracacao(ObjectId(), fim=AGORA)},
         {"situacao": "CONCLUIDA", "atracacao": atracacao(ObjectId())},
@@ -116,7 +123,7 @@ def test_berco_tem_identificador_unico_por_porto(pronto: Database[Documento]) ->
             "porto_id": porto_id,
             "identificador": "B1",
             "comprimento_max_m": 320.0,
-            "tipos_carga": ["GRANEL"],
+            "tipos_carga": ["GRANEL_SOLIDO"],
             "em_manutencao": False,
         }
 

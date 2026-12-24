@@ -10,7 +10,7 @@ def escala(
     *,
     calado_m: float = 12.0,
     comprimento_m: float = 200.0,
-    tipo: TipoCarga = TipoCarga.GRANEL,
+    tipo: TipoCarga = TipoCarga.GRANEL_SOLIDO,
     volume: float = 2000.0,
     horas_depois: int = 0,
 ) -> Escala:

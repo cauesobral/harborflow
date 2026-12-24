@@ -21,8 +21,9 @@ test('valida e inclui um navio na fila', async () => {
 
   await usuario.click(await screen.findByRole('button', { name: 'Incluir navio' }))
   const janela = within(screen.getByRole('dialog'))
+  const enviar = janela.getByRole('button', { name: 'Incluir navio' })
   await usuario.type(janela.getByLabelText('Calado (m)'), '-1')
-  await usuario.click(janela.getByRole('button', { name: 'Incluir na fila' }))
+  await usuario.click(enviar)
   expect(await janela.findByText('Use um valor maior que zero.')).toBeVisible()
   expect(enviado).toBeUndefined()
 
@@ -30,17 +31,27 @@ test('valida e inclui um navio na fila', async () => {
   await usuario.type(janela.getByLabelText('Comprimento (m)'), '229.5')
   await usuario.clear(janela.getByLabelText('Calado (m)'))
   await usuario.type(janela.getByLabelText('Calado (m)'), '12.5')
-  await usuario.selectOptions(janela.getByLabelText('Carga'), 'GRANEL')
+  await usuario.selectOptions(janela.getByLabelText('Carga'), 'GRANEL_SOLIDO')
   await usuario.type(janela.getByLabelText('Volume (toneladas)'), '70000')
   await usuario.type(janela.getByLabelText('Capacidade (toneladas)'), '80000')
-  await usuario.click(janela.getByRole('button', { name: 'Incluir na fila' }))
+  await usuario.type(janela.getByLabelText('Número IMO'), '9074729')
+  await usuario.clear(janela.getByLabelText('Chegada'))
+  await usuario.type(janela.getByLabelText('Chegada'), '2026-12-24T08:15')
+  await usuario.click(enviar)
 
   expect(await screen.findByText('Boreal entrou na fila.')).toBeVisible()
   expect(await screen.findByRole('cell', { name: 'Boreal' })).toBeVisible()
   expect(enviado).toEqual({
-    navio: { nome: 'Boreal', comprimento_m: 229.5, capacidade: 80000 },
-    carga: { tipo: 'GRANEL', volume: 70000, origem: '', destino: '' },
+    navio: {
+      nome: 'Boreal',
+      comprimento_m: 229.5,
+      capacidade: 80000,
+      imo: '9074729',
+      boca_m: null,
+    },
+    carga: { tipo: 'GRANEL_SOLIDO', volume: 70000, origem: '', destino: '' },
     calado_m: 12.5,
+    chegou_em: new Date('2026-12-24T08:15').toISOString(),
   })
 })
 
@@ -57,4 +68,21 @@ test('cancelar pede confirmação e mostra a recusa da API', async () => {
   await usuario.click(screen.getByRole('button', { name: 'Cancelar escala' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('O navio não está mais na fila.')
+})
+
+test('um navio anunciado fica entre os esperados', async () => {
+  const anunciado = escala('Boreal', {
+    situacao: 'ESPERADA',
+    chegou_em: null,
+    chegada_prevista: '2026-12-26T12:00:00Z',
+  })
+  servidor.use(
+    http.get(`${PORTO}/fila`, () => HttpResponse.json([])),
+    http.get(`${PORTO}/escalas`, () => HttpResponse.json([anunciado])),
+  )
+  const usuario = abrir('/portos/santos/navios')
+
+  expect(await screen.findByRole('cell', { name: /Prevista para/ })).toBeVisible()
+  await usuario.click(screen.getByRole('button', { name: 'Editar Boreal' }))
+  expect(screen.getByLabelText('Previsão de chegada')).toBeVisible()
 })

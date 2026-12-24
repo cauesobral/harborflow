@@ -2,7 +2,8 @@
 
 from app.banco import Documento
 from app.dominio.berco import Berco
-from app.dominio.escala import Carga, Escala, Navio, TipoCarga
+from app.dominio.escala import Carga, Escala, Navio, SituacaoDaEscala, TipoCarga
+from app.dominio.movimentacao import Evento, LinhaDoTempo, Marco
 from app.dominio.risco import CondicaoClimatica, CondicoesDoPorto, JanelaDeMare, LimitesDeAlerta
 
 
@@ -15,6 +16,32 @@ def para_escala(documento: Documento) -> Escala:
         chegou_em=documento["chegou_em"],
         id=str(documento["_id"]),
     )
+
+
+# Campo da atracação em que fica o horário de cada evento
+CAMPOS_DA_ATRACACAO = {
+    Evento.ATRACACAO: "inicio",
+    Evento.INICIO_DA_OPERACAO: "operacao_inicio",
+    Evento.FIM_DA_OPERACAO: "operacao_fim",
+    Evento.DESATRACACAO: "fim",
+}
+
+
+def para_linha_do_tempo(documento: Documento) -> LinhaDoTempo:
+    atracacao = documento.get("atracacao") or {}
+    horarios = [(Evento.CHEGADA, documento.get("chegou_em"))]
+    horarios += [(evento, atracacao.get(campo)) for evento, campo in CAMPOS_DA_ATRACACAO.items()]
+    return LinhaDoTempo([Marco(evento, em) for evento, em in horarios if em is not None])
+
+
+def com_andamento(documento: Documento) -> Documento:
+    """Acrescenta à escala o que pode ser registrado em seguida e os tempos já decorridos."""
+    linha = para_linha_do_tempo(documento)
+    return {
+        **documento,
+        "proximos_eventos": linha.proximos(SituacaoDaEscala(documento["situacao"])),
+        "tempos": linha.tempos(),
+    }
 
 
 def para_berco(documento: Documento, *, ocupado: bool = False) -> Berco:

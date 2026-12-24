@@ -7,9 +7,21 @@ from pymongo.database import Database
 from app.banco import Documento
 from app.dominio.escala import SituacaoDaEscala
 
+CAMPOS_CONFERIDOS = (
+    "_id",
+    "porto_id",
+    "situacao",
+    "navio",
+    "carga",
+    "calado_m",
+    "chegada_prevista",
+    "chegou_em",
+    "atracacao",
+)
+
 
 class RepositorioDeEscalas:
-    """Cada mudança de situação confere a situação atual no próprio filtro da escrita.
+    """Cada mudança confere, no próprio filtro da escrita, se a escala ainda é a que foi lida.
 
     Assim, dois pedidos simultâneos nunca aplicam a mesma mudança: o segundo não encontra o
     documento e recebe None.
@@ -25,9 +37,10 @@ class RepositorioDeEscalas:
         self, porto_id: str, situacao: SituacaoDaEscala, pular: int = 0, limite: int = 0
     ) -> list[Documento]:
         """Da chegada mais antiga para a mais nova. `limite` zero traz todas."""
+        chegada = "chegada_prevista" if situacao == SituacaoDaEscala.ESPERADA else "chegou_em"
         return (
             self._escalas.find({"porto_id": porto_id, "situacao": situacao})
-            .sort([("chegou_em", ASCENDING), ("_id", ASCENDING)])
+            .sort([(chegada, ASCENDING), ("_id", ASCENDING)])
             .skip(pular)
             .limit(limite)
             .to_list()
@@ -52,40 +65,35 @@ class RepositorioDeEscalas:
             filtro["situacao"] = SituacaoDaEscala.ATRACADA
         return self._escalas.find_one(filtro, {"_id": 1}) is not None
 
+    def ha_outro_navio(
+        self, berco_id: ObjectId, inicio: datetime, fim: datetime | None, exceto: ObjectId
+    ) -> bool:
+        """Se outra escala ocupou o berço em parte do período. `fim` None vai até agora."""
+        filtro: Documento = {
+            "_id": {"$ne": exceto},
+            "atracacao.berco_id": berco_id,
+            "$or": [{"atracacao.fim": None}, {"atracacao.fim": {"$gt": inicio}}],
+        }
+        if fim:
+            filtro["atracacao.inicio"] = {"$lt": fim}
+        return self._escalas.find_one(filtro, {"_id": 1}) is not None
+
     def inserir(self, escala: Documento) -> Documento:
         self._escalas.insert_one(escala)
         return escala
 
-    def alterar_na_fila(
-        self, porto_id: str, escala_id: ObjectId, campos: Documento
+    def alterar(
+        self, lida: Documento, campos: Documento, registro: Documento | None = None
     ) -> Documento | None:
-        return self._escalas.find_one_and_update(
-            {"_id": escala_id, "porto_id": porto_id, "situacao": SituacaoDaEscala.NA_FILA},
-            {"$set": campos},
-            return_document=ReturnDocument.AFTER,
-        )
-
-    def atracar(self, escala: Documento, atracacao: Documento) -> Documento | None:
-        """Atraca a escala se ela não mudou desde a leitura.
+        """Altera a escala se ela não mudou desde a leitura, e guarda o registro do evento.
 
         O índice único parcial lança `DuplicateKeyError` se o berço já estiver ocupado.
         """
-        lida = {campo: escala[campo] for campo in ("_id", "porto_id", "navio", "carga", "calado_m")}
+        mudanca: Documento = {"$set": campos}
+        if registro:
+            mudanca["$push"] = {"registros": registro}
         return self._escalas.find_one_and_update(
-            {**lida, "situacao": SituacaoDaEscala.NA_FILA},
-            {"$set": {"situacao": SituacaoDaEscala.ATRACADA, "atracacao": atracacao}},
+            {campo: lida.get(campo) for campo in CAMPOS_CONFERIDOS},
+            mudanca,
             return_document=ReturnDocument.AFTER,
         )
-
-    def liberar(self, porto_id: str, escala_id: ObjectId, fim: datetime) -> Documento | None:
-        return self._escalas.find_one_and_update(
-            {"_id": escala_id, "porto_id": porto_id, "situacao": SituacaoDaEscala.ATRACADA},
-            {"$set": {"situacao": SituacaoDaEscala.CONCLUIDA, "atracacao.fim": fim}},
-            return_document=ReturnDocument.AFTER,
-        )
-
-    def liberar_todas(self, porto_id: str, fim: datetime) -> int:
-        return self._escalas.update_many(
-            {"porto_id": porto_id, "situacao": SituacaoDaEscala.ATRACADA},
-            {"$set": {"situacao": SituacaoDaEscala.CONCLUIDA, "atracacao.fim": fim}},
-        ).modified_count

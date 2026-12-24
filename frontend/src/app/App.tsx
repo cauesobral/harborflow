@@ -7,6 +7,7 @@ import { Usuarios } from '@/funcionalidades/administracao/Usuarios'
 import { PaginaDeBercos } from '@/funcionalidades/bercos/PaginaDeBercos'
 import { PaginaDeNavios } from '@/funcionalidades/escalas/PaginaDeNavios'
 import { PaginaDeHistorico } from '@/funcionalidades/historico/PaginaDeHistorico'
+import { PaginaDeMovimentacao } from '@/funcionalidades/movimentacao/PaginaDeMovimentacao'
 import { PaginaDoPainel } from '@/funcionalidades/painel/PaginaDoPainel'
 import { PaginaDePoliticas } from '@/funcionalidades/politicas/PaginaDePoliticas'
 import { PaginaDeCadastro } from '@/funcionalidades/sessao/PaginaDeCadastro'
@@ -39,6 +40,7 @@ function AreaRestrita() {
           <Routes>
             <Route path="/portos/:portoId" element={<Layout usuario={usuario} />}>
               <Route path="painel" element={<PaginaDoPainel />} />
+              <Route path="movimentacao" element={<PaginaDeMovimentacao />} />
               <Route path="navios" element={<PaginaDeNavios />} />
               <Route path="politicas" element={<PaginaDePoliticas />} />
               <Route path="historico" element={<PaginaDeHistorico />} />

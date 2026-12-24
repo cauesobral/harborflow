@@ -5,16 +5,18 @@ from fastapi import APIRouter, status
 
 from app.dependencias import Operacao, PortoPermitido, UsuarioAtual
 from app.dominio.escala import SituacaoDaEscala
+from app.dominio.movimentacao import Evento
 from app.dominio.politicas import NomeDaPolitica
 from app.esquemas.comum import IdRecebido, Limite, Pagina
 from app.esquemas.operacao import (
     AtracacaoEntrada,
+    CorrecaoEntrada,
     EscalaAlteracao,
     EscalaEntrada,
     EscalaNaFila,
     EscalaSaida,
+    EventoEntrada,
     PainelSaida,
-    TurnoSaida,
 )
 
 rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
@@ -22,7 +24,7 @@ rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
 
 @rotas.get("/painel", response_model=PainelSaida)
 def ver_painel(porto: PortoPermitido, operacao: Operacao) -> Any:
-    """Clima, maré, fila na ordem da política padrão, berços e próxima atracação sugerida."""
+    """Condições do porto, navios esperados, fila, berços e próxima atracação sugerida."""
     return operacao.painel(porto, datetime.now(UTC))
 
 
@@ -47,16 +49,64 @@ def listar_escalas(
 
 
 @rotas.post("/escalas", response_model=EscalaSaida, status_code=status.HTTP_201_CREATED)
-def incluir_na_fila(entrada: EscalaEntrada, porto: PortoPermitido, operacao: Operacao) -> Any:
-    return operacao.incluir_na_fila(porto["_id"], entrada.model_dump(), datetime.now(UTC))
+def incluir_escala(
+    entrada: EscalaEntrada, porto: PortoPermitido, usuario: UsuarioAtual, operacao: Operacao
+) -> Any:
+    return operacao.incluir(porto["_id"], entrada.model_dump(), usuario["_id"], datetime.now(UTC))
 
 
 @rotas.patch("/escalas/{escala_id}", response_model=EscalaSaida)
 def alterar_escala(
     escala_id: IdRecebido, entrada: EscalaAlteracao, porto: PortoPermitido, operacao: Operacao
 ) -> Any:
-    """Altera ou cancela um navio que ainda está na fila."""
-    return operacao.alterar_na_fila(porto["_id"], escala_id, entrada.model_dump(exclude_none=True))
+    """Altera ou cancela um navio que ainda não atracou."""
+    return operacao.alterar_antes_de_atracar(
+        porto["_id"], escala_id, entrada.model_dump(exclude_none=True)
+    )
+
+
+@rotas.post("/escalas/{escala_id}/eventos", response_model=EscalaSaida)
+def registrar_evento(
+    escala_id: IdRecebido,
+    entrada: EventoEntrada,
+    porto: PortoPermitido,
+    usuario: UsuarioAtual,
+    operacao: Operacao,
+) -> Any:
+    """Registra a chegada, o início ou o fim da operação, ou a saída do navio.
+
+    Responde 409 se o evento não couber na situação atual e 422 se o horário for futuro ou
+    anterior ao do último evento.
+    """
+    return operacao.registrar(
+        porto["_id"],
+        escala_id,
+        entrada.evento,
+        entrada.ocorrido_em,
+        usuario["_id"],
+        datetime.now(UTC),
+    )
+
+
+@rotas.patch("/escalas/{escala_id}/eventos/{evento}", response_model=EscalaSaida)
+def corrigir_evento(
+    escala_id: IdRecebido,
+    evento: Evento,
+    entrada: CorrecaoEntrada,
+    porto: PortoPermitido,
+    usuario: UsuarioAtual,
+    operacao: Operacao,
+) -> Any:
+    """Corrige o horário de um evento. O valor anterior continua em `registros`."""
+    return operacao.corrigir(
+        porto["_id"],
+        escala_id,
+        evento,
+        entrada.ocorrido_em,
+        entrada.motivo,
+        usuario["_id"],
+        datetime.now(UTC),
+    )
 
 
 @rotas.post("/atracacoes", response_model=EscalaSaida, status_code=status.HTTP_201_CREATED)
@@ -72,20 +122,10 @@ def atracar(
         entrada.escala_id,
         entrada.berco_id,
         entrada.politica,
+        entrada.ocorrido_em,
         usuario["_id"],
         datetime.now(UTC),
     )
-
-
-@rotas.post("/atracacoes/{escala_id}/liberacao", response_model=EscalaSaida)
-def liberar_berco(escala_id: IdRecebido, porto: PortoPermitido, operacao: Operacao) -> Any:
-    return operacao.liberar(porto["_id"], escala_id, datetime.now(UTC))
-
-
-@rotas.post("/turnos", response_model=TurnoSaida)
-def avancar_turno(porto: PortoPermitido, operacao: Operacao) -> TurnoSaida:
-    """Libera todos os berços ocupados do porto."""
-    return TurnoSaida(bercos_liberados=operacao.avancar_turno(porto["_id"], datetime.now(UTC)))
 
 
 @rotas.get("/historico", response_model=list[EscalaSaida])

@@ -2,7 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type Escala, ler, type Politica } from '@/api/cliente'
 import { chaveDoPorto, useOperacao } from '@/app/porto'
 
-export type DadosDoNavio = Pick<Escala, 'navio' | 'carga' | 'calado_m'>
+export type DadosDoNavio = Pick<Escala, 'navio' | 'carga' | 'calado_m'> & {
+  chegada_prevista?: string
+  chegou_em?: string
+}
 
 export function useFila(portoId: string, politica: Politica) {
   return useQuery({
@@ -16,21 +19,35 @@ export function useFila(portoId: string, politica: Politica) {
   })
 }
 
+export function useEsperadas(portoId: string) {
+  return useQuery({
+    queryKey: [...chaveDoPorto(portoId), 'esperadas'],
+    queryFn: () =>
+      ler(
+        api.GET('/api/v1/portos/{porto_id}/escalas', {
+          params: { path: { porto_id: portoId }, query: { situacao: 'ESPERADA', limite: 100 } },
+        }),
+      ),
+  })
+}
+
 export const useSalvarNavio = (portoId: string) =>
-  useOperacao(portoId, ({ id, dados }: { id?: string; dados: DadosDoNavio }) =>
-    id
-      ? ler(
-          api.PATCH('/api/v1/portos/{porto_id}/escalas/{escala_id}', {
-            params: { path: { porto_id: portoId, escala_id: id } },
-            body: dados,
-          }),
-        )
-      : ler(
-          api.POST('/api/v1/portos/{porto_id}/escalas', {
-            params: { path: { porto_id: portoId } },
-            body: dados,
-          }),
-        ),
+  useOperacao(
+    portoId,
+    ({ id, dados: { chegou_em, ...dados } }: { id?: string; dados: DadosDoNavio }) =>
+      id
+        ? ler(
+            api.PATCH('/api/v1/portos/{porto_id}/escalas/{escala_id}', {
+              params: { path: { porto_id: portoId, escala_id: id } },
+              body: dados,
+            }),
+          )
+        : ler(
+            api.POST('/api/v1/portos/{porto_id}/escalas', {
+              params: { path: { porto_id: portoId } },
+              body: { ...dados, chegou_em },
+            }),
+          ),
   )
 
 export const useCancelarEscala = (portoId: string) =>

@@ -12,8 +12,8 @@ from app.dominio.politicas import (
 from app.dominio.risco import CondicoesDoPorto, JanelaDeMare, LimitesDeAlerta
 from tests.dominio.fabricas import escala
 
-GRANELEIRO = escala("G", calado_m=11.2, tipo=TipoCarga.GRANEL, horas_depois=0)
-PETROLEIRO = escala("P", calado_m=13.8, tipo=TipoCarga.PETROLEO, horas_depois=1)
+GRANELEIRO = escala("G", calado_m=11.2, tipo=TipoCarga.GRANEL_SOLIDO, horas_depois=0)
+PETROLEIRO = escala("P", calado_m=13.8, tipo=TipoCarga.GRANEL_LIQUIDO, horas_depois=1)
 CONTEINEIRO = escala("C", calado_m=12.5, tipo=TipoCarga.CONTEINERES, horas_depois=2)
 FILA = [CONTEINEIRO, GRANELEIRO, PETROLEIRO]
 
@@ -72,15 +72,15 @@ def test_ordenar_nao_altera_a_fila_original() -> None:
 
 
 def test_sugestao_pula_navio_bloqueado() -> None:
-    b1 = berco("B1", TipoCarga.GRANEL, TipoCarga.PETROLEO)
+    b1 = berco("B1", TipoCarga.GRANEL_SOLIDO, TipoCarga.GRANEL_LIQUIDO)
 
     assert PorPrioridadeDeCarga().sugerir(FILA, [b1], MARE_BAIXA) == (GRANELEIRO, b1)
 
 
 def test_sugestao_usa_o_primeiro_berco_compativel_e_livre() -> None:
-    ocupado = berco("B1", TipoCarga.PETROLEO, ocupado=True)
-    incompativel = berco("B2", TipoCarga.GRANEL)
-    livre = berco("B3", TipoCarga.PETROLEO)
+    ocupado = berco("B1", TipoCarga.GRANEL_LIQUIDO, ocupado=True)
+    incompativel = berco("B2", TipoCarga.GRANEL_SOLIDO)
+    livre = berco("B3", TipoCarga.GRANEL_LIQUIDO)
 
     sugestao = PorPrioridadeDeCarga().sugerir(
         [PETROLEIRO], [ocupado, incompativel, livre], SEM_DADOS
@@ -90,7 +90,7 @@ def test_sugestao_usa_o_primeiro_berco_compativel_e_livre() -> None:
 
 
 def test_sem_berco_ou_sem_fila_nao_ha_sugestao() -> None:
-    b1 = berco("B1", TipoCarga.GRANEL)
+    b1 = berco("B1", TipoCarga.GRANEL_SOLIDO)
 
     assert PorOrdemDeChegada().sugerir(FILA, [], SEM_DADOS) is None
     assert PorOrdemDeChegada().sugerir([], [b1], SEM_DADOS) is None

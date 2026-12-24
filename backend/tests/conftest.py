@@ -169,3 +169,23 @@ def visitante(cliente: TestClient, pronto: Database[Documento]) -> TestClient:
 def admin(cliente: TestClient) -> TestClient:
     assert entrar(cliente, "admin") == 200
     return cliente
+
+
+@pytest.fixture
+def operador(cliente: TestClient) -> TestClient:
+    assert entrar(cliente, "marina") == 200
+    return cliente
+
+
+@pytest.fixture
+def bercos(pronto: Database[Documento]) -> list[str]:
+    """B2 e B10 em Santos: o primeiro aceita granel e contêineres; o segundo, só petróleo."""
+    comum = {"porto_id": "santos", "comprimento_max_m": 300.0, "em_manutencao": False}
+    resultado = pronto["bercos"].insert_many(
+        [
+            {**comum, "identificador": "B10", "tipos_carga": ["GRANEL_LIQUIDO"]},
+            {**comum, "identificador": "B2", "tipos_carga": ["CONTEINERES", "GRANEL_SOLIDO"]},
+        ]
+    )
+    b10, b2 = map(str, resultado.inserted_ids)
+    return [b2, b10]

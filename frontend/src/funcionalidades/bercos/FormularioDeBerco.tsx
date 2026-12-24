@@ -13,9 +13,7 @@ import { positivo, texto } from '@/componentes/validacao'
 const esquema = z.object({
   identificador: texto,
   comprimento_max_m: positivo,
-  tipos_carga: z
-    .array(z.enum(['CONTEINERES', 'GRANEL', 'PETROLEO']))
-    .min(1, 'Escolha ao menos uma carga.'),
+  tipos_carga: z.array(z.enum(TIPOS_DE_CARGA)).min(1, 'Escolha ao menos uma carga.'),
   em_manutencao: z.boolean(),
 })
 type Dados = z.infer<typeof esquema>

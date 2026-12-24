@@ -50,9 +50,10 @@ class PorPrioridadeDeCarga(PoliticaDeAtracacao):
     nome = NomeDaPolitica.PRIORIDADE_DE_CARGA
 
     ORDEM: ClassVar[dict[TipoCarga, int]] = {
-        TipoCarga.PETROLEO: 0,
-        TipoCarga.GRANEL: 1,
+        TipoCarga.GRANEL_LIQUIDO: 0,
+        TipoCarga.GRANEL_SOLIDO: 1,
         TipoCarga.CONTEINERES: 2,
+        TipoCarga.CARGA_GERAL: 3,
     }
 
     def prioridade(self, escala: Escala, condicoes: CondicoesDoPorto) -> int:

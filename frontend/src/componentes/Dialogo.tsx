@@ -33,6 +33,47 @@ export function Dialogo({ titulo, aoFechar, children }: Props) {
   )
 }
 
+/** Janela com campos, mensagem de erro e os botões de voltar e enviar. */
+export function DialogoDeFormulario({
+  titulo,
+  acao,
+  children,
+  ocupado,
+  desabilitado = false,
+  erro,
+  aoEnviar,
+  aoFechar,
+}: Props & {
+  acao: string
+  ocupado: boolean
+  desabilitado?: boolean
+  erro?: string
+  aoEnviar: () => void
+}) {
+  return (
+    <Dialogo titulo={titulo} aoFechar={aoFechar}>
+      <form
+        className="grid gap-5"
+        onSubmit={(evento) => {
+          evento.preventDefault()
+          aoEnviar()
+        }}
+      >
+        {children}
+        <MensagemDeErro>{erro}</MensagemDeErro>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Botao variante="secundario" onClick={aoFechar}>
+            Voltar
+          </Botao>
+          <Botao type="submit" ocupado={ocupado} disabled={desabilitado}>
+            {acao}
+          </Botao>
+        </div>
+      </form>
+    </Dialogo>
+  )
+}
+
 export function Confirmacao({
   titulo,
   acao,

@@ -56,18 +56,25 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
     await entrar(page, OPERADORA)
     await expect(page.getByRole('link', { name: 'Administração' })).toBeHidden()
     await page.getByRole('button', { name: 'Atracar MSC Aurora' }).first().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Atracar' }).click()
     await expect(page.getByText('MSC Aurora atracou no B1.')).toBeVisible()
     await expect(
       page.getByRole('heading', { name: 'Próxima atracação: NYK Argus no B2' }),
     ).toBeVisible()
   })
 
-  await test.step('libera o berço, e a operação vai para o histórico', async () => {
-    await page.getByRole('button', { name: 'Liberar B1, MSC Aurora' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Liberar' }).click()
-    await expect(page.getByText('B1 liberado.')).toBeVisible()
+  await test.step('registra a operação e a saída, e a escala vai para o histórico', async () => {
+    await page.getByRole('link', { name: 'Movimentação' }).click()
+    for (const acao of ['Iniciar operação', 'Encerrar operação', 'Registrar saída']) {
+      await page.getByRole('button', { name: `${acao}: MSC Aurora` }).click()
+      await page.getByRole('dialog').getByRole('button', { name: acao }).click()
+      await expect(page.getByRole('dialog')).toBeHidden()
+    }
     await page.getByRole('link', { name: 'Histórico' }).click()
     await expect(page.getByRole('row', { name: /MSC Aurora.*B1.*Ordem de chegada/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Diário: MSC Aurora' }).click()
+    await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(4)
+    await conferirAcessibilidade(page)
   })
 })
 
@@ -96,6 +103,7 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
 
   for (const caminho of [
     'painel',
+    'movimentacao',
     'navios',
     'politicas',
     'historico',
@@ -132,7 +140,7 @@ test('quem se cadastra só consulta até o administrador liberar a operação', 
   await page.getByLabel('Não sou um robô').check()
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
-  expect((await page.request.post('/api/v1/portos/rio/turnos')).status()).toBe(403)
+  expect((await page.request.post('/api/v1/portos/rio/escalas')).status()).toBe(403)
   await page.getByRole('button', { name: 'Sair' }).click()
 
   await entrar(page, ADMIN)
@@ -154,15 +162,15 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   await page.getByRole('button', { name: 'Ver demonstração' }).click()
   await expect(page.getByLabel('Porto', { exact: true })).toBeVisible()
 
-  for (const caminho of ['painel', 'navios', 'politicas', 'historico']) {
+  for (const caminho of ['painel', 'movimentacao', 'navios', 'politicas', 'historico']) {
     await page.goto(`/portos/rio/${caminho}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText('Carregando…')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Atracar|Liberar|Incluir|Editar/ })).toHaveCount(
-      0,
-    )
+    await expect(
+      page.getByRole('button', { name: /Atracar|Registrar|Iniciar|Encerrar|Incluir|Editar/ }),
+    ).toHaveCount(0)
     await conferirAcessibilidade(page)
   }
-  const resposta = await page.request.post('/api/v1/portos/rio/turnos')
+  const resposta = await page.request.post('/api/v1/portos/rio/escalas')
   expect(resposta.status()).toBe(403)
 })

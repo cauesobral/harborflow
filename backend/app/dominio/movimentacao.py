@@ -1,0 +1,118 @@
+"""Movimentação de uma escala: os fatos registrados com data e hora, da chegada à saída."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from enum import StrEnum
+from itertools import pairwise
+
+from app.dominio.escala import SituacaoDaEscala
+
+# O relógio do computador de quem registra pode estar um pouco adiantado
+TOLERANCIA = timedelta(minutes=5)
+
+
+class Evento(StrEnum):
+    CHEGADA = "CHEGADA"  # entrada na área de fundeio; define a posição na fila
+    ATRACACAO = "ATRACACAO"
+    INICIO_DA_OPERACAO = "INICIO_DA_OPERACAO"
+    FIM_DA_OPERACAO = "FIM_DA_OPERACAO"
+    DESATRACACAO = "DESATRACACAO"
+
+
+SEGUINTES: dict[Evento, tuple[Evento, ...]] = {
+    Evento.CHEGADA: (Evento.ATRACACAO,),
+    # Um navio pode sair sem operar, por exemplo depois de só abastecer
+    Evento.ATRACACAO: (Evento.INICIO_DA_OPERACAO, Evento.DESATRACACAO),
+    Evento.INICIO_DA_OPERACAO: (Evento.FIM_DA_OPERACAO,),
+    Evento.FIM_DA_OPERACAO: (Evento.DESATRACACAO,),
+    Evento.DESATRACACAO: (),
+}
+
+
+class HorarioInvalido(ValueError):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class Marco:
+    evento: Evento
+    em: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class Tempos:
+    """Tempos da metodologia da ANTAQ, em horas. None enquanto a etapa não terminou."""
+
+    espera_para_atracar_h: float | None = None
+    espera_para_operar_h: float | None = None
+    operacao_h: float | None = None
+    espera_para_sair_h: float | None = None
+
+    @property
+    def atracado_h(self) -> float | None:
+        return _somar(self.espera_para_operar_h, self.operacao_h, self.espera_para_sair_h)
+
+    @property
+    def estadia_h(self) -> float | None:
+        return _somar(self.espera_para_atracar_h, self.atracado_h)
+
+
+# Em que tempo entra o intervalo que começa em cada evento
+ETAPAS: dict[Evento, str] = {
+    Evento.CHEGADA: "espera_para_atracar_h",
+    Evento.ATRACACAO: "espera_para_operar_h",
+    Evento.INICIO_DA_OPERACAO: "operacao_h",
+    Evento.FIM_DA_OPERACAO: "espera_para_sair_h",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class LinhaDoTempo:
+    marcos: Sequence[Marco]
+
+    def proximos(self, situacao: SituacaoDaEscala) -> tuple[Evento, ...]:
+        if situacao == SituacaoDaEscala.ESPERADA:
+            return (Evento.CHEGADA,)
+        if situacao in (SituacaoDaEscala.CONCLUIDA, SituacaoDaEscala.CANCELADA):
+            return ()
+        return SEGUINTES[self.marcos[-1].evento]
+
+    def conferir(self, em: datetime, agora: datetime) -> None:
+        """Um evento novo não pode ser futuro nem anterior ao último registrado."""
+        _conferir_intervalo(em, self.marcos[-1].em if self.marcos else None, None, agora)
+
+    def conferir_correcao(self, evento: Evento, em: datetime, agora: datetime) -> datetime:
+        """Confere o novo horário entre os eventos vizinhos e devolve o anterior."""
+        posicoes = [i for i, marco in enumerate(self.marcos) if marco.evento == evento]
+        if not posicoes:
+            raise HorarioInvalido("Este evento ainda não foi registrado.")
+        i = posicoes[-1]
+        antes = self.marcos[i - 1].em if i > 0 else None
+        depois = self.marcos[i + 1].em if i + 1 < len(self.marcos) else None
+        _conferir_intervalo(em, antes, depois, agora)
+        return self.marcos[i].em
+
+    def tempos(self) -> Tempos:
+        horas: dict[str, float] = {}
+        for marco, seguinte in pairwise(self.marcos):
+            if etapa := ETAPAS.get(marco.evento):
+                duracao = (seguinte.em - marco.em) / timedelta(hours=1)
+                horas[etapa] = horas.get(etapa, 0.0) + duracao
+        return Tempos(**horas)
+
+
+def _conferir_intervalo(
+    em: datetime, antes: datetime | None, depois: datetime | None, agora: datetime
+) -> None:
+    if em > agora + TOLERANCIA:
+        raise HorarioInvalido("O horário não pode estar no futuro.")
+    if antes and em < antes:
+        raise HorarioInvalido("O horário é anterior ao do evento que veio antes.")
+    if depois and em > depois:
+        raise HorarioInvalido("O horário é posterior ao do evento que veio depois.")
+
+
+def _somar(*horas: float | None) -> float | None:
+    conhecidas = [valor for valor in horas if valor is not None]
+    return sum(conhecidas) if conhecidas else None
