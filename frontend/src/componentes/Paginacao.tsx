@@ -1,0 +1,55 @@
+import { keepPreviousData, type QueryKey, useQuery } from '@tanstack/react-query'
+import { type ReactNode, useState } from 'react'
+import { Botao } from './Botao'
+import { Consulta, Vazio } from './Estados'
+
+const POR_PAGINA = 20
+
+type Props<T> = {
+  chave: QueryKey
+  buscar: (pagina: { pagina: number; limite: number }) => Promise<T[]>
+  vazio: string
+  children: (itens: T[]) => ReactNode
+}
+
+/** A API não informa o total: há próxima página enquanto a atual vier cheia. */
+export function ListaPaginada<T>({ chave, buscar, vazio, children }: Props<T>) {
+  const [pagina, setPagina] = useState(1)
+  const consulta = useQuery({
+    queryKey: [...chave, pagina],
+    queryFn: () => buscar({ pagina, limite: POR_PAGINA }),
+    placeholderData: keepPreviousData,
+  })
+  return (
+    <Consulta consulta={consulta}>
+      {(itens) => (
+        <>
+          {itens.length > 0 ? (
+            children(itens)
+          ) : (
+            <Vazio>{pagina === 1 ? vazio : 'Não há mais registros.'}</Vazio>
+          )}
+          {(pagina > 1 || itens.length === POR_PAGINA) && (
+            <nav aria-label="Páginas" className="mt-5 flex items-center gap-4">
+              <Botao
+                variante="secundario"
+                disabled={pagina === 1}
+                onClick={() => setPagina(pagina - 1)}
+              >
+                Anterior
+              </Botao>
+              <span>Página {pagina}</span>
+              <Botao
+                variante="secundario"
+                disabled={itens.length < POR_PAGINA || consulta.isPlaceholderData}
+                onClick={() => setPagina(pagina + 1)}
+              >
+                Próxima
+              </Botao>
+            </nav>
+          )}
+        </>
+      )}
+    </Consulta>
+  )
+}

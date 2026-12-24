@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
 import { api, ler, type Porto, type Usuario } from '@/api/cliente'
 
@@ -16,3 +16,15 @@ export type ContextoDoPorto = { porto: Porto; usuario: Usuario }
 
 /** Porto da URL e usuário conectado, já validados pelo layout. */
 export const usePorto = () => useOutletContext<ContextoDoPorto>()
+
+/** Recarrega o porto também quando falha: um 409 indica que outra pessoa mudou a fila. */
+export function useOperacao<Entrada, Saida>(
+  portoId: string,
+  mutationFn: (entrada: Entrada) => Promise<Saida>,
+) {
+  const consultas = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => consultas.invalidateQueries({ queryKey: chaveDoPorto(portoId) }),
+  })
+}

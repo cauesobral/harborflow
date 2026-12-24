@@ -1,6 +1,9 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Consulta } from '@/componentes/Estados'
+import { PaginaDeNavios } from '@/funcionalidades/escalas/PaginaDeNavios'
+import { PaginaDeHistorico } from '@/funcionalidades/historico/PaginaDeHistorico'
 import { PaginaDoPainel } from '@/funcionalidades/painel/PaginaDoPainel'
+import { PaginaDePoliticas } from '@/funcionalidades/politicas/PaginaDePoliticas'
 import { PaginaDeLogin } from '@/funcionalidades/sessao/PaginaDeLogin'
 import { useSessao } from '@/funcionalidades/sessao/sessao'
 import { Layout } from './Layout'
@@ -25,6 +28,9 @@ function AreaRestrita() {
           <Routes>
             <Route path="/portos/:portoId" element={<Layout usuario={usuario} />}>
               <Route path="painel" element={<PaginaDoPainel />} />
+              <Route path="navios" element={<PaginaDeNavios />} />
+              <Route path="politicas" element={<PaginaDePoliticas />} />
+              <Route path="historico" element={<PaginaDeHistorico />} />
               <Route path="*" element={<Navigate to="../painel" replace />} />
               <Route index element={<Navigate to="painel" replace />} />
             </Route>

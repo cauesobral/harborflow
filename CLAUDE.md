@@ -197,7 +197,7 @@ O front em React foi aprovado e vem antes do deploy, em cinco etapas:
 
 1. ~~Base: projeto, marca, tipos gerados, login, layout e CI.~~ Concluída.
 2. ~~Painel: corte do cais, sugestão, condições, atracação e liberação.~~ Concluída.
-3. Operação: navios, políticas e histórico.
+3. ~~Operação: navios, políticas e histórico.~~ Concluída.
 4. Administração: berços, usuários, acessos e limites.
 5. Acabamento: teste do fluxo completo, acessibilidade, celular e README.
 

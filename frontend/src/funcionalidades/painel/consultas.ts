@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { api, ler, type Politica } from '@/api/cliente'
-import { chaveDoPorto } from '@/app/porto'
+import { chaveDoPorto, useOperacao } from '@/app/porto'
 
 const UM_MINUTO = 60_000
 
@@ -10,18 +10,6 @@ export function usePainel(portoId: string) {
     queryFn: () =>
       ler(api.GET('/api/v1/portos/{porto_id}/painel', { params: { path: { porto_id: portoId } } })),
     refetchInterval: UM_MINUTO,
-  })
-}
-
-/** Recarrega o porto também quando falha: um 409 indica que outra pessoa mudou a fila. */
-function useOperacao<Entrada, Saida>(
-  portoId: string,
-  mutationFn: (entrada: Entrada) => Promise<Saida>,
-) {
-  const consultas = useQueryClient()
-  return useMutation({
-    mutationFn,
-    onSettled: () => consultas.invalidateQueries({ queryKey: chaveDoPorto(portoId) }),
   })
 }
 

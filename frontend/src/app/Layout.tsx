@@ -8,6 +8,9 @@ import { type ContextoDoPorto, usePortos } from './porto'
 
 const PAGINAS: { caminho: string; nome: string; soAdministrador?: boolean }[] = [
   { caminho: 'painel', nome: 'Painel' },
+  { caminho: 'navios', nome: 'Navios' },
+  { caminho: 'politicas', nome: 'Políticas' },
+  { caminho: 'historico', nome: 'Histórico' },
 ]
 
 export function Layout({ usuario }: { usuario: Usuario }) {
