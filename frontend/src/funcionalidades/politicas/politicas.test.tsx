@@ -19,10 +19,12 @@ test('o administrador troca a política do porto', async () => {
   )
   const usuario = abrir('/portos/santos/politicas')
 
-  await usuario.click(await screen.findByRole('button', { name: 'Usar Maré' }))
+  await usuario.click(await screen.findByRole('button', { name: 'Usar esta política: Maré' }))
 
-  expect(await screen.findByRole('button', { name: 'Usar Ordem de chegada' })).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'Usar Maré' })).not.toBeInTheDocument()
+  expect(
+    await screen.findByRole('button', { name: 'Usar esta política: Ordem de chegada' }),
+  ).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Usar esta política: Maré' })).not.toBeInTheDocument()
 })
 
 test('o operador só compara', async () => {

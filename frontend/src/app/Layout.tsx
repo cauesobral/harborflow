@@ -55,7 +55,7 @@ function Cabecalho({
   return (
     <header className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2.5">
       <Link to="painel">
-        <img src="/logo.svg" alt="HarborFlow, ir ao painel" className="h-16" />
+        <img src="/logo.svg" alt="HarborFlow, ir ao painel" className="h-12 sm:h-16" />
       </Link>
       <nav
         aria-label="Principal"

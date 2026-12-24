@@ -10,9 +10,9 @@ O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual b
 
 O repositório tem três partes:
 
-- **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. É o único completo hoje e fica até a versão web cobrir tudo.
-- **`backend/`**: a nova API em FastAPI + MongoDB, em construção. Já tem login, usuários, fila, berços, atracação, histórico, clima e maré.
-- **`frontend/`**: o site em React + TypeScript, em construção.
+- **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. A versão web já cobre tudo o que ele faz; só o remova se Cauê confirmar.
+- **`backend/`**: a API em FastAPI + MongoDB, com login, usuários, fila, berços, atracação, histórico, clima e maré.
+- **`frontend/`**: o site em React + TypeScript.
 
 A logo, o símbolo, o favicon e as cores estão em `docs/marca/`.
 
@@ -23,7 +23,7 @@ A logo, o símbolo, o favicon e as cores estão em `docs/marca/`.
 Requer [uv](https://docs.astral.sh/uv/) e Docker. Detalhes em `backend/README.md`.
 
 ```bash
-# API e MongoDB, a partir da raiz; documentação em http://localhost:8000/docs
+# site (http://localhost:8080), API (http://localhost:8000/docs) e MongoDB, a partir da raiz
 docker compose up --build
 
 # desenvolvimento: só o banco no Docker
@@ -56,6 +56,7 @@ npm run tipos      # depois de mudar um esquema da API
 npm run verificar
 npm test
 npm run build
+npm run test:navegador   # precisa do banco no ar
 ```
 
 ### App desktop (`desktop/`)
@@ -159,7 +160,7 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Consultas de um porto usam a chave `['porto', portoId, ...]`; toda operação recarrega o porto inteiro, também quando falha.
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
-- Os testes abrem o site inteiro com uma API falsa (`src/testes/`).
+- Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 
 ## Decisões
 
@@ -199,6 +200,6 @@ O front em React foi aprovado e vem antes do deploy, em cinco etapas:
 2. ~~Painel: corte do cais, sugestão, condições, atracação e liberação.~~ Concluída.
 3. ~~Operação: navios, políticas e histórico.~~ Concluída.
 4. ~~Administração: berços, usuários, acessos e limites.~~ Concluída.
-5. Acabamento: teste do fluxo completo, acessibilidade, celular e README.
+5. ~~Acabamento: teste do fluxo completo, acessibilidade, celular e README.~~ Concluída.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

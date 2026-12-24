@@ -85,7 +85,7 @@ function BotaoDeUso({ politica }: { politica: Politica }) {
     <Botao
       variante="secundario"
       ocupado={usar.isPending}
-      aria-label={`Usar ${nome}`}
+      aria-label={`Usar esta política: ${nome}`}
       onClick={() =>
         usar.mutate(undefined, {
           onSuccess: () => {

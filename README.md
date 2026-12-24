@@ -22,7 +22,11 @@ Atividade apresentada no componente curricular **Programação Orientada a Objet
 
 ## 📌 Sobre o projeto
 
-O HarborFlow é uma aplicação desktop em Python (Tkinter) para apoiar o operador portuário na decisão de **qual navio atracar, em qual berço e quando**. Ele cruza:
+O HarborFlow apoia o operador portuário na decisão de **qual navio atracar, em qual berço e quando**. Nasceu como aplicação desktop em Python (Tkinter) e ganhou uma versão web, com site em React, API em FastAPI e banco MongoDB.
+
+![Painel do site: corte do cais com os navios atracados em escala de calado, a próxima atracação sugerida, as condições do porto e a fila](docs/painel.png)
+
+Ele cruza:
 
 - a **fila de navios** (calado, tamanho, tipo e volume de carga);
 - os **berços** disponíveis (capacidade, tipos de carga aceitos, status);
@@ -31,7 +35,25 @@ O HarborFlow é uma aplicação desktop em Python (Tkinter) para apoiar o operad
 
 Cada operação de atracação e liberação fica registrada em um histórico persistente.
 
-> Uma versão web está em construção. A API em FastAPI e MongoDB fica em [`backend/`](backend/README.md).
+## 🌐 Versão web
+
+Requer só o Docker. Na raiz do repositório:
+
+```bash
+docker compose up --build -d
+docker compose exec api python -m scripts.criar_admin admin   # escolha a senha
+```
+
+Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com navios e berços de demonstração.
+
+| Parte | Tecnologias | Detalhes |
+|---|---|---|
+| Site | React, TypeScript, Vite, React Query, Tailwind | [`frontend/`](frontend/README.md) |
+| API | Python, FastAPI, Pydantic, PyMongo | [`backend/`](backend/README.md) |
+| Banco | MongoDB | [Modelo e consultas](backend/README.md#banco) |
+| Testes | pytest, Vitest, Playwright, axe | GitHub Actions |
+
+As seções abaixo descrevem o app desktop.
 
 ## ✨ Funcionalidades
 
@@ -95,9 +117,10 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 │   ├── info_paranagua.json  # Porto de Paranaguá
 │   ├── info_suape.json      # Porto de Suape
 │   └── tests/
-├── backend/                 # Nova API em FastAPI e MongoDB
+├── backend/                 # API em FastAPI e MongoDB
+├── frontend/                # Site em React e TypeScript
 ├── docs/                    # Diagrama de classes e marca (logo e cores)
-└── compose.yaml             # API e MongoDB para desenvolvimento
+└── compose.yaml             # Site, API e MongoDB
 ```
 
 ## ⚙️ Requisitos

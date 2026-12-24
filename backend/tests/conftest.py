@@ -61,8 +61,10 @@ class OpenMeteoFalsa:
         self.consultas = 0
 
     def servico(self, banco: Database[Documento]) -> ServicoDePrevisao:
-        http = httpx2.Client(transport=httpx2.MockTransport(self._responder))
-        return ServicoDePrevisao(RepositorioDePrevisoes(banco), OpenMeteo(http))
+        return ServicoDePrevisao(RepositorioDePrevisoes(banco), OpenMeteo(self.cliente_http()))
+
+    def cliente_http(self) -> httpx2.Client:
+        return httpx2.Client(transport=httpx2.MockTransport(self._responder))
 
     def _responder(self, pedido: httpx2.Request) -> httpx2.Response:
         self.consultas += 1

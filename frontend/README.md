@@ -19,7 +19,10 @@ Verificações, as mesmas do CI:
 npm run verificar # lint e formatação, com o Biome
 npm test          # componentes, com uma API falsa
 npm run build     # tipos e versão de produção
+npm run test:navegador # fluxo completo, com o Playwright
 ```
+
+O teste no navegador sobe o site e a API com um banco próprio e previsão do tempo falsa. Ele precisa do MongoDB no ar e do uv; na primeira vez, rode `npx playwright install chromium`. Também confere a acessibilidade de cada tela, com o axe, e se ela cabe em 360 px.
 
 `npm run formatar` corrige o que o Biome sabe corrigir.
 

@@ -1,6 +1,6 @@
 # API do HarborFlow
 
-Back-end do HarborFlow em FastAPI e MongoDB. Está em construção: já tem login, usuários, fila, berços, atracação, histórico, clima e maré. O aplicativo completo ainda é o de desktop, em `desktop/`.
+Back-end do HarborFlow em FastAPI e MongoDB, usado pelo site de [`frontend/`](../frontend/README.md).
 
 ## Rodar com Docker
 
@@ -10,8 +10,9 @@ Na raiz do repositório:
 docker compose up --build
 ```
 
-Isso cria as coleções, importa os portos, navios e berços do app de desktop e sobe a API.
+Isso cria as coleções, importa os portos, navios e berços do app de desktop e sobe a API e o site.
 
+- Site: http://localhost:8080
 - Saúde: http://localhost:8000/api/v1/saude
 - Documentação interativa: http://localhost:8000/docs
 

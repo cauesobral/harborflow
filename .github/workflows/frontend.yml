@@ -11,6 +11,18 @@ permissions:
 jobs:
   verificar:
     runs-on: ubuntu-latest
+    services:
+      banco:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MONGODB_URI: mongodb://localhost:27017
     defaults:
       run:
         working-directory: frontend
@@ -28,3 +40,6 @@ jobs:
       - run: npm run build
       # Os tipos versionados precisam corresponder ao contrato atual da API
       - run: npm run tipos && git diff --exit-code src/api/tipos.gerados.ts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:navegador
+      - run: docker build .
