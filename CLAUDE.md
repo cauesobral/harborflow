@@ -205,7 +205,7 @@ Os commits saem com a identidade Git de Cauê, como autor e committer, e a mensa
 4. ~~Acesso: login, perfis e histórico de acessos.~~ Concluída.
 5. ~~Operação: escalas, berços, atracação e histórico.~~ Concluída.
 6. ~~Clima e maré: previsão por porto, com cache no banco.~~ Concluída.
-7. Deploy: Atlas e Vercel. Configuração pronta; falta Cauê criar o projeto na Vercel e o cluster.
+7. ~~Deploy: Atlas e Vercel, em https://harborflow-seven.vercel.app, com demonstração sem senha.~~ Concluída.
 
 O front em React foi aprovado e vem antes do deploy, em cinco etapas:
 
