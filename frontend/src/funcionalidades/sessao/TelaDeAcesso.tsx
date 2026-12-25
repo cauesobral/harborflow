@@ -1,4 +1,5 @@
 import type { FormEventHandler, ReactNode } from 'react'
+import { Link } from 'react-router'
 import { useTitulo } from '@/componentes/useTitulo'
 
 export const ESTILO_DO_LINK = 'font-medium underline underline-offset-4 hover:text-laranja'
@@ -26,6 +27,13 @@ export function TelaDeAcesso({
       >
         <h1>{titulo}</h1>
         {children}
+        <p className="border-linha border-t pt-4 text-sm text-suave">
+          O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual berço e
+          quando.{' '}
+          <Link to="/privacidade" className={ESTILO_DO_LINK}>
+            Política de Privacidade
+          </Link>
+        </p>
       </form>
     </main>
   )

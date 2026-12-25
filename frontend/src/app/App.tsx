@@ -11,6 +11,7 @@ import { PaginaDeMovimentacao } from '@/funcionalidades/movimentacao/PaginaDeMov
 import { PaginaDoPainel } from '@/funcionalidades/painel/PaginaDoPainel'
 import { PaginaDoPlano } from '@/funcionalidades/plano/PaginaDoPlano'
 import { PaginaDePoliticas } from '@/funcionalidades/politicas/PaginaDePoliticas'
+import { PaginaDePrivacidade } from '@/funcionalidades/privacidade/PaginaDePrivacidade'
 import { PaginaDeCadastro } from '@/funcionalidades/sessao/PaginaDeCadastro'
 import { PaginaDeLogin } from '@/funcionalidades/sessao/PaginaDeLogin'
 import { PaginaDeNovaSenha } from '@/funcionalidades/sessao/PaginaDeNovaSenha'
@@ -27,6 +28,7 @@ export function App() {
       <Route path="/cadastro" element={<PaginaDeCadastro />} />
       <Route path="/esqueci-a-senha" element={<PaginaDeRecuperacao />} />
       <Route path="/nova-senha" element={<PaginaDeNovaSenha />} />
+      <Route path="/privacidade" element={<PaginaDePrivacidade />} />
       <Route path="*" element={<AreaRestrita />} />
     </Routes>
   )

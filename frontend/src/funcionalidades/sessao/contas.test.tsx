@@ -49,7 +49,9 @@ test('sem as chaves na API, o login não mostra o que está desligado', async ()
   abrir('/cadastro') // também leva ao login
 
   expect(await screen.findByRole('button', { name: 'Entrar' })).toBeEnabled()
-  expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Política de Privacidade',
+  ])
   expect(desenhos).toBe(0)
 })
 

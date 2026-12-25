@@ -209,6 +209,7 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
 - `usePodeOperar()` esconde do visitante e do perfil de consulta os botões que alteram dados.
 - Os filtros do Histórico ficam no endereço (`historico/filtros.ts`). Por isso o `BrowserRouter` usa `useTransitions={false}`: em transição, a caixa marcada voltava por um instante ao estado anterior.
+- `/privacidade` é pública e exigida pelo Google. Ela descreve o que a API guarda e por quanto tempo: mudou isso ou um serviço externo, mude a página e a data dela.
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
 - Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 

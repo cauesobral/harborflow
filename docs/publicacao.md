@@ -96,10 +96,19 @@ O plano gratuito aceita [20 conexões e 1 milhão de mensagens por mês](https:/
 Enquanto `GOOGLE_CLIENTE_ID` não existir, o botão **Continuar com o Google** não aparece.
 
 1. **Atualize o banco primeiro.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele aceita contas sem senha e cria o índice que impede duas contas para a mesma pessoa. Sem isso, o banco recusa quem entra pela primeira vez.
-2. **Aplicativo.** Em [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), escolha ou crie um projeto e clique em **Get started**. Informe o nome `HarborFlow`, seu e-mail e o público **External**. Não envie uma logo: ela exige a verificação da marca pelo Google.
+2. **Aplicativo.** Em [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), escolha ou crie um projeto e clique em **Get started**. Informe o nome `HarborFlow`, seu e-mail e o público **External**.
 3. **ID do cliente.** Em [**Clients**](https://console.cloud.google.com/auth/clients), crie um cliente do tipo **Web application**. Em **Authorized JavaScript origins**, inclua `https://harborflow-seven.vercel.app` e, para desenvolvimento, `http://localhost` e `http://localhost:5173`. Deixe **Authorized redirect URIs** vazio.
-4. **Publicação.** Em [**Audience**](https://console.cloud.google.com/auth/audience), clique em **Publish app**. O site só pede nome, e-mail e foto, que [não dependem da lista de testadores](https://support.google.com/cloud/answer/15549945).
-5. **Variável.** Na Vercel, crie `GOOGLE_CLIENTE_ID` com o ID, que termina em `.apps.googleusercontent.com`, só para **Production**, e publique de novo. Ele é público. A chave secreta do cliente não é usada.
+4. **Marca.** Em [**Branding**](https://console.cloud.google.com/auth/branding), preencha os campos abaixo e salve. Não envie uma logo: ela exige a verificação da marca pelo Google.
+
+   | Campo | Valor |
+   |---|---|
+   | Application home page | `https://harborflow-seven.vercel.app` |
+   | Application privacy policy link | `https://harborflow-seven.vercel.app/privacidade` |
+   | Application terms of service link | Vazio |
+   | Authorized domains | `harborflow-seven.vercel.app` |
+
+5. **Publicação.** Em [**Audience**](https://console.cloud.google.com/auth/audience), clique em **Publish app**. Sem a página inicial e a política, o Google recusa. O login já funciona antes disso, com o app em teste: o site só pede nome, e-mail e foto, que [não dependem da lista de testadores](https://support.google.com/cloud/answer/15549945).
+6. **Variável.** Na Vercel, crie `GOOGLE_CLIENTE_ID` com o ID, que termina em `.apps.googleusercontent.com`, só para **Production**, e publique de novo. Ele é público. A chave secreta do cliente não é usada.
 
 Não tem custo nem exige conta de cobrança. Sem a [verificação da marca](https://developers.google.com/identity/verification/authentication-verification), o Google pode mostrar o endereço do site no lugar do nome.
 

@@ -135,13 +135,14 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
     ['cadastro', 'Criar nova conta'],
     ['esqueci-a-senha', 'Esqueci a senha'],
     ['nova-senha#codigo', 'Nova senha'],
+    ['privacidade', 'Política de Privacidade'],
     ['login', 'Entrar'],
   ]) {
     await page.goto(`/${caminho}`)
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 800 })
       await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
-      if (caminho !== 'nova-senha#codigo') {
+      if (caminho !== 'nova-senha#codigo' && caminho !== 'privacidade') {
         await expect(page.getByLabel('Não sou um robô')).toBeVisible()
       }
       await conferirAcessibilidade(page)

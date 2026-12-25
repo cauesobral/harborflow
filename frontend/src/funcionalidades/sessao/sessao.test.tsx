@@ -6,6 +6,19 @@ import { API, admin, escala, marina, painel, santos, servidor, visitante } from 
 
 const semSessao = () => HttpResponse.json({ detail: 'Entre para continuar.' }, { status: 401 })
 
+test('a política de privacidade abre sem sessão, pelo link do login', async () => {
+  servidor.use(http.get(`${API}/sessao`, semSessao))
+  const usuario = abrir('/login')
+
+  await usuario.click(await screen.findByRole('link', { name: 'Política de Privacidade' }))
+
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Política de Privacidade')
+  expect(screen.getByRole('link', { name: /abra um pedido/ })).toHaveAttribute(
+    'href',
+    expect.stringContaining('github.com/cauesobral/harborflow'),
+  )
+})
+
 test('sem sessão, leva ao login e volta à página pedida depois de entrar', async () => {
   let recebido: unknown
   servidor.use(
