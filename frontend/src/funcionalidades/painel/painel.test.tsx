@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import type { Berco, Painel } from '@/api/cliente'
@@ -182,4 +182,26 @@ test('mostra o que o porto não informa e o berço ocupado sem carga', async () 
   expect(screen.getByText('Calado não informado')).toBeVisible()
   expect(screen.getByText('Faltam medidas do navio')).toBeVisible()
   expect(screen.queryByText('Livre')).not.toBeInTheDocument()
+})
+
+test('o cais também aparece em grade, e a escolha vale na próxima visita', async () => {
+  const [b1, b2] = painel().bercos as [Berco, Berco]
+  const boreal = escala('Boreal', { situacao: 'ATRACADA', proximos_eventos: ['FIM_DA_OPERACAO'] })
+  comPainel({ bercos: [{ ...b1, escala: boreal }, b2], sugestao: null })
+  const usuario = abrir('/portos/santos/painel')
+  const cais = within(await screen.findByRole('region', { name: 'Cais' }))
+  expect(cais.getByRole('region', { name: 'Desenho' })).toBeVisible()
+
+  await usuario.click(cais.getByRole('button', { name: 'Grade' }))
+  const grade = within(cais.getByRole('list', { name: 'Grade' }))
+  expect(grade.getAllByRole('listitem')).toHaveLength(2)
+  expect(grade.getByRole('button', { name: 'Encerrar operação: Boreal' })).toBeVisible()
+
+  await usuario.click(cais.getByRole('button', { name: 'Só os livres (1)' }))
+  expect(grade.getByText('B2')).toBeVisible()
+  expect(grade.queryByText('B1')).toBeNull()
+
+  cleanup()
+  abrir('/portos/santos/painel')
+  expect(await screen.findByRole('list', { name: 'Grade' })).toBeVisible()
 })

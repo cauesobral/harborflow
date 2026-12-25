@@ -1,8 +1,11 @@
 import { t } from 'i18next'
-import type { Berco, Escala, EscalaNaFila, Evento, Painel } from '@/api/cliente'
-import { usePodeOperar } from '@/app/porto'
-import { Botao } from '@/componentes/Botao'
-import { acaoDoEvento, metros, metrosExatos, nomeDoBerco } from '@/componentes/formatos'
+import { type RefObject, useRef, useState } from 'react'
+import type { Berco, EscalaNaFila, Painel } from '@/api/cliente'
+import { AbasDeEscolha } from '@/componentes/AbasDeEscolha'
+import { metros, metrosExatos } from '@/componentes/formatos'
+import { type AoRegistrar, estaLivre, NomeDoBerco, ProximoPasso, SituacaoDoBerco } from './berco'
+import { GradeDosBercos } from './GradeDosBercos'
+import { useFaixaVisivel, useVisaoDoCais } from './visaoDoCais'
 
 // Medidas do desenho, em pixels. A altura é fixa e a escala vertical acompanha a profundidade.
 const AR = 58
@@ -17,50 +20,168 @@ const MENOR_ESCALA_M = 300
 type Props = {
   painel: Painel
   sugerido?: EscalaNaFila
-  aoRegistrar: (escala: Escala, evento: Evento) => void
+  aoRegistrar: AoRegistrar
+}
+
+/** Os berços do porto, em desenho ou em grade. A escolha vale para as próximas visitas. */
+export function Cais({ painel, sugerido, aoRegistrar }: Props) {
+  const { bercos, sugestao } = painel
+  const [visao, setVisao] = useVisaoDoCais()
+  const [soLivres, setSoLivres] = useState(false)
+  const desenho = useRef<HTMLElement>(null)
+  const livres = bercos.filter(estaLivre)
+  const mostrados = soLivres ? livres : bercos
+  const faixa = useFaixaVisivel(desenho, mostrados.length, visao)
+
+  return (
+    <section aria-label={t('cais.titulo')} className="bg-creme">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pb-3 [--fundo-da-aba:white]">
+        <div className="flex flex-wrap gap-x-6 gap-y-1">
+          <AbasDeEscolha
+            legenda={t('cais.visao')}
+            escolhida={visao}
+            opcoes={[
+              { id: 'desenho', nome: t('cais.desenho') },
+              { id: 'grade', nome: t('cais.grade') },
+            ]}
+            aoEscolher={setVisao}
+          />
+          <AbasDeEscolha
+            legenda={t('cais.quais')}
+            escolhida={soLivres ? 'livres' : 'todos'}
+            opcoes={[
+              { id: 'todos', nome: t('cais.todos', { total: bercos.length }) },
+              { id: 'livres', nome: t('cais.livres', { total: livres.length }) },
+            ]}
+            aoEscolher={(quais) => setSoLivres(quais === 'livres')}
+          />
+        </div>
+        {visao === 'desenho' && faixa.rola && (
+          <div className="flex items-center gap-2 text-suave">
+            {t('cais.visiveis', { ...faixa, total: mostrados.length })}
+            <Seta sentido={-1} parada={faixa.primeiro === 1} desenho={desenho} />
+            <Seta sentido={1} parada={faixa.ultimo === mostrados.length} desenho={desenho} />
+          </div>
+        )}
+      </div>
+      {mostrados.length === 0 ? (
+        <p className="px-5 pb-5 text-suave">{t('cais.nenhumLivre')}</p>
+      ) : visao === 'grade' ? (
+        <GradeDosBercos
+          bercos={mostrados}
+          sugestao={sugestao}
+          sugerido={sugerido}
+          aoRegistrar={aoRegistrar}
+        />
+      ) : (
+        <Desenho
+          ref={desenho}
+          painel={painel}
+          bercos={mostrados}
+          sugerido={sugerido}
+          aoRegistrar={aoRegistrar}
+        />
+      )}
+    </section>
+  )
+}
+
+function Seta({
+  sentido,
+  parada,
+  desenho,
+}: {
+  sentido: 1 | -1
+  parada: boolean
+  desenho: RefObject<HTMLElement | null>
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={sentido === 1 ? t('cais.proximos') : t('cais.anteriores')}
+      disabled={parada}
+      onClick={() => {
+        const area = desenho.current
+        if (!area) return
+        // Em árabe, o próximo berço fica à esquerda
+        const paraOFim = getComputedStyle(area).direction === 'rtl' ? -1 : 1
+        area.scrollBy({ left: sentido * paraOFim * area.clientWidth })
+      }}
+      className="grid size-11 place-items-center rounded-md bg-white text-tinta ring-[1.5px] ring-suave ring-inset hover:bg-creme disabled:opacity-40"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 12 20"
+        className="h-4 fill-none stroke-2 stroke-current rtl:-scale-x-100"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d={sentido === 1 ? 'm2 2 8 8-8 8' : 'm10 2-8 8 8 8'}
+        />
+      </svg>
+    </button>
+  )
 }
 
 /** Corte do cais: cada navio aparece em escala de calado e comprimento sobre a profundidade. */
-export function Cais({ painel, sugerido, aoRegistrar }: Props) {
-  const podeOperar = usePodeOperar()
-  const { bercos, mare, porto, sugestao } = painel
+function Desenho({
+  ref,
+  painel,
+  bercos,
+  sugerido,
+  aoRegistrar,
+}: Props & { ref: RefObject<HTMLElement | null>; bercos: Berco[] }) {
+  const { mare, porto, sugestao } = painel
   const profundidade = mare?.profundidade_disponivel_m ?? porto.profundidade_canal_m
   const maiorComprimento = Math.max(
-    ...bercos.map((b) => b.escala?.navio.comprimento_m ?? 0),
+    ...painel.bercos.map((b) => b.escala?.navio.comprimento_m ?? 0),
     sugerido?.navio.comprimento_m ?? 0,
     MENOR_ESCALA_M,
   )
   const semMedidas = bercos.some(({ escala }) => escala && !temMedidas(escala))
 
   return (
-    // biome-ignore lint/a11y/noNoninteractiveTabindex: a região rola na horizontal pelo teclado
-    <section aria-label={t('cais.titulo')} tabIndex={0} className="overflow-x-auto bg-creme">
-      <ol
-        className="relative grid min-w-fit"
-        style={{ gridTemplateColumns: `repeat(${bercos.length}, minmax(8.5rem, 1fr))` }}
+    <>
+      <section
+        ref={ref}
+        aria-label={t('cais.desenho')}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a região rola na horizontal pelo teclado
+        tabIndex={0}
+        className="snap-x overflow-x-auto motion-safe:scroll-smooth"
       >
-        {bercos.map((berco) => {
-          const previsto = sugestao?.berco_id === berco.id ? sugerido : undefined
-          return (
-            // As linhas são as da lista: o texto mais alto define onde o desenho de todos começa
-            <li key={berco.id} className="group row-span-2 grid grid-rows-subgrid">
-              <CabecalhoDoBerco berco={berco} previsto={previsto} />
-              <div className="relative">
-                <Corte
-                  escala={berco.escala ?? previsto}
-                  previsto={!berco.escala}
-                  profundidade={profundidade}
-                  maiorComprimento={maiorComprimento}
-                />
-                {podeOperar && berco.escala && (
-                  <ProximoPasso escala={berco.escala} aoRegistrar={aoRegistrar} />
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-      <p className="sticky left-0 w-fit px-5 py-2 text-sm text-suave">
+        <ol
+          className="relative grid min-w-fit"
+          style={{ gridTemplateColumns: `repeat(${bercos.length}, minmax(8.5rem, 1fr))` }}
+        >
+          {bercos.map((berco) => {
+            const previsto = sugestao?.berco_id === berco.id ? sugerido : undefined
+            return (
+              // As linhas são as da lista: o texto mais alto define onde o desenho de todos começa
+              <li key={berco.id} className="group row-span-2 grid snap-start grid-rows-subgrid">
+                <div className="border-linha px-3 pt-3 group-not-first:border-s">
+                  <NomeDoBerco berco={berco} />
+                  <SituacaoDoBerco berco={berco} previsto={previsto} />
+                </div>
+                <div className="relative">
+                  <Corte
+                    escala={berco.escala ?? previsto}
+                    previsto={!berco.escala}
+                    profundidade={profundidade}
+                    maiorComprimento={maiorComprimento}
+                  />
+                  <ProximoPasso
+                    berco={berco}
+                    aoRegistrar={aoRegistrar}
+                    className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap"
+                  />
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+      <p className="px-5 py-2 text-sm text-suave">
         {mare
           ? t('cais.comMare', {
               fundo: metrosExatos(profundidade),
@@ -69,55 +190,9 @@ export function Cais({ painel, sugerido, aoRegistrar }: Props) {
           : t('cais.semMare', { canal: metros(profundidade) })}
         {semMedidas && ` ${t('cais.semMedidas')}`}
       </p>
-    </section>
+    </>
   )
 }
-
-function ProximoPasso({
-  escala,
-  aoRegistrar,
-}: {
-  escala: Escala
-  aoRegistrar: Props['aoRegistrar']
-}) {
-  const [evento] = escala.proximos_eventos
-  if (!evento) return null
-  return (
-    <Botao
-      variante="secundario"
-      tamanho="pequeno"
-      className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap"
-      aria-label={`${acaoDoEvento(evento)}: ${escala.navio.nome}`}
-      onClick={() => aoRegistrar(escala, evento)}
-    >
-      {acaoDoEvento(evento)}
-    </Botao>
-  )
-}
-
-function CabecalhoDoBerco({ berco, previsto }: { berco: Berco; previsto?: EscalaNaFila }) {
-  const navio = (berco.escala ?? previsto)?.navio.nome ?? berco.ocupado_por
-  return (
-    <div className="border-linha px-3 pt-3 font-semibold font-titulo group-not-first:border-l">
-      <span className="inline-block first-letter:uppercase">
-        {nomeDoBerco(berco.identificador)}
-      </span>
-      <span className={`block truncate text-sm ${navio ? '' : 'font-sans font-normal text-suave'}`}>
-        {navio ?? (berco.em_manutencao ? t('geral.emManutencao') : t('geral.livre'))}
-      </span>
-      <span className="block min-h-5 font-normal font-sans text-sm text-suave">
-        {berco.escala
-          ? descreverCalado(berco.escala.calado_m)
-          : previsto
-            ? t('cais.sugerida')
-            : berco.ocupado_por && t('cais.semCarga')}
-      </span>
-    </div>
-  )
-}
-
-const descreverCalado = (calado: number | null) =>
-  calado === null ? t('cais.caladoNaoInformado') : t('cais.calado', { calado: metros(calado) })
 
 type Desenhado = Pick<EscalaNaFila, 'navio' | 'calado_m'>
 
