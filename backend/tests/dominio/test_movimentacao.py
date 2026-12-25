@@ -85,6 +85,15 @@ def test_tempos_so_contam_etapas_terminadas() -> None:
     assert tempos.estadia_h == 3
 
 
+def test_sem_a_chegada_a_espera_entre_bercos_nao_vale_pela_total() -> None:
+    eventos = [Evento.ATRACACAO, Evento.DESATRACACAO, Evento.ATRACACAO, Evento.DESATRACACAO]
+    marcos = [Marco(e, CHEGADA + timedelta(hours=10 * i)) for i, e in enumerate(eventos)]
+
+    assert LinhaDoTempo(marcos).tempos().espera_para_atracar_h is None
+    com_chegada = [Marco(Evento.CHEGADA, CHEGADA - timedelta(hours=5)), *marcos]
+    assert LinhaDoTempo(com_chegada).tempos().espera_para_atracar_h == 15
+
+
 @pytest.mark.parametrize(
     ("imo", "valido"),
     [("9074729", True), ("9074728", False), ("907472", False), ("90747290", False), ("abc", False)],

@@ -135,6 +135,9 @@ class LinhaDoTempo:
             etapa = _etapa(marco.evento, seguinte.evento)
             horas[etapa] = horas.get(etapa, 0.0) + duracao
         comeca_na_chegada = not self.marcos or self.marcos[0].evento == Evento.CHEGADA
+        if not comeca_na_chegada:
+            # Sobraria só o tempo fundeado entre um berço e outro, que não é a espera inteira
+            horas.pop("espera_para_atracar_h", None)
         return Tempos(**horas, chegada_conhecida=comeca_na_chegada)
 
 
