@@ -177,6 +177,8 @@ ESCALA = objeto(
         "atracacoes_anteriores": {"bsonType": "array", "items": ATRACACAO},
         "registros": {"bsonType": "array", "items": REGISTRO},
         "importacao": IMPORTACAO,
+        # A chegada prevista antes da última mudança, para o alerta
+        "previsao_anterior": objeto({"chegada": DATA, "mudou_em": DATA}),
     },
     opcionais=(
         "tipo_de_atracacao",
@@ -188,6 +190,7 @@ ESCALA = objeto(
         "atracacoes_anteriores",
         "registros",
         "importacao",
+        "previsao_anterior",
     ),
 ) | {
     # A situação e a atracação precisam contar a mesma história

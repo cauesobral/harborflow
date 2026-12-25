@@ -20,6 +20,7 @@ from app.repositorios.navios import RepositorioDeNavios
 from app.servicos.conversao import (
     campos_do_evento,
     com_andamento,
+    com_mudanca_na_chegada,
     com_ocupantes,
     para_berco,
     para_condicoes,
@@ -102,7 +103,7 @@ class ServicoDeOperacao:
             return com_andamento(escala)
         if escala["situacao"] not in (SituacaoDaEscala.ESPERADA, SituacaoDaEscala.NA_FILA):
             raise Conflito("O navio não está mais na fila.")
-        alterada = self._gravar(escala, campos)
+        alterada = self._gravar(escala, com_mudanca_na_chegada(escala, campos, agora))
         if "navio" in campos:
             self._cadastrar(campos["navio"], agora)
         return alterada

@@ -1,11 +1,13 @@
 """Conversão dos documentos do MongoDB para o domínio."""
 
 from collections.abc import Mapping
+from dataclasses import asdict
 from datetime import UTC, datetime
 
 from bson import ObjectId
 
 from app.banco import Documento
+from app.dominio.alertas import PrevisaoAnterior, previsao_anterior
 from app.dominio.berco import Berco
 from app.dominio.escala import (
     Anuente,
@@ -181,17 +183,34 @@ def para_berco(documento: Documento, *, ocupado: bool = False) -> Berco:
     )
 
 
+def para_previsao_anterior(documento: Documento) -> PrevisaoAnterior | None:
+    guardada = documento.get("previsao_anterior")
+    return guardada and PrevisaoAnterior(**guardada)
+
+
+def com_mudanca_na_chegada(escala: Documento, campos: Documento, agora: datetime) -> Documento:
+    """Se `campos` muda a chegada prevista, guarda também a anterior, para o alerta."""
+    atual = escala.get("chegada_prevista")
+    if atual is None or campos.get("chegada_prevista", atual) == atual:
+        return campos
+    anterior = previsao_anterior(para_previsao_anterior(escala), atual, agora)
+    return {**campos, "previsao_anterior": asdict(anterior)}
+
+
+def para_mare(porto: Documento, mare: Documento) -> JanelaDeMare:
+    return JanelaDeMare(
+        # A previsão parte do nível médio do mar; a profundidade, do nível de redução
+        altura_m=round(mare["altura_m"] + porto["nivel_medio_m"], 2),
+        profundidade_canal_m=porto["profundidade_canal_m"],
+        limites=LimitesDeAlerta(**porto["limites"]),
+    )
+
+
 def para_condicoes(
     porto: Documento, clima: Documento | None, mare: Documento | None
 ) -> CondicoesDoPorto:
     limites = LimitesDeAlerta(**porto["limites"])
     return CondicoesDoPorto(
         clima=clima and CondicaoClimatica(clima["vento_ms"], clima["chuva_mm"], limites),
-        mare=mare
-        and JanelaDeMare(
-            # A previsão parte do nível médio do mar; a profundidade, do nível de redução
-            altura_m=round(mare["altura_m"] + porto["nivel_medio_m"], 2),
-            profundidade_canal_m=porto["profundidade_canal_m"],
-            limites=limites,
-        ),
+        mare=mare and para_mare(porto, mare),
     )

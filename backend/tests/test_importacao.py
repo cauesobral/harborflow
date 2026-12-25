@@ -252,3 +252,19 @@ def test_visitante_tambem_mantem_a_lista_em_dia(visitante: TestClient, lista: Li
 
 def test_operador_nao_importa_em_outro_porto(operador: TestClient, lista: ListaFalsa) -> None:
     assert operador.post("/api/v1/portos/paranagua/importacao").status_code == 403
+
+
+def test_nova_previsao_do_porto_vira_alerta(operador: TestClient, importar: Importar) -> None:
+    amanha = AGORA + timedelta(days=1)
+    importar(replace(AURORA, chegada_prevista=amanha))
+    [escala] = importar(replace(AURORA, chegada_prevista=amanha + timedelta(hours=8)))
+
+    [alerta] = operador.get(f"{SANTOS}/alertas").json()["chegadas"]
+    assert (alerta["navio"], alerta["aplicada"]) == ("AURORA", True)
+    assert datetime.fromisoformat(alerta["de"]) == amanha
+
+    # O operador escolhe outra data, e o porto passa a informar algo bem diferente dela
+    alterar(operador, escala, chegada_prevista=(amanha + timedelta(hours=2)).isoformat())
+    [alerta] = operador.get(f"{SANTOS}/alertas").json()["chegadas"]
+    assert not alerta["aplicada"]
+    assert datetime.fromisoformat(alerta["para"]) == amanha + timedelta(hours=8)

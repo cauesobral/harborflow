@@ -559,6 +559,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portos/{porto_id}/alertas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Alertas
+         * @description Problemas das próximas 48 horas: berço ocupado, calado acima do limite e chegada mudada.
+         */
+        get: operations["ver_alertas_api_v1_portos__porto_id__alertas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portos/{porto_id}/importacao": {
         parameters: {
             query?: never;
@@ -701,6 +721,21 @@ export interface components {
             ip: string | null;
             /** Navegador */
             navegador: string | null;
+        };
+        /**
+         * AlertasSaida
+         * @description Do mais próximo ao mais distante, em cada lista.
+         */
+        AlertasSaida: {
+            /**
+             * Conflitos
+             * @description No máximo um por berço
+             */
+            conflitos: components["schemas"]["ConflitoSaida"][];
+            /** Calados */
+            calados: components["schemas"]["CaladoSaida"][];
+            /** Chegadas */
+            chegadas: components["schemas"]["ChegadaSaida"][];
         };
         /**
          * Anuente
@@ -881,6 +916,31 @@ export interface components {
             /** Em Manutencao */
             em_manutencao: boolean;
         };
+        /** CaladoSaida */
+        CaladoSaida: {
+            /**
+             * Id
+             * @description Continua o mesmo enquanto o problema for o mesmo
+             */
+            id: string;
+            /** Escala Id */
+            escala_id: string;
+            /** Navio */
+            navio: string;
+            /** Calado M */
+            calado_m: number;
+            /**
+             * Maximo M
+             * @description Na hora da chegada ou, sem hora em que passe, na maré mais alta da previsão
+             */
+            maximo_m: number;
+            limitado_por: components["schemas"]["LimiteDeCalado"];
+            /**
+             * Passa Em
+             * @description Próxima hora com maré suficiente; nulo se não houver na previsão
+             */
+            passa_em: string | null;
+        };
         /**
          * Carga
          * @description Volume em unidades para contêineres e em toneladas para as outras cargas.
@@ -927,6 +987,38 @@ export interface components {
              */
             impactos: components["schemas"]["ImpactoSaida"][];
         };
+        /** ChegadaSaida */
+        ChegadaSaida: {
+            /**
+             * Id
+             * @description Continua o mesmo enquanto o problema for o mesmo
+             */
+            id: string;
+            /** Escala Id */
+            escala_id: string;
+            /** Navio */
+            navio: string;
+            /**
+             * De
+             * Format: date-time
+             */
+            de: string;
+            /**
+             * Para
+             * Format: date-time
+             */
+            para: string;
+            /**
+             * Aplicada
+             * @description Falso se só o porto informa a nova data e a do operador foi mantida
+             */
+            aplicada: boolean;
+            /**
+             * Arrastados
+             * @description Outros navios que saem mais tarde por causa da mudança
+             */
+            arrastados: number;
+        };
         /** ClimaSaida */
         ClimaSaida: {
             /** Vento Ms */
@@ -956,6 +1048,37 @@ export interface components {
         ConfiguracaoEntrada: {
             limites?: components["schemas"]["Limites"] | null;
             politica_padrao?: components["schemas"]["NomeDaPolitica"] | null;
+        };
+        /** ConflitoSaida */
+        ConflitoSaida: {
+            /**
+             * Id
+             * @description Continua o mesmo enquanto o problema for o mesmo
+             */
+            id: string;
+            /** Escala Id */
+            escala_id: string;
+            /** Navio */
+            navio: string;
+            /** Berco */
+            berco: string;
+            /**
+             * Chegada
+             * Format: date-time
+             */
+            chegada: string;
+            /** Ocupante */
+            ocupante: string;
+            /**
+             * Ocupante Sai Em
+             * Format: date-time
+             */
+            ocupante_sai_em: string;
+            /**
+             * Espera H
+             * @description Da chegada até poder atracar
+             */
+            espera_h: number;
         };
         /** ContaEntrada */
         ContaEntrada: {
@@ -1359,6 +1482,11 @@ export interface components {
              */
             falhou: boolean;
         };
+        /**
+         * LimiteDeCalado
+         * @enum {string}
+         */
+        LimiteDeCalado: "BERCO" | "CANAL";
         /** Limites */
         Limites: {
             /**
@@ -2923,6 +3051,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpcoesDoHistorico"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_alertas_api_v1_portos__porto_id__alertas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertasSaida"];
                 };
             };
             /** @description Validation Error */

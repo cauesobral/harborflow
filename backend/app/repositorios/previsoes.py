@@ -17,6 +17,14 @@ class RepositorioDePrevisoes:
         previsao = self._previsoes.find_one({"porto_id": porto_id, "hora": hora})
         return previsao and previsao[fonte.lower()]
 
+    def desde(self, porto_id: str, hora: datetime, fonte: Fonte) -> dict[datetime, Documento]:
+        """O dado de cada hora, a partir da informada."""
+        campo = fonte.lower()
+        previsoes = self._previsoes.find(
+            {"porto_id": porto_id, "hora": {"$gte": hora}, campo: {"$ne": None}}
+        )
+        return {previsao["hora"]: previsao[campo] for previsao in previsoes}
+
     def gravar(
         self,
         porto_id: str,

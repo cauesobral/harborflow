@@ -4,9 +4,9 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Consulta } from '@/componentes/Estados'
 import { useImportacao } from '@/funcionalidades/importacao/consultas'
-import { Sino } from '@/funcionalidades/relatorios/Sino'
+import { Sino } from '@/funcionalidades/notificacoes/Sino'
 import { useSair } from '@/funcionalidades/sessao/sessao'
-import { type ContextoDoPorto, podePedirRelatorio, usePortos } from './porto'
+import { type ContextoDoPorto, usePortos } from './porto'
 
 const PAGINAS: { caminho: string; nome: string; soAdministrador?: boolean }[] = [
   { caminho: 'painel', nome: 'Painel' },
@@ -109,7 +109,7 @@ function Cabecalho({
         ) : (
           <span>{porto.nome}</span>
         )}
-        {podePedirRelatorio(usuario) && <Sino visitante={usuario.perfil === 'VISITANTE'} />}
+        <Sino porto={porto} usuario={usuario} />
         <span>{usuario.nome_usuario}</span>
         <Botao
           variante="secundario"

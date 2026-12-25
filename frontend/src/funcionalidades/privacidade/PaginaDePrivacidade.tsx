@@ -102,6 +102,10 @@ export function PaginaDePrivacidade() {
           O HarborFlow usa um só cookie, que mantém você conectado por até 8 horas. O reCAPTCHA e o
           botão do Google podem usar cookies próprios nas telas de entrada e de cadastro.
         </p>
+        <p>
+          Os alertas do sino que você já viu ficam anotados só no seu navegador. Essa lista não é
+          enviada ao HarborFlow.
+        </p>
       </Secao>
 
       <Secao titulo="Ver, corrigir ou excluir seus dados">

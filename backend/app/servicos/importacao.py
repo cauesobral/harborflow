@@ -12,7 +12,11 @@ from app.integracoes.listas_de_navios import ListaDeNavios, ListaIndisponivel
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.importacoes import RepositorioDeImportacoes
 from app.repositorios.navios import RepositorioDeNavios
-from app.servicos.conversao import dados_da_viagem, diferencas_do_anuncio
+from app.servicos.conversao import (
+    com_mudanca_na_chegada,
+    dados_da_viagem,
+    diferencas_do_anuncio,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -88,9 +92,9 @@ class ServicoDeImportacao:
                 if escala is None:
                     self._escalas.inserir(_nova_escala(porto_id, anuncio, cadastro[anuncio.imo]))
                 elif escala["situacao"] == SituacaoDaEscala.ESPERADA:
-                    navio = cadastro[anuncio.imo]
+                    campos = _atualizacao(escala, anuncio, cadastro[anuncio.imo])
                     # Se um operador mexer no navio ao mesmo tempo, fica para a próxima vez
-                    self._escalas.alterar(escala, _atualizacao(escala, anuncio, navio))
+                    self._escalas.alterar(escala, com_mudanca_na_chegada(escala, campos, agora))
             except DuplicateKeyError:
                 logger.info("Viagem %s já está em outra escala", anuncio.chaves)
         self._esquecer(porto_id, agora)

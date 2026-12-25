@@ -112,6 +112,13 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
     await page.keyboard.press('Escape')
   })
 
+  await test.step('vê os alertas do porto, que deixam de contar como novos', async () => {
+    await page.getByRole('button', { name: /^Notificações, .+ novas?$/ }).click()
+    await expect(page.getByRole('region', { name: 'Calado acima do limite' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Notificações', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+  })
+
   await test.step('pede um relatório e o baixa pelo sino', async () => {
     const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
     await page.getByRole('button', { name: 'Gerar relatório' }).click()
@@ -250,6 +257,12 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   }
   const resposta = await page.request.post('/api/v1/portos/rio/escalas')
   expect(resposta.status()).toBe(403)
+
+  await page.goto('/portos/rio/painel')
+  await page.getByRole('button', { name: /^Notificações/ }).click()
+  await expect(page.getByRole('heading', { name: /^Alertas do Porto do Rio/ })).toBeVisible()
+  await expect(page.getByText('Buscando…')).toBeHidden()
+  await conferirAcessibilidade(page)
 
   await page.goto('/portos/rio/plano')
   await page.getByRole('link', { name: 'Simular atraso' }).click()

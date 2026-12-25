@@ -15,10 +15,15 @@ class Berco:
 
     def comporta(self, escala: Escala) -> bool:
         """Se o navio cabe no berço, mesmo que ele não esteja livre agora."""
+        return self.serve_para(escala) and (
+            self.calado_max_m is None or escala.calado_m <= self.calado_max_m
+        )
+
+    def serve_para(self, escala: Escala) -> bool:
+        """Se aceita a carga e o comprimento, sem olhar o calado."""
         return (
             escala.carga.tipo in self.tipos_carga
             and escala.navio.comprimento_m <= self.comprimento_max_m
-            and (self.calado_max_m is None or escala.calado_m <= self.calado_max_m)
         )
 
     def aceita(self, escala: Escala) -> bool:

@@ -33,14 +33,14 @@ class ServicoDePlano:
 
     def ver(self, porto: Documento, agora: datetime) -> dict[str, Any]:
         """Quem está atracado, a fila e os navios esperados, cada um no berço previsto."""
-        situacao = self._situacao(porto, agora)
+        situacao = self.situacao(porto, agora)
         plano = planejar(situacao.navios, situacao.bercos, situacao.livre_em, agora)
         return _plano(situacao, [*situacao.atracados, *plano.ocupacoes], plano.sem_berco)
 
     def simular(
         self, porto: Documento, pedido: PedidoDeSimulacao, agora: datetime
     ) -> dict[str, Any]:
-        situacao = self._situacao(porto, agora)
+        situacao = self.situacao(porto, agora)
         try:
             simulacao = simular(
                 situacao,
@@ -56,7 +56,8 @@ class ServicoDePlano:
             "ajustado": simulacao.ajustado and _cenario(situacao, simulacao.ajustado),
         }
 
-    def _situacao(self, porto: Documento, agora: datetime) -> Situacao:
+    def situacao(self, porto: Documento, agora: datetime) -> Situacao:
+        """O porto agora, como o plano, a simulação e os alertas o veem."""
         porto_id = porto["_id"]
         bercos = [para_berco(documento) for documento in self._bercos.listar(porto_id)]
         por_id = {berco.id: berco for berco in bercos}

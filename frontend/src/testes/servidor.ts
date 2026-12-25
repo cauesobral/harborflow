@@ -134,6 +134,9 @@ export const servidor = setupServer(
   ),
   http.get(`${API}/portos`, () => HttpResponse.json([santos])),
   http.get(`${API}/relatorios`, () => HttpResponse.json({ disponivel: false, relatorios: [] })),
+  http.get(`${API}/portos/santos/alertas`, () =>
+    HttpResponse.json({ conflitos: [], calados: [], chegadas: [] }),
+  ),
   http.post(`${API}/portos/santos/importacao`, () =>
     HttpResponse.json({ disponivel: false, atualizada_em: null, importou: false, falhou: false }),
   ),

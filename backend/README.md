@@ -124,6 +124,7 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `GET /painel` | Clima, maré, navios esperados, fila, berços e próxima atracação sugerida |
 | `GET /plano` | Previsão de quem ocupa cada berço e quando |
 | `GET /plano/simulacao?escala_id=&atraso_h=` | O que muda se um navio atrasar, sem gravar nada; com `estadia_h` e `demurrage_por_dia`, estima o custo |
+| `GET /alertas` | Conflitos de berço, calados acima do limite e mudanças na chegada das próximas 48 horas |
 | `GET /fila?politica=` | Prévia da fila com outra política |
 | `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios que ainda não atracaram |
 | `POST /importacao` | Buscar os navios anunciados pelo porto, no máximo uma vez por hora |
@@ -147,6 +148,14 @@ Cada berço pode ter uma produtividade mínima por carga (a prancha). A API info
 O plano de berços dá a cada navio, na ordem da fila, o berço que o atende mais cedo, com o tempo estimado de operação e 2 horas entre um navio e outro. Ele não prevê vento, chuva nem maré.
 
 A simulação de atraso compara duas reações. Na primeira, cada navio espera no berço e na ordem em que já estava. Na segunda, a API procura até cinco mudanças de ordem ou de berço, só entre os navios prejudicados, e descarta as que façam qualquer outro sair mais tarde do que na primeira. É uma busca local: a cada passo, fica a mudança que mais reduz o custo e, depois, as horas de atraso. Não garante o ótimo, mas a sugestão mexe em poucos navios.
+
+Os alertas são calculados a cada consulta, sem coleção nem tarefa agendada: somem quando o problema deixa de existir. Para que mais de cem navios importados não virem mais de cem avisos, cada regra tem um corte:
+
+- **conflito de berço:** o plano prevê mais de 2 horas de espera para um navio que chega em até 48 horas. Só o primeiro de cada berço;
+- **calado:** nenhum berço que serve à carga e ao comprimento aceita o calado, ou a maré prevista para a hora da chegada não dá a folga sob a quilha. Quem já está na fila e só espera a maré subir não gera alerta. A maré só é conhecida para as próximas 24 horas; depois disso, o canal não é avaliado;
+- **chegada:** a previsão mudou 3 horas ou mais nas últimas 24 horas, ou o porto informa uma data diferente da que o operador escolheu. O alerta diz quantos outros navios a mudança atrasa.
+
+O navegador guarda quais alertas a pessoa já viu, porque os visitantes da demonstração usam a mesma conta.
 
 A demurrage segue as [definições da BIMCO](https://www.trans-lex.org/803720/): o que passa da estadia combinada custa o valor por dia do contrato, em proporção. O prazo e o valor vêm de quem simula, porque dependem do contrato. A conta usa horas corridas da chegada à saída e deixa de fora os porta-contêineres, que fazem linha regular.
 

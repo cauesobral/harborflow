@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { api, ler, type Relatorio } from '@/api/cliente'
+import { api, ler, type Relatorio, type Usuario } from '@/api/cliente'
+import { podePedirRelatorio } from '@/app/porto'
 
 const CHAVE = ['relatorios']
 const INTERVALO_MS = 3000
@@ -16,8 +17,9 @@ const aguardados = (relatorios: Relatorio[]) =>
   )
 
 /** Os relatórios de quem está conectado. Só consulta de novo enquanto houver algum pendente. */
-export const useRelatorios = () =>
+export const useRelatorios = (usuario: Usuario) =>
   useQuery({
+    enabled: podePedirRelatorio(usuario),
     queryKey: CHAVE,
     queryFn: () => ler(api.GET('/api/v1/relatorios')),
     refetchInterval: ({ state }) =>

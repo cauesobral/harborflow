@@ -7,6 +7,7 @@ beforeAll(() => servidor.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   cleanup()
   servidor.resetHandlers()
+  localStorage.clear()
 })
 afterAll(() => servidor.close())
 

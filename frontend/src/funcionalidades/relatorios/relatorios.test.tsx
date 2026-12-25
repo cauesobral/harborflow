@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
 import type { Relatorio } from '@/api/cliente'
@@ -106,11 +106,10 @@ test('quem só consulta não tem relatórios', async () => {
   servidor.use(
     http.get(`${API}/sessao`, () => HttpResponse.json({ ...visitante, perfil: 'CONSULTA' })),
   )
-  abrir('/portos/santos/historico')
+  const usuario = abrir('/portos/santos/historico')
   await screen.findByText(/Nenhum navio chegou ainda/)
-  await waitFor(() =>
-    expect(
-      screen.queryByRole('button', { name: /Notificações|relatório/ }),
-    ).not.toBeInTheDocument(),
-  )
+  expect(screen.queryByRole('button', { name: /relatório/ })).not.toBeInTheDocument()
+  await usuario.click(screen.getByRole('button', { name: 'Notificações' }))
+  expect(screen.getByRole('heading', { name: 'Alertas do Porto de Santos' })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Relatórios' })).not.toBeInTheDocument()
 })

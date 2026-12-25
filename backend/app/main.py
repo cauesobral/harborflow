@@ -13,6 +13,7 @@ from app.integracoes.open_meteo import OpenMeteo, criar_cliente_http
 from app.integracoes.recaptcha import criar_recaptcha
 from app.repositorios.previsoes import RepositorioDePrevisoes
 from app.rotas import (
+    alertas,
     bercos,
     contas,
     importacao,
@@ -45,5 +46,16 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="HarborFlow", version="0.1.0", lifespan=ciclo_de_vida)
 registrar_erros(app)
-for modulo in (saude, sessao, contas, usuarios, portos, bercos, operacao, importacao, relatorios):
+for modulo in (
+    saude,
+    sessao,
+    contas,
+    usuarios,
+    portos,
+    bercos,
+    operacao,
+    alertas,
+    importacao,
+    relatorios,
+):
     app.include_router(modulo.rotas, prefix="/api/v1")

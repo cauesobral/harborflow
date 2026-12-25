@@ -33,6 +33,14 @@ class ServicoDePrevisao:
         """Devolve clima e maré. None significa previsão indisponível."""
         return self._da_fonte(porto, Fonte.CLIMA, agora), self._da_fonte(porto, Fonte.MARE, agora)
 
+    def mares(self, porto: Documento, agora: datetime) -> dict[datetime, Documento]:
+        """Maré de cada hora, da atual até onde a previsão alcança. Vazio se indisponível."""
+        if self._da_fonte(porto, Fonte.MARE, agora) is None:
+            return {}
+        hora = agora.replace(minute=0, second=0, microsecond=0)
+        previstas = self._previsoes.desde(porto["_id"], hora, Fonte.MARE)
+        return {h: m for h, m in previstas.items() if agora - m["obtido_em"] <= IDADE_MAXIMA}
+
     def _da_fonte(self, porto: Documento, fonte: Fonte, agora: datetime) -> Documento | None:
         hora = agora.replace(minute=0, second=0, microsecond=0)
         chave = (porto["_id"], fonte)

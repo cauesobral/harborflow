@@ -132,6 +132,7 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 - `operacao.py`: paradas e produtividade. Só chuva, vento e infraestrutura do porto (`EXCLUDENTES`) saem da conta. A prancha mínima é copiada do berço para a atracação, para que o cadastro não altere o histórico.
 - `plano.py`: distribui a fila e os navios esperados pelos berços; é uma previsão, nunca é gravada.
 - `simulacao.py`: o efeito do atraso de um navio, também nunca gravado. O ajuste sugerido só move quem o atraso prejudica, em até cinco passos, e não pode fazer outro navio sair depois do que sairia sem ajuste. Refazer o plano inteiro foi descartado: trocava até 15 navios de berço.
+- `alertas.py`: o que o sino mostra, calculado a cada consulta e nunca gravado. No máximo um conflito por berço, só 48 h à frente. Sem maré prevista para a hora da chegada, o canal não é avaliado.
 - `demurrage.py`: estadia e valor por dia são do contrato, informados em cada simulação e não gravados. Nunca mostre um valor padrão como se fosse real. Porta-contêineres não têm estadia.
 - `manobra.py`: mínimo de práticos (obrigatório) e de rebocadores (só referência).
 - `TipoCarga` segue os quatro perfis da ANTAQ. Os nomes antigos (`GRANEL`, `PETROLEO`) ainda são lidos, por `_missing_`.
@@ -147,6 +148,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - Toda mudança de situação confere a situação atual no filtro da própria escrita (`repositorios/escalas.py`). Não troque por ler e depois gravar.
 - `atracacao` é sempre a atual; os berços por onde o navio passou ficam em `atracacoes_anteriores`. Quem procura o uso de um berço precisa olhar os dois.
 - `na_fila_desde` só existe em quem perdeu a vez e vale no lugar de `chegou_em` na ordem da fila.
+- `previsao_anterior` guarda a chegada prevista antes da última mudança, só para o alerta. Quem grava `chegada_prevista` passa os campos por `com_mudanca_na_chegada`.
 - Cada evento ou correção acrescenta um item a `registros`, o diário da escala. Nunca edite nem apague um registro.
 - `scripts/atualizar_dados.py`, chamado pelo `importar_json`, converte documentos de versões anteriores.
 - Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
@@ -175,7 +177,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 
 - `ServicoDeRelatorios.pedir` grava e publica; `gerar` consome. A mensagem leva só o id do pedido, e pode chegar repetida: `iniciar` ignora o que já terminou e conta as tentativas.
 - No Docker, `app/consumidor.py` fica ligado, com duas réplicas. Na Vercel (`VERCEL=1`), quem consome é a API, em `POST /relatorios/processar`, que o site chama enquanto houver pedido pendente. Decisão de Cauê: a Vercel não mantém um consumidor ligado de graça o mês todo.
-- Sem `RABBITMQ_URL`, o sino e o botão somem. O perfil `CONSULTA` também não os vê.
+- Sem `RABBITMQ_URL`, o botão some e o sino mostra só os alertas, que todos os perfis veem. O perfil `CONSULTA` não vê relatórios.
 - O visitante pode pedir relatórios, decisão de Cauê: até 3 por visita e 30 por dia, somando todas. Como a conta é a mesma, o token traz a `visita`, que separa os relatórios de cada um (`Solicitante`). Essas rotas usam `PortoVisivel` e `SolicitanteAtual`, não `PortoPermitido`.
 - A planilha usa a hora de Brasília e nunca trata texto como fórmula. É enviada em partes, porque a Vercel recusa respostas inteiras acima de 4,5 MB.
 - Os testes usam a `FilaFalsa` de `tests/conftest.py`; só `tests/test_fila.py` usa o RabbitMQ de verdade.
@@ -210,6 +212,7 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - `usePodeOperar()` esconde do visitante e do perfil de consulta os botões que alteram dados.
 - Os filtros do Histórico ficam no endereço (`historico/filtros.ts`). Por isso o `BrowserRouter` usa `useTransitions={false}`: em transição, a caixa marcada voltava por um instante ao estado anterior.
 - `/privacidade` é pública e exigida pelo Google. Ela descreve o que a API guarda e por quanto tempo: mudou isso ou um serviço externo, mude a página e a data dela.
+- Os alertas já vistos ficam no `localStorage`, por usuário, porque os visitantes dividem a mesma conta. O `id` do alerta vem da API e só muda se o problema for outro.
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
 - Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 
@@ -283,7 +286,7 @@ Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Conc
 Aprovados por Cauê a partir das reclamações do setor sobre esses sistemas:
 
 1. ~~F9: simulador de atrasos, em `/plano/simulacao`.~~ Concluído. É um `GET`, para que o visitante e o perfil de consulta possam usar.
-2. F10: alertas no sino (conflito de berço, calado, mudança na chegada).
+2. ~~F10: alertas no sino (conflito de berço, calado, mudança na chegada).~~ Concluída.
 3. F11: monitoramento, com página de status, Grafana e Prometheus.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

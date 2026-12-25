@@ -81,7 +81,7 @@ As contas criadas antes não têm e-mail. Informe-o em **Administração > Usuá
 
 ## 6. Relatórios com RabbitMQ
 
-Enquanto `RABBITMQ_URL` não existir, o sino e o botão **Gerar relatório** não aparecem.
+Enquanto `RABBITMQ_URL` não existir, o botão **Gerar relatório** não aparece, e o sino mostra só os alertas do porto.
 
 1. **Atualize o banco primeiro.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele cria a coleção `relatorios`, que apaga cada planilha depois de 7 dias, e o índice do Histórico.
 2. **RabbitMQ.** Em [customer.cloudamqp.com](https://customer.cloudamqp.com/), crie uma instância no plano gratuito **Little Lemur**, que não pede cartão, em uma região perto de São Paulo. Escolha RabbitMQ, não LavinMQ.

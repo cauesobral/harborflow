@@ -8,7 +8,7 @@ from functools import cache
 from app.dominio.berco import Berco
 from app.dominio.demurrage import Contrato, tem_estadia
 from app.dominio.escala import Escala
-from app.dominio.plano import Ocupacao, planejar, programar
+from app.dominio.plano import Ocupacao, Plano, planejar, programar
 from app.dominio.politicas import PoliticaDeAtracacao
 
 # Uma sugestão que mexe em muitos navios não cabe na rotina de um porto
@@ -141,10 +141,7 @@ def simular(
         impactos = [i for b in situacao.bercos for i in no_berco(b, tuple(ordem[b.id]))]
         return Cenario([*dos_atracados, *impactos], escala_id)
 
-    ordem: Ordem = {
-        berco.id: [o.escala for o in plano.ocupacoes if o.berco.id == berco.id]
-        for berco in situacao.bercos
-    }
+    ordem = _ordem(plano, situacao.bercos)
     mantido = ajustado = cenario(ordem)
     # Quem não atrasou não pode sair depois do que sairia se nada mudasse
     limites = {i.antes.escala.id: i.depois.fim for i in mantido.impactos}
@@ -160,6 +157,36 @@ def simular(
             break
         ajustado, ordem = melhor
     return Simulacao(mantido, None if ajustado is mantido else ajustado, nova_chegada)
+
+
+def arrastados(situacao: Situacao, escala_id: str | None, de: datetime, para: datetime) -> int:
+    """Quantos outros navios saem mais tarde se a chegada de um esperado passa de `de` a `para`.
+
+    Compara com o plano de antes da mudança, com os berços e a ordem mantidos.
+    """
+    if para <= de:
+        return 0
+    esperados = [
+        replace(e, chegou_em=max(de, situacao.agora)) if e.id == escala_id else e
+        for e in situacao.esperados
+    ]
+    antes = replace(situacao, esperados=sorted(esperados, key=lambda e: e.chegou_em))
+    plano = planejar(antes.navios, antes.bercos, antes.livre_em, antes.agora)
+    fim = {ocupacao.escala.id: ocupacao.fim for ocupacao in plano.ocupacoes}
+    depois = programar(
+        _ordem(plano, antes.bercos),
+        antes.bercos,
+        antes.livre_em,
+        antes.agora,
+        {str(escala_id): max(para, situacao.agora)},
+    )
+    return sum(o.fim > fim[o.escala.id] and o.escala.id != escala_id for o in depois)
+
+
+def _ordem(plano: Plano, bercos: Sequence[Berco]) -> Ordem:
+    return {
+        berco.id: [o.escala for o in plano.ocupacoes if o.berco.id == berco.id] for berco in bercos
+    }
 
 
 def _trocas(ordem: Ordem, cenario: Cenario, bercos: Sequence[Berco]) -> Iterator[Ordem]:

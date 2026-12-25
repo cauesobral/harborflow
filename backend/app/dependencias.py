@@ -18,6 +18,7 @@ from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
 from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
 from app.repositorios.usuarios import RepositorioDeUsuarios
+from app.servicos.alertas import ServicoDeAlertas
 from app.servicos.bercos import ServicoDeBercos
 from app.servicos.contas import ServicoDeContas
 from app.servicos.erros import NaoEncontrado, SemPermissao
@@ -93,6 +94,14 @@ def obter_servico_de_plano(banco: Banco) -> ServicoDePlano:
     return ServicoDePlano(RepositorioDeEscalas(banco), RepositorioDeBercos(banco))
 
 
+def obter_servico_de_alertas(
+    banco: Banco,
+    planos: Annotated[ServicoDePlano, Depends(obter_servico_de_plano)],
+    request: Request,
+) -> ServicoDeAlertas:
+    return ServicoDeAlertas(planos, RepositorioDeEscalas(banco), request.app.state.previsoes)
+
+
 def obter_servico_de_bercos(banco: Banco) -> ServicoDeBercos:
     return ServicoDeBercos(RepositorioDeBercos(banco), RepositorioDeEscalas(banco))
 
@@ -101,6 +110,7 @@ Portos = Annotated[RepositorioDePortos, Depends(obter_portos)]
 Operacao = Annotated[ServicoDeOperacao, Depends(obter_servico_de_operacao)]
 Importacoes = Annotated[ServicoDeImportacao, Depends(obter_servico_de_importacao)]
 Planos = Annotated[ServicoDePlano, Depends(obter_servico_de_plano)]
+Alertas = Annotated[ServicoDeAlertas, Depends(obter_servico_de_alertas)]
 Bercos = Annotated[ServicoDeBercos, Depends(obter_servico_de_bercos)]
 Sessoes = Annotated[ServicoDeSessao, Depends(obter_servico_de_sessao)]
 Usuarios = Annotated[ServicoDeUsuarios, Depends(obter_servico_de_usuarios)]
