@@ -6,11 +6,20 @@ from pymongo.errors import DuplicateKeyError
 
 from app.banco import Documento
 from app.dominio.usuario import Perfil, normalizar_nome
+from app.repositorios.cadastros import RepositorioDeCadastros
 from app.repositorios.fotos import RepositorioDeFotos
 from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
 from app.repositorios.relatorios import RepositorioDeRelatorios
 from app.repositorios.usuarios import RepositorioDeUsuarios
-from app.servicos.erros import Conflito, DadosInvalidos, NaoAutenticado, NaoEncontrado, SemPermissao
+from app.servicos.confirmacao import ConfirmacaoDeEmail
+from app.servicos.erros import (
+    Conflito,
+    DadosInvalidos,
+    Indisponivel,
+    NaoAutenticado,
+    NaoEncontrado,
+    SemPermissao,
+)
 from app.servicos.sessao import Origem, ServicoDeSessao
 from app.servicos.usuarios import ServicoDeUsuarios
 
@@ -25,6 +34,8 @@ class ServicoDaPropriaConta:
         recuperacoes: RepositorioDeRecuperacoes,
         relatorios: RepositorioDeRelatorios,
         servico_de_usuarios: ServicoDeUsuarios,
+        confirmacao: ConfirmacaoDeEmail,
+        cadastros: RepositorioDeCadastros,
         sessoes: ServicoDeSessao,
     ) -> None:
         self._usuarios = usuarios
@@ -33,31 +44,50 @@ class ServicoDaPropriaConta:
         self._relatorios = relatorios
         self._servico_de_usuarios = servico_de_usuarios
         self._sessoes = sessoes
+        self._confirmacao = confirmacao
+        self._cadastros = cadastros
 
-    def alterar_dados(
+    def alterar_nome(self, usuario: Documento, nome: str) -> Documento:
+        nome_usuario = normalizar_nome(nome)
+        try:
+            return self._gravar(usuario, {"nome_usuario": nome_usuario})
+        except DuplicateKeyError as erro:
+            raise Conflito("Já existe um usuário chamado {nome}.", nome=nome_usuario) from erro
+
+    def pedir_troca_de_email(
         self,
         usuario: Documento,
-        nome: str | None,
-        email: str | None,
-        senha_atual: str | None,
+        email: str,
+        senha_atual: str,
         origem: Origem,
         agora: datetime,
+        idioma: str | None,
+    ) -> None:
+        """Envia o link de confirmação. Exige a senha, porque é pelo e-mail que se recupera
+        a conta."""
+        if not self._confirmacao.disponivel:
+            raise Indisponivel("O envio de e-mails não está disponível no momento.")
+        self._exigir_senha(usuario, senha_atual, origem, agora)
+        if email == usuario.get("email"):
+            raise Conflito("Este já é o e-mail da sua conta.")
+        self._confirmacao.pedir(email, agora, idioma, usuario)
+
+    def confirmar_troca_de_email(
+        self, usuario: Documento, codigo: str, agora: datetime
     ) -> Documento:
-        """Altera os campos informados. Trocar o e-mail exige a senha, porque é por ele que
-        se recupera a conta."""
-        campos: Documento = {}
-        if nome is not None:
-            campos["nome_usuario"] = normalizar_nome(nome)
-        if email is not None and email != usuario.get("email"):
-            self._exigir_senha(usuario, senha_atual, origem, agora)
-            campos["email"] = email
-        if not campos:
-            return usuario
+        """Só na conta que pediu: se bastasse abrir o link, quem o recebesse sem pedir daria o
+        próprio e-mail à conta de outra pessoa."""
+        pedido = self._confirmacao.pedido(codigo, agora)
+        if pedido is None or "usuario_id" not in pedido:
+            raise DadosInvalidos("Este link expirou ou já foi usado. Peça outro.")
+        if pedido["usuario_id"] != usuario["_id"]:
+            raise SemPermissao("Este link foi pedido por outra conta. Entre nela para confirmar.")
         try:
-            return self._gravar(usuario, campos)
+            alterado = self._gravar(usuario, {"email": pedido["email"]})
         except DuplicateKeyError as erro:
-            # Não diz qual dos dois, para não confirmar a um estranho que um e-mail tem conta
-            raise Conflito("Este nome de usuário ou e-mail já está em uso.") from erro
+            raise Conflito("Já existe um usuário com este e-mail.") from erro
+        self._confirmacao.concluir(pedido)
+        return alterado
 
     def trocar_senha(
         self, usuario: Documento, senha_atual: str, nova: str, origem: Origem, agora: datetime
@@ -110,18 +140,17 @@ class ServicoDaPropriaConta:
         self._fotos.apagar(usuario_id)
         self._usuarios.excluir(usuario_id)
         self._recuperacoes.descartar_do_usuario(usuario_id)
+        self._cadastros.descartar_do_usuario(usuario_id)
         self._relatorios.descartar_do_usuario(usuario_id)
 
     def _exigir_senha(
-        self, usuario: Documento, senha: str | None, origem: Origem, agora: datetime
+        self, usuario: Documento, senha: str, origem: Origem, agora: datetime
     ) -> None:
         """Sem ela, quem achasse o site aberto no computador de outra pessoa tomaria a conta."""
         if usuario["senha_hash"] is None:
             raise Conflito(
                 "Sua conta ainda não tem senha. Saia e use “Esqueci a senha” para criar uma."
             )
-        if senha is None:
-            raise DadosInvalidos("Informe a senha atual.")
         self._sessoes.conferir_senha(usuario, senha, origem, agora)
 
     def _gravar(self, usuario: Documento, campos: Documento) -> Documento:

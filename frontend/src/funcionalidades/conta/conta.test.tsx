@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Conta } from '@/api/cliente'
@@ -92,7 +92,7 @@ test('as configurações do visitante só explicam', async () => {
   abrir(CONFIGURACOES)
 
   expect(await screen.findByText(/Todos os visitantes usam esta mesma conta/)).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'Salvar dados' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Salvar nome' })).not.toBeInTheDocument()
 })
 
 test('exclui a conta com a senha e volta ao login', async () => {
@@ -124,7 +124,7 @@ test('quem só entra com o Google confirma com o nome e não troca e-mail nem se
   expect(screen.getByText('Digite marina para confirmar.')).toBeVisible()
 })
 
-test('envia só o que mudou e pede a senha para trocar o e-mail', async () => {
+test('troca o nome', async () => {
   conectar(comEmail)
   responder('patch', '', { ...comEmail, nome_usuario: 'mari' })
   const usuario = abrir(CONFIGURACOES)
@@ -132,21 +132,81 @@ test('envia só o que mudou e pede a senha para trocar o e-mail', async () => {
 
   await usuario.clear(nome)
   await usuario.type(nome, 'mari')
-  await usuario.click(screen.getByRole('button', { name: 'Salvar dados' }))
+  await usuario.click(screen.getByRole('button', { name: 'Salvar nome' }))
+
   expect(await screen.findByRole('button', { name: 'Conta de mari' })).toBeVisible()
   expect(recebidos).toEqual([{ nome_usuario: 'mari' }])
+})
 
-  await usuario.type(screen.getByLabelText('E-mail'), '.br')
-  await usuario.click(screen.getByRole('button', { name: 'Salvar dados' }))
-  expect(await screen.findByText('Informe a senha para trocar o e-mail.')).toBeVisible()
-  await usuario.type(screen.getByLabelText('Senha, para trocar o e-mail'), 'segredo')
-  await usuario.click(screen.getByRole('button', { name: 'Salvar dados' }))
-  await waitFor(() =>
-    expect(recebidos.at(-1)).toEqual({
-      email: 'marina@example.com.br',
-      senha_atual: 'segredo',
+test('trocar o e-mail pede a senha e só envia o link', async () => {
+  conectar(comEmail)
+  servidor.use(
+    http.post(`${API}/conta/email`, async ({ request }) => {
+      recebidos.push(await request.json())
+      return HttpResponse.json(null, { status: 202 })
     }),
   )
+  const usuario = abrir(CONFIGURACOES)
+  const campo = await screen.findByLabelText('E-mail')
+  const enviar = screen.getByRole('button', { name: 'Enviar link' })
+  expect(enviar).toBeDisabled()
+
+  await usuario.type(campo, '.br')
+  await usuario.click(enviar)
+  expect(await screen.findByText('Informe a senha para trocar o e-mail.')).toBeVisible()
+  await usuario.type(screen.getByLabelText('Senha, para trocar o e-mail'), 'segredo')
+  await usuario.click(enviar)
+
+  expect(await screen.findByText(/Enviamos um e-mail/)).toHaveTextContent(
+    'para marina@example.com.br',
+  )
+  expect(campo).toHaveValue('marina@example.com')
+  expect(recebidos).toEqual([{ email: 'marina@example.com.br', senha_atual: 'segredo' }])
+})
+
+test('o link confirma o novo e-mail na conta conectada', async () => {
+  conectar(comEmail)
+  responder('post', '/email/confirmacao', { ...comEmail, email: 'nova@example.com' })
+  const usuario = abrir('/confirmar-email#codigo-do-email')
+
+  expect(await screen.findByText(/usar este e-mail na conta/)).toHaveTextContent('conta marina?')
+  expect(recebidos).toEqual([])
+  await usuario.click(screen.getByRole('button', { name: 'Confirmar e-mail' }))
+
+  expect(await screen.findByText('E-mail da conta trocado.')).toBeVisible()
+  expect(recebidos).toEqual([{ token: 'codigo-do-email' }])
+})
+
+test('quem abre o link sem estar conectado entra e volta a ele', async () => {
+  let conectada = false
+  servidor.use(
+    http.get(`${API}/sessao`, () => HttpResponse.json({ detail: '' }, { status: 401 })),
+    http.post(`${API}/sessao`, () => {
+      conectada = true
+      return HttpResponse.json(comEmail)
+    }),
+  )
+  responder('post', '/email/confirmacao', comEmail)
+  const usuario = abrir('/confirmar-email#codigo-do-email')
+
+  await usuario.type(await screen.findByLabelText('Usuário'), 'marina')
+  await usuario.type(screen.getByLabelText('Senha'), 'segredo')
+  await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
+  await usuario.click(await screen.findByRole('button', { name: 'Confirmar e-mail' }))
+
+  expect(await screen.findByText('E-mail da conta trocado.')).toBeVisible()
+  expect(conectada).toBe(true)
+  expect(recebidos).toEqual([{ token: 'codigo-do-email' }])
+})
+
+test('link de troca recusado diz por quê', async () => {
+  conectar(comEmail)
+  responder('post', '/email/confirmacao', { detail: 'Este link foi pedido por outra conta.' }, 403)
+  const usuario = abrir('/confirmar-email#alheio')
+
+  await usuario.click(await screen.findByRole('button', { name: 'Confirmar e-mail' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('pedido por outra conta')
 })
 
 test('troca a senha', async () => {

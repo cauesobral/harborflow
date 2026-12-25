@@ -7,6 +7,7 @@ import { Administracao } from '@/funcionalidades/administracao/Administracao'
 import { Limites } from '@/funcionalidades/administracao/Limites'
 import { Usuarios } from '@/funcionalidades/administracao/Usuarios'
 import { PaginaDeBercos } from '@/funcionalidades/bercos/PaginaDeBercos'
+import { PaginaDaTrocaDeEmail } from '@/funcionalidades/conta/PaginaDaTrocaDeEmail'
 import { PaginaDeConfiguracoes } from '@/funcionalidades/conta/PaginaDeConfiguracoes'
 import { PaginaDeNavios } from '@/funcionalidades/escalas/PaginaDeNavios'
 import { PaginaDeHistorico } from '@/funcionalidades/historico/PaginaDeHistorico'
@@ -35,6 +36,7 @@ export function App() {
       <Route path="/login" element={<PaginaDeLogin />} />
       <Route path="/cadastro" element={<PaginaDeCadastro />} />
       <Route path="/confirmar-cadastro" element={<PaginaDeConfirmacao />} />
+      <Route path="/confirmar-email" element={<PaginaDaTrocaDeEmail />} />
       <Route path="/esqueci-a-senha" element={<PaginaDeRecuperacao />} />
       <Route path="/nova-senha" element={<PaginaDeNovaSenha />} />
       <Route path="/privacidade" element={<PaginaDePrivacidade />} />

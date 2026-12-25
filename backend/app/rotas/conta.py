@@ -7,32 +7,51 @@ from fastapi import APIRouter, Response, status
 
 from app.dependencias import ContaAlteravel, OrigemDaRequisicao, PropriaConta, Sessoes
 from app.esquemas.usuarios import (
+    ConfirmacaoDaTrocaEntrada,
     ContaAlteracao,
     ContaSaida,
     ExclusaoEntrada,
     FotoEntrada,
+    TrocaDeEmailEntrada,
     TrocaDeSenhaEntrada,
 )
+from app.mensagens import IdiomaPedido
 from app.rotas.sessao import apagar_cookie, gravar_cookie
 
 rotas = APIRouter(prefix="/conta", tags=["minha conta"])
 
 
 @rotas.patch("", response_model=ContaSaida)
-def alterar_dados(
-    entrada: ContaAlteracao,
+def alterar_nome(entrada: ContaAlteracao, usuario: ContaAlteravel, conta: PropriaConta) -> Any:
+    return conta.alterar_nome(usuario, entrada.nome_usuario)
+
+
+@rotas.post("/email", status_code=status.HTTP_202_ACCEPTED)
+def pedir_troca_de_email(
+    entrada: TrocaDeEmailEntrada,
     usuario: ContaAlteravel,
     conta: PropriaConta,
     origem: OrigemDaRequisicao,
-) -> Any:
-    """Altera os campos informados. Trocar o e-mail exige a senha atual."""
-    return conta.alterar_dados(
+    idioma: IdiomaPedido,
+) -> None:
+    """Envia um link ao novo e-mail. A resposta é a mesma quando ele já é de outra conta."""
+    conta.pedir_troca_de_email(
         usuario,
-        entrada.nome_usuario,
         entrada.email,
-        entrada.senha_atual.get_secret_value() if entrada.senha_atual else None,
+        entrada.senha_atual.get_secret_value(),
         origem,
         datetime.now(UTC),
+        idioma,
+    )
+
+
+@rotas.post("/email/confirmacao", response_model=ContaSaida)
+def confirmar_troca_de_email(
+    entrada: ConfirmacaoDaTrocaEntrada, usuario: ContaAlteravel, conta: PropriaConta
+) -> Any:
+    """Troca o e-mail com o código do link, que só vale na conta que o pediu."""
+    return conta.confirmar_troca_de_email(
+        usuario, entrada.token.get_secret_value(), datetime.now(UTC)
     )
 
 

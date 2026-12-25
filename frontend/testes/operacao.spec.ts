@@ -61,6 +61,12 @@ async function sair(page: Page) {
   await page.getByRole('button', { name: 'Sair' }).click()
 }
 
+/** O código do último link que chegou ao e-mail, com o `#`. */
+async function codigoRecebido(page: Page, email: string) {
+  const texto = await (await page.request.get(`/api/v1/teste/emails/${email}`)).json()
+  return /#\S+/.exec(texto)?.[0]
+}
+
 /** Pede o cadastro, abre o link que chegou por e-mail e escolhe o nome e a senha. */
 async function criarConta(page: Page, { nome, senha }: typeof ADMIN) {
   const email = `${nome}@example.com`
@@ -70,8 +76,7 @@ async function criarConta(page: Page, { nome, senha }: typeof ADMIN) {
   await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible()
   await conferirAcessibilidade(page)
 
-  const texto = await (await page.request.get(`/api/v1/teste/emails/${email}`)).json()
-  await page.goto(`/confirmar-cadastro${/#\S+/.exec(texto)?.[0]}`)
+  await page.goto(`/confirmar-cadastro${await codigoRecebido(page, email)}`)
   await page.getByLabel('Nome de usuário').fill(nome)
   await page.getByLabel('Senha', { exact: true }).fill(senha)
   await page.getByLabel('Repita a senha').fill(senha)
@@ -296,13 +301,36 @@ test('a pessoa muda a imagem, o nome e a senha e depois exclui a própria conta'
     await page.getByRole('button', { name: 'Conta de bia' }).click()
     await page.getByRole('link', { name: 'Configurações' }).click()
     await page.getByLabel('Nome de usuário').fill('beatriz')
-    await page.getByRole('button', { name: 'Salvar dados' }).click()
+    await page.getByRole('button', { name: 'Salvar nome' }).click()
     await expect(page.getByRole('button', { name: 'Conta de beatriz' })).toBeVisible()
     await page.getByLabel('Senha atual').fill(conta.senha)
     await page.getByLabel('Nova senha', { exact: true }).fill('outra-senha-da-bia')
     await page.getByLabel('Repita a nova senha').fill('outra-senha-da-bia')
     await page.getByRole('button', { name: 'Trocar senha' }).click()
     await expect(page.getByText(/^Senha trocada/)).toBeVisible()
+  })
+
+  await test.step('troca o e-mail pelo link, depois de entrar de novo', async () => {
+    await page.getByLabel('E-mail').fill('beatriz@example.com')
+    await page.getByLabel('Senha, para trocar o e-mail').fill('outra-senha-da-bia')
+    await conferirAcessibilidade(page)
+    await page.getByRole('button', { name: 'Enviar link' }).click()
+    await expect(page.getByText(/Enviamos um e-mail para beatriz@example.com/)).toBeVisible()
+    await expect(page.getByLabel('E-mail')).toHaveValue('bia@example.com')
+    await sair(page)
+
+    await page.goto(`/confirmar-email${await codigoRecebido(page, 'beatriz@example.com')}`)
+    await page.getByLabel('Usuário').fill('beatriz')
+    await page.getByLabel('Senha').fill('outra-senha-da-bia')
+    await page.getByLabel('Não sou um robô').check()
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(page.getByText(/usar este e-mail na conta beatriz/)).toBeVisible()
+    await conferirAcessibilidade(page)
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click()
+    await expect(page.getByText('E-mail da conta trocado.')).toBeVisible()
+    await page.getByRole('button', { name: 'Conta de beatriz' }).click()
+    await page.getByRole('link', { name: 'Configurações' }).click()
+    await expect(page.getByLabel('E-mail')).toHaveValue('beatriz@example.com')
   })
 
   await test.step('exclui a conta, que não entra mais', async () => {

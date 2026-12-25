@@ -100,7 +100,8 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | `POST /contas`, `POST /contas/confirmacao` | Pedir o link por e-mail e criar uma conta só para consulta | Todos |
 | `POST /contas/recuperacao`, `POST /contas/nova-senha` | Pedir o link por e-mail e trocar a senha | Todos |
 | `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
-| `PATCH /conta`, `PUT /conta/senha` | Mudar o próprio nome, e-mail e senha | Conectados, menos o visitante |
+| `PATCH /conta`, `PUT /conta/senha` | Mudar o próprio nome e a senha | Conectados, menos o visitante |
+| `POST /conta/email`, `POST /conta/email/confirmacao` | Pedir o link que troca o próprio e-mail e confirmar a troca | Conectados, menos o visitante |
 | `GET`, `PUT`, `DELETE /conta/foto` | Ver, enviar e remover a própria foto | Conectados, menos o visitante |
 | `POST /conta/exclusao` | Excluir a própria conta | Conectados, menos o visitante |
 | `GET`, `POST /usuarios`, `PATCH /usuarios/{id}` | Gerenciar usuários | Administrador |
@@ -114,7 +115,8 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - Com as chaves do reCAPTCHA configuradas, o login, o cadastro e o pedido de recuperação exigem a caixa "Não sou um robô". Se o Google estiver fora do ar, o login continua, protegido pelo limite de falhas, e os outros dois respondem `503`. Sem as chaves ou sem o SMTP, o cadastro e a recuperação ficam desligados.
 - O link de recuperação vale por 1 hora e uma única vez, e o banco guarda só o hash do código. São no máximo três e-mails por hora para cada conta. A resposta é a mesma quando o e-mail não tem conta.
 - O cadastro pede só o e-mail. A conta nasce quando a pessoa abre o link, que vale por 24 horas, e escolhe o nome e a senha. A senha não é pedida antes porque quem usasse o e-mail de outra pessoa já entraria na conta que ela confirmasse. Se o e-mail já tiver conta, a resposta é a mesma, e o aviso vai só para a caixa de entrada.
-- O e-mail trocado nas configurações e o das contas anteriores a essa regra não são confirmados. Por isso, recuperar uma conta que já tinha senha a desliga do Google: quem tivesse posto o e-mail de outra pessoa continuaria entrando na conta dela. Para ligar de novo, basta informar a senha nova uma vez.
+- Trocar o e-mail segue a mesma regra: ele só muda quando a pessoa abre o link, já conectada à conta que o pediu. Assim, quem recebe um link sem ter pedido não entrega o próprio e-mail à conta de outra pessoa. São até três links por hora para cada conta e para cada endereço.
+- O e-mail das contas anteriores a essa regra e o informado por um administrador não foram confirmados. Por isso, recuperar uma conta que já tinha senha a desliga do Google: quem tivesse posto o e-mail de outra pessoa continuaria entrando na conta dela. Para ligar de novo, basta informar a senha nova uma vez.
 - Com `GOOGLE_CLIENTE_ID`, o login mostra o botão do Google. A API confere a assinatura do token com as chaves públicas do Google e reconhece a pessoa pelo identificador da conta, não pelo e-mail. A primeira entrada cria uma conta `CONSULTA` sem senha.
 - Se o e-mail do Google já tiver conta no HarborFlow, `POST /sessao/google` responde `409` e pede a senha dela uma vez. Como nem todo e-mail foi confirmado, ligar as duas sem a senha deixaria entrar na conta quem tivesse posto o e-mail de outra pessoa.
 - Trocar o próprio e-mail ou a senha e excluir a conta exigem a senha atual, com o mesmo limite de falhas do login. Quem só entra com o Google confirma a exclusão com o nome de usuário e, para trocar o e-mail, antes cria uma senha pela recuperação.

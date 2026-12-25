@@ -20,8 +20,20 @@ function useMudarConta<Entrada>(mutationFn: (entrada: Entrada) => Promise<Conta>
   })
 }
 
-export const useAlterarDados = () =>
+export const useAlterarNome = () =>
   useMudarConta((body: Corpos['ContaAlteracao']) => ler(api.PATCH('/api/v1/conta', { body })))
+
+/** Pede o link que troca o e-mail. A conta ainda não muda. */
+export const usePedirTrocaDeEmail = () =>
+  useMutation({
+    mutationFn: (body: Corpos['TrocaDeEmailEntrada']) =>
+      ler(api.POST('/api/v1/conta/email', { body })),
+  })
+
+export const useConfirmarTrocaDeEmail = () =>
+  useMudarConta((token: string) =>
+    ler(api.POST('/api/v1/conta/email/confirmacao', { body: { token } })),
+  )
 
 export const useTrocarSenha = () =>
   useMudarConta((body: Corpos['TrocaDeSenhaEntrada']) =>

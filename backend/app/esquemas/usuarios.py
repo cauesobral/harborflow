@@ -79,13 +79,16 @@ class NovaSenhaEntrada(Entrada):
 
 
 class ContaAlteracao(Entrada):
-    """Só os campos informados mudam."""
+    nome_usuario: NomeDeUsuario
 
-    nome_usuario: NomeDeUsuario | None = None
-    email: Email | None = None
-    senha_atual: SecretStr | None = Field(
-        None, min_length=1, max_length=SENHA_MAX, description="Obrigatória para trocar o e-mail"
-    )
+
+class TrocaDeEmailEntrada(Entrada):
+    email: Email
+    senha_atual: SecretStr = Field(min_length=1, max_length=SENHA_MAX)
+
+
+class ConfirmacaoDaTrocaEntrada(Entrada):
+    token: SecretStr = Field(min_length=1, max_length=128)
 
 
 class TrocaDeSenhaEntrada(Entrada):

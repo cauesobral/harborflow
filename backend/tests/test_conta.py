@@ -1,4 +1,5 @@
 import os
+import re
 from base64 import b64encode
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -9,8 +10,9 @@ from fastapi.testclient import TestClient
 from pymongo.database import Database
 
 from app.banco import Documento
+from app.main import app
 from app.seguranca import criar_token
-from tests.conftest import SENHA, entrar
+from tests.conftest import SENHA, CorreioFalso, entrar
 
 CONTA = "/api/v1/conta"
 JPEG = b"\xff\xd8\xff\xe0 uma foto"
@@ -58,17 +60,156 @@ def test_nome_de_outra_pessoa_e_recusado(operador: TestClient) -> None:
     assert operador.patch(CONTA, json={"nome_usuario": "admin"}).status_code == 409
 
 
-def test_trocar_o_email_exige_a_senha(operador: TestClient, pronto: Database[Documento]) -> None:
-    novo = {"email": "Marina@example.com"}
-    assert operador.patch(CONTA, json=novo).status_code == 422
-    assert operador.patch(CONTA, json={**novo, "senha_atual": "errada"}).status_code == 403
-    assert "email" not in (marina(pronto) or {})
+# E-mail
 
-    resposta = operador.patch(CONTA, json={**novo, "senha_atual": SENHA})
 
-    assert resposta.json()["email"] == "marina@example.com"
-    # O mesmo e-mail não é uma troca
-    assert operador.patch(CONTA, json=novo).status_code == 200
+def pedir_troca(cliente: TestClient, email: str = "nova@example.com", senha: str = SENHA) -> int:
+    corpo = {"email": email, "senha_atual": senha}
+    return cliente.post(f"{CONTA}/email", json=corpo).status_code
+
+
+def confirmar_troca(cliente: TestClient, codigo: str) -> Any:
+    return cliente.post(f"{CONTA}/email/confirmacao", json={"token": codigo})
+
+
+def codigo_da_troca(correio: CorreioFalso) -> str:
+    achado = re.search(r"http://localhost:5173/confirmar-email#(\S+)", correio.enviados[-1][1])
+    assert achado
+    return achado[1]
+
+
+@pytest.fixture
+def com_correio(operador: TestClient) -> CorreioFalso:
+    app.state.correio = correio = CorreioFalso()
+    return correio
+
+
+def test_email_so_muda_depois_do_link(
+    operador: TestClient, com_correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    pronto["usuarios"].update_one(
+        {"nome_usuario": "marina"}, {"$set": {"email": "antiga@example.com"}}
+    )
+
+    assert pedir_troca(operador, "Nova@Example.com") == 202
+
+    assert com_correio.enviados[0][0] == "nova@example.com"
+    assert operador.get("/api/v1/sessao").json()["email"] == "antiga@example.com"
+    codigo = codigo_da_troca(com_correio)
+    resposta = confirmar_troca(operador, codigo)
+    assert (resposta.status_code, resposta.json()["email"]) == (200, "nova@example.com")
+    assert confirmar_troca(operador, codigo).status_code == 422
+    assert pronto["cadastros"].count_documents({}) == 0
+
+
+def test_o_email_nao_muda_junto_com_o_nome(operador: TestClient) -> None:
+    corpo = {"email": "nova@example.com", "senha_atual": SENHA}
+    assert operador.patch(CONTA, json=corpo).status_code == 422
+
+
+def test_trocar_o_email_exige_a_senha(operador: TestClient, com_correio: CorreioFalso) -> None:
+    assert operador.post(f"{CONTA}/email", json={"email": "n@example.com"}).status_code == 422
+    assert pedir_troca(operador, senha="errada") == 403
+    assert com_correio.enviados == []
+
+
+def test_o_mesmo_email_nao_e_uma_troca(
+    operador: TestClient, com_correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    pronto["usuarios"].update_one(
+        {"nome_usuario": "marina"}, {"$set": {"email": "nova@example.com"}}
+    )
+    assert pedir_troca(operador) == 409
+    assert com_correio.enviados == []
+
+
+def test_sem_o_smtp_o_email_nao_pode_ser_trocado(operador: TestClient) -> None:
+    assert pedir_troca(operador) == 503
+
+
+def test_email_de_outra_conta_so_e_avisado_por_email(
+    operador: TestClient, com_correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    pronto["usuarios"].update_one(
+        {"nome_usuario": "admin"}, {"$set": {"email": "admin@example.com"}}
+    )
+
+    assert pedir_troca(operador, "admin@example.com") == pedir_troca(operador) == 202
+
+    destinatario, texto = com_correio.enviados[0]
+    assert destinatario == "admin@example.com"
+    assert "Seu nome de usuário é admin" in texto
+    assert "#" not in texto
+
+
+def test_link_so_vale_na_conta_que_o_pediu(
+    operador: TestClient, com_correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    """Quem recebe o link sem ter pedido não entrega o próprio e-mail à conta de outra pessoa."""
+    pedir_troca(operador)
+    codigo = codigo_da_troca(com_correio)
+    entrar(operador, "admin")
+
+    assert confirmar_troca(operador, codigo).status_code == 403
+
+    assert pronto["usuarios"].count_documents({"email": "nova@example.com"}) == 0
+    entrar(operador, "marina")
+    assert confirmar_troca(operador, codigo).status_code == 200
+
+
+def test_link_da_troca_nao_cria_conta_e_o_do_cadastro_nao_troca_o_email(
+    operador: TestClient, correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    pedir_troca(operador)
+    corpo = {"token": codigo_da_troca(correio), "nome_usuario": "outra", "senha": "cais-do-porto"}
+    assert operador.post("/api/v1/contas/confirmacao", json=corpo).status_code == 422
+
+    corpo = {"email": "joana@example.com", "recaptcha": "humano"}
+    operador.post("/api/v1/contas", json=corpo)
+    codigo = correio.enviados[-1][1].split("#")[1].split()[0]
+    assert confirmar_troca(operador, codigo).status_code == 422
+    assert pronto["usuarios"].count_documents({}) == 2
+
+
+def test_link_da_troca_vale_por_um_dia(
+    operador: TestClient, com_correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    pedir_troca(operador)
+    criada_em = datetime.now(UTC) - timedelta(hours=25)
+    pronto["cadastros"].update_one({}, {"$set": {"criada_em": criada_em}})
+
+    assert confirmar_troca(operador, codigo_da_troca(com_correio)).status_code == 422
+
+
+def test_email_que_ganhou_conta_antes_do_link(
+    operador: TestClient, com_correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    pedir_troca(operador)
+    pronto["usuarios"].update_one(
+        {"nome_usuario": "admin"}, {"$set": {"email": "nova@example.com"}}
+    )
+
+    assert confirmar_troca(operador, codigo_da_troca(com_correio)).status_code == 409
+
+
+def test_uma_conta_nao_manda_emails_sem_limite(
+    operador: TestClient, com_correio: CorreioFalso
+) -> None:
+    """Aqui não há reCAPTCHA: sem o limite, uma conta mandaria e-mails a quem quisesse."""
+    status = [pedir_troca(operador, f"pessoa{i}@example.com") for i in range(4)]
+
+    assert status == [202] * 3 + [429]
+    assert len(com_correio.enviados) == 3
+
+
+def test_falha_no_envio_da_troca_e_dita_e_nao_gasta_o_limite(
+    operador: TestClient, com_correio: CorreioFalso
+) -> None:
+    com_correio.fora_do_ar = True
+    assert [pedir_troca(operador) for _ in range(4)] == [503] * 4
+
+    com_correio.fora_do_ar = False
+    assert pedir_troca(operador) == 202
 
 
 # Senha
@@ -105,15 +246,16 @@ def test_senha_errada_tem_o_limite_do_login_e_nao_encerra_a_sessao(
 def test_senha_certa_nao_fica_nos_acessos(
     operador: TestClient, pronto: Database[Documento]
 ) -> None:
-    corpo = {"email": "marina@example.com", "senha_atual": SENHA}
-    operador.patch(CONTA, json=corpo)
+    corpo = {"senha_atual": SENHA, "senha_nova": "senha-nova-123"}
+    operador.put(f"{CONTA}/senha", json=corpo)
 
-    assert [a["evento"] for a in pronto["acessos"].find()] == ["LOGIN"]
+    assert [a["evento"] for a in pronto["acessos"].find()] == ["LOGIN", "LOGIN"]
 
 
-def test_conta_sem_senha_precisa_criar_uma_antes(sem_senha: TestClient) -> None:
-    corpo = {"email": "outra@example.com"}
-    assert sem_senha.patch(CONTA, json=corpo).status_code == 409
+def test_conta_sem_senha_precisa_criar_uma_antes(
+    sem_senha: TestClient, com_correio: CorreioFalso
+) -> None:
+    assert pedir_troca(sem_senha) == 409
     corpo = {"senha_atual": "qualquer", "senha_nova": "senha-nova-123"}
     assert sem_senha.put(f"{CONTA}/senha", json=corpo).status_code == 409
 
@@ -171,6 +313,8 @@ def test_exclui_a_conta_e_o_que_e_so_dela(
     pronto["recuperacoes"].insert_one(
         {"usuario_id": usuario_id, "email": "m@example.com", "token_hash": "x", "criada_em": agora}
     )
+    app.state.correio = CorreioFalso()
+    assert pedir_troca(operador) == 202
 
     assert excluir(operador) == 204
 
@@ -178,6 +322,7 @@ def test_exclui_a_conta_e_o_que_e_so_dela(
     assert marina(pronto) is None
     assert pronto["fotos"].count_documents({}) == 0
     assert pronto["recuperacoes"].count_documents({}) == 0
+    assert pronto["cadastros"].count_documents({}) == 0
     assert [r["usuario_id"] for r in pronto["relatorios"].find()] == [outro_id]
     assert pronto["acessos"].count_documents({"usuario_id": usuario_id}) == 1
     assert entrar(operador, "marina") == 401

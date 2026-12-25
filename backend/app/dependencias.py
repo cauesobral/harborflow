@@ -22,6 +22,7 @@ from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.alertas import ServicoDeAlertas
 from app.servicos.bercos import ServicoDeBercos
+from app.servicos.confirmacao import ConfirmacaoDeEmail
 from app.servicos.consultas import ServicoDeConsultas
 from app.servicos.conta import ServicoDaPropriaConta
 from app.servicos.contas import ServicoDeContas
@@ -144,17 +145,32 @@ def obter_protecao_contra_robos(request: Request) -> ProtecaoContraRobos:
 Robos = Annotated[ProtecaoContraRobos, Depends(obter_protecao_contra_robos)]
 
 
+def obter_confirmacao_de_email(
+    banco: Banco, config: Annotated[Config, Depends(obter_config)], request: Request
+) -> ConfirmacaoDeEmail:
+    return ConfirmacaoDeEmail(
+        RepositorioDeUsuarios(banco),
+        RepositorioDeCadastros(banco),
+        request.app.state.correio,
+        config.site_url,
+    )
+
+
+Confirmacao = Annotated[ConfirmacaoDeEmail, Depends(obter_confirmacao_de_email)]
+
+
 def obter_servico_de_contas(
     banco: Banco,
     usuarios: Usuarios,
     robos: Robos,
+    confirmacao: Confirmacao,
     config: Annotated[Config, Depends(obter_config)],
     request: Request,
 ) -> ServicoDeContas:
     return ServicoDeContas(
         usuarios,
         RepositorioDeUsuarios(banco),
-        RepositorioDeCadastros(banco),
+        confirmacao,
         RepositorioDeRecuperacoes(banco),
         robos,
         request.app.state.correio,
@@ -175,7 +191,7 @@ Contas = Annotated[ServicoDeContas, Depends(obter_servico_de_contas)]
 
 
 def obter_servico_da_propria_conta(
-    banco: Banco, usuarios: Usuarios, sessoes: Sessoes
+    banco: Banco, usuarios: Usuarios, sessoes: Sessoes, confirmacao: Confirmacao
 ) -> ServicoDaPropriaConta:
     return ServicoDaPropriaConta(
         RepositorioDeUsuarios(banco),
@@ -183,6 +199,8 @@ def obter_servico_da_propria_conta(
         RepositorioDeRecuperacoes(banco),
         RepositorioDeRelatorios(banco),
         usuarios,
+        confirmacao,
+        RepositorioDeCadastros(banco),
         sessoes,
     )
 

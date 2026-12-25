@@ -10,17 +10,10 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
 import { Pagina } from '@/componentes/Pagina'
-import {
-  email,
-  erro,
-  nomeDeUsuario,
-  novaSenha,
-  senhasDiferentes,
-  soAlterados,
-} from '@/componentes/validacao'
+import { email, erro, nomeDeUsuario, novaSenha, senhasDiferentes } from '@/componentes/validacao'
 import { Avatar } from './Avatar'
 import { ContaDaDemonstracao } from './ContaDaDemonstracao'
-import { useAlterarDados, useTrocarSenha } from './consultas'
+import { useAlterarNome, usePedirTrocaDeEmail, useTrocarSenha } from './consultas'
 import { DialogoDaFoto } from './DialogoDaFoto'
 import { DialogoDeExclusao } from './DialogoDeExclusao'
 
@@ -35,7 +28,8 @@ export function PaginaDeConfiguracoes() {
       ) : (
         <div className="grid max-w-xl gap-10">
           <Imagem conta={conta} />
-          <Dados conta={conta} />
+          <Nome conta={conta} />
+          <Email conta={conta} />
           <Senha conta={conta} />
           <Exclusao conta={conta} />
         </div>
@@ -68,39 +62,26 @@ function Imagem({ conta }: { conta: Conta }) {
   )
 }
 
-const esquemaDosDados = (atual: Conta) =>
-  z
-    .object({
-      nome_usuario: nomeDeUsuario,
-      // Um e-mail já cadastrado pode ser trocado, mas não apagado
-      email: atual.email ? email : z.union([z.literal(''), email]),
-      senha_atual: z.string(),
-    })
-    .refine((dados) => dados.email === (atual.email ?? '') || dados.senha_atual, {
-      path: ['senha_atual'],
-      ...erro('conta.senhaParaEmail'),
-    })
+const esquemaDoNome = z.object({ nome_usuario: nomeDeUsuario })
 
-function Dados({ conta }: { conta: Conta }) {
-  const alterar = useAlterarDados()
+function Nome({ conta }: { conta: Conta }) {
+  const alterar = useAlterarNome()
   const avisar = useAvisar()
-  const { register, handleSubmit, watch, reset, formState } = useForm({
-    resolver: zodResolver(esquemaDosDados(conta)),
-    defaultValues: valoresDe(conta),
+  const { register, handleSubmit, reset, formState } = useForm({
+    resolver: zodResolver(esquemaDoNome),
+    defaultValues: { nome_usuario: conta.nome_usuario },
   })
-  const { errors, dirtyFields, isDirty } = formState
-  const trocaEmail = watch('email') !== (conta.email ?? '')
 
   return (
-    <Secao titulo={t('conta.dados')}>
+    <Secao titulo={t('conta.nomeDeUsuario')}>
       <form
         noValidate
         className="grid w-full gap-4"
         onSubmit={handleSubmit((dados) =>
-          alterar.mutate(soAlterados(dados, dirtyFields), {
-            onSuccess: (nova) => {
-              reset(valoresDe(nova))
-              avisar(t('conta.dadosAtualizados'))
+          alterar.mutate(dados, {
+            onSuccess: ({ nome_usuario }) => {
+              reset({ nome_usuario })
+              avisar(t('conta.nomeTrocado'))
             },
           }),
         )}
@@ -110,9 +91,46 @@ function Dados({ conta }: { conta: Conta }) {
           autoComplete="username"
           autoCapitalize="none"
           dica={t('conta.dicaDoNome')}
-          erro={errors.nome_usuario?.message}
+          erro={formState.errors.nome_usuario?.message}
           {...register('nome_usuario')}
         />
+        <MensagemDeErro>{alterar.error?.message}</MensagemDeErro>
+        <Botao
+          type="submit"
+          className="justify-self-start"
+          disabled={!formState.isDirty}
+          ocupado={alterar.isPending}
+        >
+          {t('conta.salvarNome')}
+        </Botao>
+      </form>
+    </Secao>
+  )
+}
+
+const esquemaDoEmail = z.object({
+  email,
+  senha_atual: z.string().min(1, erro('conta.senhaParaEmail')),
+})
+
+/** Só envia o link: o e-mail muda quando ele é aberto, em `PaginaDaTrocaDeEmail`. */
+function Email({ conta }: { conta: Conta }) {
+  const pedir = usePedirTrocaDeEmail()
+  const atual = conta.email ?? ''
+  const { register, handleSubmit, watch, reset, formState } = useForm({
+    resolver: zodResolver(esquemaDoEmail),
+    defaultValues: { email: atual, senha_atual: '' },
+  })
+  const { errors } = formState
+  const mudou = watch('email') !== atual
+
+  return (
+    <Secao titulo={t('conta.email')}>
+      <form
+        noValidate
+        className="grid w-full gap-4"
+        onSubmit={handleSubmit((dados) => pedir.mutate(dados, { onSuccess: () => reset() }))}
+      >
         <Campo
           rotulo={t('conta.email')}
           type="email"
@@ -122,7 +140,7 @@ function Dados({ conta }: { conta: Conta }) {
           erro={errors.email?.message}
           {...register('email')}
         />
-        {trocaEmail && (
+        {mudou && (
           <Campo
             rotulo={t('conta.rotuloSenhaParaEmail')}
             type="password"
@@ -131,25 +149,30 @@ function Dados({ conta }: { conta: Conta }) {
             {...register('senha_atual')}
           />
         )}
-        <MensagemDeErro>{alterar.error?.message}</MensagemDeErro>
-        <Botao
-          type="submit"
-          className="justify-self-start"
-          disabled={!isDirty}
-          ocupado={alterar.isPending}
-        >
-          {t('conta.salvarDados')}
-        </Botao>
+        <MensagemDeErro>{pedir.error?.message}</MensagemDeErro>
+        {pedir.isSuccess && (
+          <p role="status">
+            <Trans
+              i18nKey="conta.linkDaTroca"
+              values={{ email: pedir.variables.email }}
+              components={{ forte: <strong className="break-words" /> }}
+            />
+          </p>
+        )}
+        {conta.tem_senha && (
+          <Botao
+            type="submit"
+            className="justify-self-start"
+            disabled={!mudou}
+            ocupado={pedir.isPending}
+          >
+            {t('acesso.enviarLink')}
+          </Botao>
+        )}
       </form>
     </Secao>
   )
 }
-
-const valoresDe = (conta: Conta) => ({
-  nome_usuario: conta.nome_usuario,
-  email: conta.email ?? '',
-  senha_atual: '',
-})
 
 const esquemaDaSenha = z
   .object({

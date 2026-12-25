@@ -32,11 +32,9 @@ INGLES = {
         "This link has expired or has already been used. Request another one."
     ),
     "Este navio não está no plano de berços.": "This vessel is not in the berth plan.",
-    "Este nome de usuário ou e-mail já está em uso.": "This username or email is already in use.",
     "Faltam a capacidade, o comprimento ou o calado do navio.": (
         "The vessel's capacity, length or draught is missing."
     ),
-    "Informe a senha atual.": "Enter your current password.",
     "Libere o berço antes de colocá-lo em manutenção.": (
         "Free the berth before putting it under maintenance."
     ),
@@ -51,6 +49,10 @@ INGLES = {
         "Could not confirm your Google account. Try again."
     ),
     "Não foi possível criar a conta. Tente de novo.": "Could not create the account. Try again.",
+    "Este já é o e-mail da sua conta.": "This is already your account's email.",
+    "Este link foi pedido por outra conta. Entre nela para confirmar.": "This link was requested by another account. Sign in to it to confirm.",
+    "O envio de e-mails não está disponível no momento.": "Sending emails is not available at the moment.",
+    "Você pediu muitos links. Aguarde uma hora e tente de novo.": "You have requested too many links. Wait an hour and try again.",
     "Não foi possível enviar o e-mail. Tente de novo em instantes.": "Could not send the email. Try again in a moment.",
     "Não foi possível falar com o Google. Tente de novo em instantes.": (
         "Could not reach Google. Try again in a moment."
@@ -283,4 +285,7 @@ INGLES = {
     "Se não foi você, ignore este e-mail: nenhuma conta será criada.": "If this was not you, ignore this email: no account will be created.",
     "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail, mas você já tem uma. Seu nome de usuário é {nome}. Para entrar ou trocar a senha, abra:": "We received a request to create a HarborFlow account with this email, but you already have one. Your username is {nome}. To sign in or change your password, open:",
     "Se não foi você, ignore este e-mail: nada mudou na sua conta.": "If this was not you, ignore this email: nothing has changed in your account.",
+    "Recebemos um pedido para usar este e-mail na conta {nome} do HarborFlow. Para confirmar, entre nessa conta e abra:": "We received a request to use this email in the HarborFlow account {nome}. To confirm, sign in to that account and open:",
+    "Se não foi você, ignore este e-mail: ele não será usado.": "If this was not you, ignore this email: it will not be used.",
+    "Recebemos um pedido para usar este e-mail em outra conta do HarborFlow, mas ele já é da sua. Seu nome de usuário é {nome}. Para usá-lo na outra, troque antes o desta.": "We received a request to use this email in another HarborFlow account, but it already belongs to yours. Your username is {nome}. To use it in the other one, change the email of this account first.",
 }

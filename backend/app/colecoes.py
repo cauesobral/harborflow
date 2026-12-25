@@ -363,8 +363,11 @@ ACESSO = objeto(
 
 RECUPERACAO = objeto({"usuario_id": ID, "email": TEXTO, "token_hash": TEXTO, "criada_em": DATA})
 
-# Ainda não é uma conta: ela só nasce quando a pessoa abre o link do e-mail
-CADASTRO = objeto({"email": TEXTO, "token_hash": TEXTO, "criada_em": DATA})
+# Um e-mail à espera do link. Sem `usuario_id`, é de quem ainda vai criar a conta
+CADASTRO = objeto(
+    {"email": TEXTO, "token_hash": TEXTO, "criada_em": DATA, "usuario_id": ID},
+    opcionais=("usuario_id",),
+)
 
 PREVISAO = objeto(
     {

@@ -7,7 +7,10 @@ from app.banco import Documento
 
 
 class RepositorioDeCadastros:
-    """Cadastros à espera da confirmação do e-mail. O banco os apaga depois de um dia."""
+    """E-mails à espera de confirmação, no cadastro ou na troca do e-mail de uma conta.
+
+    O banco os apaga depois de um dia. Só a troca tem `usuario_id`.
+    """
 
     def __init__(self, banco: Database[Documento]) -> None:
         self._cadastros = banco["cadastros"]
@@ -18,6 +21,11 @@ class RepositorioDeCadastros:
     def contar(self, email: str, desde: datetime) -> int:
         return self._cadastros.count_documents({"email": email, "criada_em": {"$gte": desde}})
 
+    def contar_do_usuario(self, usuario_id: ObjectId, desde: datetime) -> int:
+        return self._cadastros.count_documents(
+            {"usuario_id": usuario_id, "criada_em": {"$gte": desde}}
+        )
+
     def por_codigo(self, token_hash: str, desde: datetime) -> Documento | None:
         return self._cadastros.find_one({"token_hash": token_hash, "criada_em": {"$gte": desde}})
 
@@ -26,3 +34,6 @@ class RepositorioDeCadastros:
 
     def descartar_do_email(self, email: str) -> None:
         self._cadastros.delete_many({"email": email})
+
+    def descartar_do_usuario(self, usuario_id: ObjectId) -> None:
+        self._cadastros.delete_many({"usuario_id": usuario_id})

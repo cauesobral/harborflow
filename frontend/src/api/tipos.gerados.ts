@@ -227,11 +227,48 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** Alterar Nome */
+        patch: operations["alterar_nome_api_v1_conta_patch"];
+        trace?: never;
+    };
+    "/api/v1/conta/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         /**
-         * Alterar Dados
-         * @description Altera os campos informados. Trocar o e-mail exige a senha atual.
+         * Pedir Troca De Email
+         * @description Envia um link ao novo e-mail. A resposta é a mesma quando ele já é de outra conta.
          */
-        patch: operations["alterar_dados_api_v1_conta_patch"];
+        post: operations["pedir_troca_de_email_api_v1_conta_email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conta/email/confirmacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar Troca De Email
+         * @description Troca o e-mail com o código do link, que só vale na conta que o pediu.
+         */
+        post: operations["confirmar_troca_de_email_api_v1_conta_email_confirmacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/conta/senha": {
@@ -1309,6 +1346,14 @@ export interface components {
             limites?: components["schemas"]["Limites"] | null;
             politica_padrao?: components["schemas"]["NomeDaPolitica"] | null;
         };
+        /** ConfirmacaoDaTrocaEntrada */
+        ConfirmacaoDaTrocaEntrada: {
+            /**
+             * Token
+             * Format: password
+             */
+            token: string;
+        };
         /**
          * ConfirmacaoEntrada
          * @description O nome e a senha vêm só aqui, de quem abriu o link: quem pediu o cadastro com o e-mail
@@ -1359,20 +1404,10 @@ export interface components {
              */
             espera_h: number;
         };
-        /**
-         * ContaAlteracao
-         * @description Só os campos informados mudam.
-         */
+        /** ContaAlteracao */
         ContaAlteracao: {
             /** Nome Usuario */
-            nome_usuario?: string | null;
-            /** Email */
-            email?: string | null;
-            /**
-             * Senha Atual
-             * @description Obrigatória para trocar o e-mail
-             */
-            senha_atual?: string | null;
+            nome_usuario: string;
         };
         /**
          * ContaSaida
@@ -2354,6 +2389,19 @@ export interface components {
          * @enum {string}
          */
         TipoDeAtracacao: "IMEDIATA" | "PREFERENCIAL" | "PRIORITARIA" | "SEQUENCIAL";
+        /** TrocaDeEmailEntrada */
+        TrocaDeEmailEntrada: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Senha Atual
+             * Format: password
+             */
+            senha_atual: string;
+        };
         /** TrocaDeSenhaEntrada */
         TrocaDeSenhaEntrada: {
             /**
@@ -2793,7 +2841,7 @@ export interface operations {
             };
         };
     };
-    alterar_dados_api_v1_conta_patch: {
+    alterar_nome_api_v1_conta_patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -2803,6 +2851,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ContaAlteracao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pedir_troca_de_email_api_v1_conta_email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocaDeEmailEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmar_troca_de_email_api_v1_conta_email_confirmacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacaoDaTrocaEntrada"];
             };
         };
         responses: {
