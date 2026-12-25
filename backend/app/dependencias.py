@@ -89,6 +89,7 @@ def obter_servico_de_importacao(banco: Banco, request: Request) -> ServicoDeImpo
         RepositorioDeImportacoes(banco),
         RepositorioDeEscalas(banco),
         RepositorioDeNavios(banco),
+        RepositorioDeBercos(banco),
         request.app.state.listas,
     )
 

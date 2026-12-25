@@ -92,6 +92,8 @@ def calados_acima_do_limite(
     proximos = [e for e in situacao.esperados if e.chegou_em - situacao.agora <= ANTECEDENCIA]
     alertas = []
     for escala in [*situacao.fila, *proximos]:
+        if escala.calado_m is None:
+            continue
         maximo_m = _limite_dos_bercos(escala, situacao)
         if maximo_m is not None:
             alertas.append(CaladoAcimaDoLimite(escala, LimiteDeCalado.BERCO, maximo_m))

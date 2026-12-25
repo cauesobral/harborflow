@@ -17,6 +17,8 @@ class Ocupacao:
     berco: Berco
     inicio: datetime
     fim: datetime
+    # Falso em quem já está atracado sem que o porto tenha informado desde quando
+    inicio_conhecido: bool = True
 
 
 @dataclass(slots=True)
@@ -34,12 +36,13 @@ def planejar(
     """Dá a cada navio, na ordem recebida, o berço que o atende mais cedo.
 
     `livre_em` traz a saída prevista de quem está atracado, pelo id do berço. O navio que ainda
-    vai chegar ocupa o berço a partir da chegada. O plano não prevê vento, chuva nem maré.
+    vai chegar ocupa o berço a partir da chegada. O plano não prevê vento, chuva nem maré. Berços
+    em manutenção ou ocupados por um navio sem carga, que não tem saída prevista, ficam de fora.
     """
     disponivel = _disponibilidade(bercos, livre_em, agora)
     plano = Plano()
     for escala in navios:
-        possiveis = [b for b in bercos if not b.em_manutencao and b.comporta(escala)]
+        possiveis = [b for b in bercos if b.disponivel and b.comporta(escala)]
         if not possiveis:
             plano.sem_berco.append(escala)
             continue

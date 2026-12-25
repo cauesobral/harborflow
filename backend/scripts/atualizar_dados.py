@@ -3,6 +3,8 @@
 Faz parte de `scripts.importar_json` e pode rodar de novo sem efeito.
 """
 
+from datetime import UTC, datetime
+
 from pymongo.database import Database
 
 from app.banco import Documento
@@ -22,6 +24,7 @@ LIMITES_ANTIGOS = {"limites.vento_critico_ms": 16.7, "limites.chuva_critica_mm":
 def atualizar_dados(banco: Database[Documento]) -> None:
     _retirar_portos(banco)
     _atualizar_portos(banco)
+    _antecipar_importacao(banco)
     # O histórico passou a ser ordenado pela chegada, com outro índice
     if "historico_do_porto" in banco["escalas"].index_information():
         banco["escalas"].drop_index("historico_do_porto")
@@ -41,6 +44,11 @@ def atualizar_dados(banco: Database[Documento]) -> None:
     for berco in banco["bercos"].find({"tipos_carga": {"$in": list(CARGAS_ANTIGAS)}}):
         tipos = sorted({TipoCarga(tipo) for tipo in berco["tipos_carga"]})
         banco["bercos"].update_one({"_id": berco["_id"]}, {"$set": {"tipos_carga": tipos}})
+
+
+def _antecipar_importacao(banco: Database[Documento]) -> None:
+    """Faz a próxima abertura do site ler as listas, sem esperar a hora que faltava."""
+    banco["importacoes"].update_many({}, {"$set": {"proxima_em": datetime(2026, 1, 1, tzinfo=UTC)}})
 
 
 def _retirar_portos(banco: Database[Documento]) -> None:

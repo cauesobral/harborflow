@@ -38,13 +38,17 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
   return (
     <Dialogo titulo={`Diário do ${escala.navio.nome}`} aoFechar={aoFechar}>
       {escala.registros.length === 0 && (
-        <Vazio>Este navio entrou no sistema antes de existir o diário.</Vazio>
+        <Vazio>
+          {escala.anuncio
+            ? 'O porto ainda não informou nenhum horário deste navio.'
+            : 'Este navio entrou no sistema antes de existir o diário.'}
+        </Vazio>
       )}
       <Produtividade escala={escala} />
       <ol className="mb-5">
         {escala.registros.map((registro, i) => (
           <li
-            key={registro.registrado_em}
+            key={`${registro.evento} ${registro.ocorrido_em} ${registro.registrado_em}`}
             className="flex flex-wrap items-center justify-between gap-3 border-linha border-t py-2.5"
           >
             <div>
@@ -61,7 +65,8 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
                 </span>
               )}
               <span className="block text-sm text-suave">
-                Registrado em {momento(registro.registrado_em)}
+                {registro.informado_pelo_porto ? 'Informado pelo porto, lido' : 'Registrado'} em{' '}
+                {momento(registro.registrado_em)}
               </span>
             </div>
             {podeOperar && emVigor.get(registro.evento) === i && (

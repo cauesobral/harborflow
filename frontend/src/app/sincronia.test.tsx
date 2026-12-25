@@ -22,6 +22,7 @@ const chegada = {
   ocorrido_em: '2026-12-24T10:00:00Z',
   registrado_em: '2026-12-24T10:01:00Z',
   usuario_id: 'u1',
+  informado_pelo_porto: false,
   corrige: null,
   motivo: null,
 }

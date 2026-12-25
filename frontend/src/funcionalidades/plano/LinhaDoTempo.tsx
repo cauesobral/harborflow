@@ -1,10 +1,10 @@
 import type { Plano } from '@/api/cliente'
-import { momento } from '@/componentes/formatos'
+import { momento, nomeDoBerco } from '@/componentes/formatos'
 
 const HORA = 3_600_000
 const DIA = 24 * HORA
 const PIXELS_POR_HORA = 5
-const COLUNA_DOS_BERCOS = 72
+const COLUNA_DOS_BERCOS = 156
 const dia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
 
 /** Uma linha por berço. A tabela abaixo dela traz os mesmos dados em texto. */
@@ -48,7 +48,9 @@ export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: str
                 className="sticky left-0 z-10 flex h-full items-center bg-white font-semibold font-titulo"
                 style={{ width: COLUNA_DOS_BERCOS }}
               >
-                {berco.identificador}
+                <span className="inline-block first-letter:uppercase">
+                  {nomeDoBerco(berco.identificador)}
+                </span>
               </span>
               {berco.em_manutencao && (
                 <span
@@ -59,11 +61,12 @@ export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: str
                 </span>
               )}
               {berco.ocupacoes.map(({ escala_id, navio, inicio, fim, atracado }) => {
-                const esquerda = x(Date.parse(inicio))
+                // Sem a hora em que atracou, a barra começa agora
+                const esquerda = x(inicio ? Date.parse(inicio) : agora)
                 return (
                   <span
                     key={escala_id}
-                    title={`${navio}: de ${momento(inicio)} a ${momento(fim)}`}
+                    title={`${navio}: ${inicio ? `de ${momento(inicio)} ` : ''}até ${momento(fim)}`}
                     className={`absolute inset-y-1.5 truncate rounded-sm px-1.5 text-sm/8 ${atracado ? ATRACADO : PREVISTO} ${escala_id === destaque ? DESTACADO : ''}`}
                     style={{ left: esquerda, width: Math.max(x(Date.parse(fim)) - esquerda, 4) }}
                   >

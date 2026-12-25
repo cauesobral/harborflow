@@ -57,7 +57,7 @@ TAXA_POR_HORA = {
 @dataclass(frozen=True, slots=True)
 class Navio:
     nome: str
-    comprimento_m: float
+    comprimento_m: float | None  # None se o porto não informou
     capacidade: float | None = None
     imo: str | None = None
     boca_m: float | None = None
@@ -86,12 +86,14 @@ class Escala:
 
     navio: Navio
     carga: Carga
-    calado_m: float
+    calado_m: float | None  # None se o porto não informou
     chegou_em: datetime
     tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
     anuencias: frozenset[Anuente] = frozenset(Anuente)
     # Muda quando o navio perde a vez; sem isso, vale a chegada
     na_fila_desde: datetime | None = None
+    # Falso quando `chegou_em` é só uma aproximação, porque o porto não informou a hora
+    chegada_conhecida: bool = True
     id: str | None = None
 
     @property
@@ -106,7 +108,7 @@ class Escala:
     @property
     def a_completar(self) -> bool:
         """Se faltam dados do navio, o que acontece com os importados. Assim, ele não atraca."""
-        return self.navio.capacidade is None
+        return None in (self.navio.capacidade, self.navio.comprimento_m, self.calado_m)
 
     @property
     def tempo_estimado_h(self) -> float:

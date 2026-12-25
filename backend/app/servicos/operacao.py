@@ -148,7 +148,12 @@ class ServicoDeOperacao:
         campos = dict.fromkeys(campos_do_evento(escala, evento), em)
         if evento in (Evento.ATRACACAO, Evento.MUDANCA_DE_BERCO, Evento.DESATRACACAO):
             corrigida = _aplicar(escala, campos)
-            for atracacao in [*corrigida.get("atracacoes_anteriores", []), corrigida["atracacao"]]:
+            for atracacao in [
+                *corrigida.get("atracacoes_anteriores", []),
+                corrigida.get("atracacao"),
+            ]:
+                if atracacao is None or atracacao["inicio"] is None:
+                    continue
                 self._conferir_ocupacao(escala_id, atracacao)
         registro = _registro(evento, em, usuario_id, agora, corrige=anterior, motivo=motivo)
         return self._gravar(escala, campos, registro)
@@ -166,7 +171,7 @@ class ServicoDeOperacao:
             raise Conflito("O navio não está na fila.")
         escala = para_escala(documento)
         if escala.a_completar:
-            raise Conflito("Falta informar a capacidade do navio.")
+            raise Conflito("Faltam a capacidade, o comprimento ou o calado do navio.")
         if pendentes := escala.anuencias_pendentes:
             orgaos = ", ".join(ANUENTES[anuente] for anuente in pendentes)
             raise Conflito(f"O navio ainda não tem todas as anuências. Faltam: {orgaos}.")
@@ -220,6 +225,8 @@ class ServicoDeOperacao:
             raise NaoEncontrado("Berço não encontrado.")
         if berco["em_manutencao"]:
             raise Conflito("O berço está em manutenção.")
+        if ocupante := berco.get("ocupado_por"):
+            raise Conflito(f"O berço está ocupado por {ocupante}.")
         self._conferir_evento(documento, evento, em, agora)
         escala = para_escala(documento)
         if not para_berco(berco).aceita(escala):
@@ -343,7 +350,7 @@ class ServicoDeOperacao:
         self, escala: Documento, campos: Documento, registro: Documento | None = None
     ) -> Documento:
         try:
-            alterada = self._escalas.alterar(escala, campos, registro)
+            alterada = self._escalas.alterar(escala, campos, [registro] if registro else [])
         except DuplicateKeyError as erro:
             raise Conflito("O berço já está ocupado.") from erro
         if alterada is None:

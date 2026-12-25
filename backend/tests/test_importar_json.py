@@ -7,7 +7,7 @@ from pymongo.database import Database
 
 from app.banco import Documento
 from scripts.importar_json import importar
-from tests.frota_de_exemplo import incluir_frota
+from tests.frota_de_exemplo import incluir_bercos, incluir_frota
 
 AGORA = datetime(2026, 1, 1, 12, tzinfo=UTC)
 PASTA = Path(__file__).parents[2] / "desktop"
@@ -19,7 +19,7 @@ def importado(banco: Database[Documento]) -> Database[Documento]:
     return banco
 
 
-@pytest.mark.parametrize(("porto_id", "bercos"), [("santos", 9), ("paranagua", 5)])
+@pytest.mark.parametrize(("porto_id", "bercos"), [("santos", 60), ("paranagua", 23)])
 def test_importa_os_bercos_de_cada_porto(
     importado: Database[Documento], porto_id: str, bercos: int
 ) -> None:
@@ -31,12 +31,24 @@ def test_nao_importa_os_navios_de_exemplo(importado: Database[Documento]) -> Non
     assert importado["escalas"].count_documents({}) == 0
 
 
-def test_exclui_os_navios_de_exemplo_de_versoes_anteriores(importado: Database[Documento]) -> None:
+def test_exclui_os_dados_de_exemplo_de_versoes_anteriores(importado: Database[Documento]) -> None:
     incluir_frota(importado, PASTA, AGORA)
+    incluir_bercos(importado, PASTA)
 
-    assert importar(importado, PASTA) == 37
+    assert importar(importado, PASTA) == (37, 14)
 
     assert importado["escalas"].count_documents({}) == 0
+    assert importado["bercos"].count_documents({"nome_no_porto": {"$exists": False}}) == 0
+
+
+def test_mantem_o_berco_de_exemplo_que_ja_recebeu_um_navio(importado: Database[Documento]) -> None:
+    incluir_bercos(importado, PASTA)
+    importado.command("collMod", "escalas", validator={})
+    usado = importado["bercos"].find_one({"identificador": "B1"})
+    assert usado is not None
+    importado["escalas"].insert_one({"porto_id": "santos", "atracacao": {"berco_id": usado["_id"]}})
+
+    assert importar(importado, PASTA) == (0, 13)
 
 
 @pytest.mark.parametrize(
@@ -73,7 +85,7 @@ def test_importar_de_novo_nao_duplica_nem_desfaz_mudancas(importado: Database[Do
     porto = importado["portos"].find_one({"_id": "santos"})
     assert porto is not None
     assert porto["politica_padrao"] == "ORDEM_DE_CHEGADA"
-    assert importado["bercos"].count_documents({}) == 14
+    assert importado["bercos"].count_documents({}) == 83
 
 
 def test_atualiza_os_dados_de_versoes_anteriores(importado: Database[Documento]) -> None:

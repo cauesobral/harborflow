@@ -4,7 +4,7 @@ import { usePodeOperar, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { MensagemDeErro } from '@/componentes/Campo'
-import { diferenca, diferencaEmDolares, momento } from '@/componentes/formatos'
+import { diferenca, diferencaEmDolares, momento, momentoOuNada } from '@/componentes/formatos'
 import { Tabela } from '@/componentes/Tabela'
 import { LinhaDoTempo } from '@/funcionalidades/plano/LinhaDoTempo'
 import { type Pedido, useMudarChegada } from './consultas'
@@ -136,8 +136,8 @@ function Mudancas({ cenario, comCusto }: { cenario: Cenario; comCusto: boolean }
         colunas={[
           { nome: 'Navio', valor: (i) => i.navio },
           { nome: 'Berço', valor: (i) => i.berco_depois },
-          { nome: 'Entrada antes', valor: (i) => momento(i.entrada_antes) },
-          { nome: 'Entrada agora', valor: (i) => momento(i.entrada_depois) },
+          { nome: 'Entrada antes', valor: (i) => momentoOuNada(i.entrada_antes) },
+          { nome: 'Entrada agora', valor: (i) => momentoOuNada(i.entrada_depois) },
           {
             nome: 'Diferença na saída',
             valor: (i) => (i.atraso_h === 0 ? 'Igual' : diferenca(i.atraso_h)),

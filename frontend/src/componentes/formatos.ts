@@ -14,10 +14,14 @@ const duas = numero(2)
 const inteiro = numero(0)
 const dataHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-export const metros = (valor: number) => `${uma.format(valor)} m`
+const NAO_INFORMADO = 'Não informado'
+
+export const metros = (valor: number | null) =>
+  valor === null ? NAO_INFORMADO : `${uma.format(valor)} m`
 export const metrosExatos = (valor: number) => `${duas.format(valor)} m`
 export const decimal = (valor: number) => uma.format(valor)
-export const comprimento = (valor: number) => `${inteiro.format(valor)} m`
+export const comprimento = (valor: number | null) =>
+  valor === null ? NAO_INFORMADO : `${inteiro.format(valor)} m`
 export const horas = (valor: number) => (valor < 1 ? 'menos de 1 h' : `${inteiro.format(valor)} h`)
 export const duracao = (valor: number | null) =>
   valor === null ? 'Sem registro' : `${uma.format(valor)} h`
@@ -43,6 +47,12 @@ export function paraCampo(data: Date): string {
 export const doCampo = (valor: string) => new Date(valor).toISOString()
 
 export const momento = (iso: string) => dataHora.format(new Date(iso))
+/** Para os horários que o porto nem sempre publica. */
+export const momentoOuNada = (iso: string | null) => (iso ? momento(iso) : NAO_INFORMADO)
+
+/** Em Paranaguá, os berços são só números. */
+export const nomeDoBerco = (identificador: string) =>
+  /^\d/.test(identificador) ? `berço ${identificador}` : identificador
 
 /** Um dia sem hora, como 2026-12-24. Sem passar por Date, que o leria em UTC. */
 export const dia = (iso: string) => iso.split('-').reverse().join('/')

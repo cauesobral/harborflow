@@ -850,11 +850,16 @@ export interface components {
         Anuente: "ANVISA" | "AUTORIDADE_PORTUARIA" | "MARINHA" | "POLICIA_FEDERAL" | "RECEITA_FEDERAL" | "VIGIAGRO";
         /**
          * AnuncioSaida
-         * @description O que veio da lista de navios esperados do porto.
+         * @description O que veio das listas publicadas pelo porto.
          */
         AnuncioSaida: {
             /** Mercadorias */
             mercadorias: string;
+            /**
+             * Berco
+             * @description Berço ou terminal que o porto indica
+             */
+            berco: string | null;
             diferencas: components["schemas"]["DiferencasSaida"];
         };
         /** AtracacaoEntrada */
@@ -888,17 +893,20 @@ export interface components {
             berco_identificador: string;
             /**
              * Inicio
-             * Format: date-time
+             * @description Nula se o porto não informou a hora
              */
-            inicio: string;
+            inicio: string | null;
             /** Operacao Inicio */
             operacao_inicio?: string | null;
             /** Operacao Fim */
             operacao_fim?: string | null;
             /** Fim */
             fim: string | null;
-            /** Operador Id */
-            operador_id: string;
+            /**
+             * Operador Id
+             * @description Nulo no que veio da lista do porto
+             */
+            operador_id: string | null;
             politica: components["schemas"]["NomeDaPolitica"] | null;
             /**
              * Paradas
@@ -937,7 +945,7 @@ export interface components {
             /** Identificador */
             identificador: string;
             /** Comprimento Max M */
-            comprimento_max_m: number;
+            comprimento_max_m?: number | null;
             /** Calado Max M */
             calado_max_m?: number | null;
             /** Tipos Carga */
@@ -951,6 +959,11 @@ export interface components {
             };
             /** Em Manutencao */
             em_manutencao: boolean;
+            /**
+             * Ocupado Por
+             * @description Navio sem carga a operar, como o de passageiros, que está no berço
+             */
+            ocupado_por?: string | null;
             /** @description Navio atracado agora */
             escala: components["schemas"]["EscalaAtracada"] | null;
         };
@@ -965,8 +978,11 @@ export interface components {
         BercoEntrada: {
             /** Identificador */
             identificador: string;
-            /** Comprimento Max M */
-            comprimento_max_m: number;
+            /**
+             * Comprimento Max M
+             * @description Vazio se não há limite informado
+             */
+            comprimento_max_m?: number | null;
             /**
              * Calado Max M
              * @description No nível de redução; vazio se só o canal limita
@@ -1006,7 +1022,7 @@ export interface components {
             /** Identificador */
             identificador: string;
             /** Comprimento Max M */
-            comprimento_max_m: number;
+            comprimento_max_m?: number | null;
             /** Calado Max M */
             calado_max_m?: number | null;
             /** Tipos Carga */
@@ -1321,10 +1337,13 @@ export interface components {
         EscalaAtracada: {
             /** Id */
             id: string;
-            navio: components["schemas"]["Navio"];
+            navio: components["schemas"]["NavioSaida"];
             carga: components["schemas"]["Carga"];
-            /** Calado M */
-            calado_m: number;
+            /**
+             * Calado M
+             * @description Nulo se o porto não informou
+             */
+            calado_m: number | null;
             /** @default SEQUENCIAL */
             tipo_de_atracacao: components["schemas"]["TipoDeAtracacao"];
             /** Anuencias */
@@ -1399,10 +1418,13 @@ export interface components {
         EscalaNaFila: {
             /** Id */
             id: string;
-            navio: components["schemas"]["Navio"];
+            navio: components["schemas"]["NavioSaida"];
             carga: components["schemas"]["Carga"];
-            /** Calado M */
-            calado_m: number;
+            /**
+             * Calado M
+             * @description Nulo se o porto não informou
+             */
+            calado_m: number | null;
             /** @default SEQUENCIAL */
             tipo_de_atracacao: components["schemas"]["TipoDeAtracacao"];
             /** Anuencias */
@@ -1478,10 +1500,13 @@ export interface components {
         EscalaSaida: {
             /** Id */
             id: string;
-            navio: components["schemas"]["Navio"];
+            navio: components["schemas"]["NavioSaida"];
             carga: components["schemas"]["Carga"];
-            /** Calado M */
-            calado_m: number;
+            /**
+             * Calado M
+             * @description Nulo se o porto não informou
+             */
+            calado_m: number | null;
             /** @default SEQUENCIAL */
             tipo_de_atracacao: components["schemas"]["TipoDeAtracacao"];
             /** Anuencias */
@@ -1625,16 +1650,10 @@ export interface components {
             berco_antes: string;
             /** Berco Depois */
             berco_depois: string;
-            /**
-             * Entrada Antes
-             * Format: date-time
-             */
-            entrada_antes: string;
-            /**
-             * Entrada Depois
-             * Format: date-time
-             */
-            entrada_depois: string;
+            /** Entrada Antes */
+            entrada_antes: string | null;
+            /** Entrada Depois */
+            entrada_depois: string | null;
             /**
              * Atraso H
              * @description Na saída; negativo para quem sai mais cedo
@@ -1773,6 +1792,24 @@ export interface components {
             arqueacao_bruta?: number | null;
         };
         /**
+         * NavioSaida
+         * @description O porto pode publicar um navio atracado sem informar as medidas dele.
+         */
+        NavioSaida: {
+            /** Nome */
+            nome: string;
+            /** Comprimento M */
+            comprimento_m: number | null;
+            /** Capacidade */
+            capacidade?: number | null;
+            /** Imo */
+            imo?: string | null;
+            /** Boca M */
+            boca_m?: number | null;
+            /** Arqueacao Bruta */
+            arqueacao_bruta?: number | null;
+        };
+        /**
          * NomeDaPolitica
          * @enum {string}
          */
@@ -1798,9 +1835,9 @@ export interface components {
             navio: string;
             /**
              * Inicio
-             * Format: date-time
+             * @description Nula se o porto não informou a hora
              */
-            inicio: string;
+            inicio: string | null;
             /**
              * Fim
              * Format: date-time
@@ -1954,6 +1991,11 @@ export interface components {
             corrige: string | null;
             /** Motivo */
             motivo: string | null;
+            /**
+             * Informado Pelo Porto
+             * @description Se veio da lista do porto, e não de alguém
+             */
+            informado_pelo_porto: boolean;
         };
         /**
          * RelatorioEntrada

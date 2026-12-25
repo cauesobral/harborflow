@@ -65,13 +65,14 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
           // Nulo é como o campo vazio é lido: com `undefined`, ele pareceria alterado
           navio: {
             ...escala.navio,
+            comprimento_m: escala.navio.comprimento_m ?? undefined,
             imo: escala.navio.imo ?? '',
             capacidade: escala.navio.capacidade ?? null,
             boca_m: escala.navio.boca_m ?? null,
             arqueacao_bruta: escala.navio.arqueacao_bruta ?? null,
           },
           carga: escala.carga,
-          calado_m: escala.calado_m,
+          calado_m: escala.calado_m ?? undefined,
           tipo_de_atracacao: escala.tipo_de_atracacao,
           anuencias: escala.anuencias,
           chegada: escala.chegou_em ? 'JA_CHEGOU' : 'VAI_CHEGAR',

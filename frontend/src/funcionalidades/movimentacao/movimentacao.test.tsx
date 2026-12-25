@@ -10,6 +10,7 @@ const CHEGADA: Escala['registros'][number] = {
   evento: 'CHEGADA',
   ocorrido_em: '2026-12-24T10:00:00Z',
   registrado_em: '2026-12-24T10:05:00Z',
+  informado_pelo_porto: false,
   corrige: null,
   motivo: null,
 }
@@ -198,4 +199,45 @@ test('quem só consulta vê o diário, mas não registra', async () => {
   await usuario.click(await screen.findByRole('button', { name: 'Diário: Aurora' }))
 
   expect(screen.queryByRole('button', { name: /Corrigir|Registrar|Atracar/ })).toBeNull()
+})
+
+test('o que veio do porto aparece como informado por ele', async () => {
+  const dados = painel()
+  const registro = {
+    evento: 'CHEGADA' as const,
+    ocorrido_em: '2026-12-23T12:00:00Z',
+    registrado_em: '2026-12-24T12:00:00Z',
+    corrige: null,
+    motivo: null,
+    informado_pelo_porto: true,
+  }
+  const atracado = escala('Boreal', {
+    situacao: 'ATRACADA',
+    registros: [registro],
+    proximos_eventos: [],
+    atracacao: {
+      berco_id: 'b1',
+      berco_identificador: 'B1',
+      inicio: null,
+      fim: null,
+      politica: null,
+      operador_id: null,
+    } as unknown as Escala['atracacao'],
+  })
+  servidor.use(
+    http.get(`${PORTO}/painel`, () =>
+      HttpResponse.json({
+        ...dados,
+        fila: [escala('Aurora', { chegou_em: null })],
+        sugestao: null,
+        bercos: [{ ...(dados.bercos[0] as Berco), escala: atracado }],
+      }),
+    ),
+  )
+  const usuario = abrir('/portos/santos/movimentacao')
+
+  expect(await screen.findByRole('cell', { name: /Não informada/ })).toBeVisible()
+  expect(screen.getAllByRole('cell', { name: /Não informado/ })).toHaveLength(2)
+  await usuario.click(screen.getByRole('button', { name: /Diário.*Boreal/ }))
+  expect(await screen.findByText(/Informado pelo porto, lido em/)).toBeVisible()
 })

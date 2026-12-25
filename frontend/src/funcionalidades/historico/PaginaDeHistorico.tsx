@@ -10,7 +10,7 @@ import {
   comprimento,
   duracao,
   metros,
-  momento,
+  momentoOuNada,
   POLITICAS,
   volume,
 } from '@/componentes/formatos'
@@ -47,7 +47,7 @@ export function PaginaDeHistorico() {
   return (
     <Pagina
       titulo="Histórico"
-      descricao="Todos os navios que já chegaram ao porto, da chegada mais recente à mais antiga."
+      descricao="Todos os navios que já chegaram ao porto, da chegada mais recente à mais antiga. Sem um período, inclui aqueles cuja chegada o porto não informou."
       acao={<PedirRelatorio de={filtros.de} ate={filtros.ate} />}
     >
       <BarraDeFiltros
@@ -91,7 +91,7 @@ function mensagemVazia(total: number, filtrando: boolean): string {
   if (total > 0) return 'Não há mais navios nesta página.'
   return filtrando
     ? 'Nenhum navio atende a estes filtros.'
-    : 'Nenhum navio chegou ainda. Eles aparecem aqui depois de registrada a chegada.'
+    : 'Nenhum navio chegou ainda. Eles aparecem aqui depois da chegada.'
 }
 
 const opcoesDe = <T extends string>(nomes: Record<T, string>): Opcao[] =>
@@ -184,8 +184,8 @@ function Grade({ escalas, aoAbrir }: { escalas: Escala[]; aoAbrir: (escala: Esca
             <ComDetalhe
               detalhe={[
                 navio.imo && `IMO ${navio.imo}`,
-                comprimento(navio.comprimento_m),
-                `calado ${metros(calado_m)}`,
+                navio.comprimento_m && comprimento(navio.comprimento_m),
+                calado_m && `calado ${metros(calado_m)}`,
               ]
                 .filter(Boolean)
                 .join(', ')}
@@ -207,19 +207,26 @@ function Grade({ escalas, aoAbrir }: { escalas: Escala[]; aoAbrir: (escala: Esca
             e.atracacao && (
               <ComDetalhe
                 detalhe={
-                  e.atracacao.politica ? POLITICAS[e.atracacao.politica].nome : 'Escolha manual'
+                  e.atracacao.politica
+                    ? POLITICAS[e.atracacao.politica].nome
+                    : e.atracacao.operador_id
+                      ? 'Escolha manual'
+                      : 'Informado pelo porto'
                 }
               >
                 {bercos(e)}
               </ComDetalhe>
             ),
         },
-        { nome: 'Chegou', valor: (e) => e.chegou_em && momento(e.chegou_em) },
+        { nome: 'Chegou', valor: (e) => momentoOuNada(e.chegou_em ?? null) },
         {
           nome: 'Atracou',
           valor: atracou,
         },
-        { nome: 'Saiu', valor: (e) => e.atracacao?.fim && momento(e.atracacao.fim) },
+        {
+          nome: 'Saiu',
+          valor: (e) => e.situacao === 'CONCLUIDA' && momentoOuNada(e.atracacao?.fim ?? null),
+        },
         { nome: 'Espera', valor: (e) => tempo(e.tempos.espera_para_atracar_h) },
         { nome: 'Atracado', valor: (e) => tempo(e.tempos.atracado_h) },
       ]}

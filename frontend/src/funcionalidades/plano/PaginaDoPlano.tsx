@@ -3,7 +3,7 @@ import type { Plano } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
 import { estiloDeBotao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { momento } from '@/componentes/formatos'
+import { momento, momentoOuNada } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { usePlano } from './consultas'
@@ -32,7 +32,7 @@ function Previsao({ plano }: { plano: Plano }) {
     .flatMap(({ identificador, ocupacoes }) =>
       ocupacoes.map((ocupacao) => ({ ...ocupacao, berco: identificador })),
     )
-    .sort((a, b) => a.inicio.localeCompare(b.inicio))
+    .sort((a, b) => (a.inicio ?? '').localeCompare(b.inicio ?? ''))
   if (atracacoes.length === 0) {
     return <Vazio>Nenhum navio atracado, na fila ou esperado cabe nos berços em uso.</Vazio>
   }
@@ -56,7 +56,7 @@ function Previsao({ plano }: { plano: Plano }) {
           colunas={[
             { nome: 'Navio', valor: (o) => o.navio },
             { nome: 'Berço', valor: (o) => o.berco },
-            { nome: 'Entrada', valor: (o) => momento(o.inicio) },
+            { nome: 'Entrada', valor: (o) => momentoOuNada(o.inicio) },
             { nome: 'Saída prevista', valor: (o) => momento(o.fim) },
             { nome: 'Situação', valor: (o) => (o.atracado ? 'Atracado' : 'Previsto') },
           ]}

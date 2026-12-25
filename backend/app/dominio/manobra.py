@@ -20,7 +20,7 @@ class Manobra:
 
 def manobra_minima(navio: Navio) -> Manobra:
     arqueacao = navio.arqueacao_bruta
-    if navio.comprimento_m > COMPRIMENTO_DE_DOIS_PRATICOS_M:
+    if navio.comprimento_m is not None and navio.comprimento_m > COMPRIMENTO_DE_DOIS_PRATICOS_M:
         praticos = 2
     elif arqueacao is not None and arqueacao <= ARQUEACAO_COM_PRATICO_OBRIGATORIO:
         praticos = 0

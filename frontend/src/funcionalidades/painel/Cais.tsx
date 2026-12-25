@@ -1,7 +1,7 @@
 import type { Berco, Escala, EscalaNaFila, Evento, Painel } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
-import { EVENTOS, metros, metrosExatos } from '@/componentes/formatos'
+import { EVENTOS, metros, metrosExatos, nomeDoBerco } from '@/componentes/formatos'
 
 // Medidas do desenho, em pixels. A altura é fixa e a escala vertical acompanha a profundidade.
 const AR = 58
@@ -10,6 +10,8 @@ const LEITO = 56
 const ALTURA = AR + AGUA + LEITO
 const LARGURA = 140
 const MARGEM = 10
+// Se só há navios pequenos no cais, eles não aparecem enormes
+const MENOR_ESCALA_M = 300
 
 type Props = {
   painel: Painel
@@ -22,7 +24,12 @@ export function Cais({ painel, sugerido, aoRegistrar }: Props) {
   const podeOperar = usePodeOperar()
   const { bercos, mare, porto, sugestao } = painel
   const profundidade = mare?.profundidade_disponivel_m ?? porto.profundidade_canal_m
-  const maiorBerco = Math.max(...bercos.map((b) => b.comprimento_max_m))
+  const maiorComprimento = Math.max(
+    ...bercos.map((b) => b.escala?.navio.comprimento_m ?? 0),
+    sugerido?.navio.comprimento_m ?? 0,
+    MENOR_ESCALA_M,
+  )
+  const semMedidas = bercos.some(({ escala }) => escala && !temMedidas(escala))
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: a região rola na horizontal pelo teclado
@@ -41,7 +48,7 @@ export function Cais({ painel, sugerido, aoRegistrar }: Props) {
                   escala={berco.escala ?? previsto}
                   previsto={!berco.escala}
                   profundidade={profundidade}
-                  maiorBerco={maiorBerco}
+                  maiorComprimento={maiorComprimento}
                 />
                 {podeOperar && berco.escala && (
                   <ProximoPasso escala={berco.escala} aoRegistrar={aoRegistrar} />
@@ -55,6 +62,8 @@ export function Cais({ painel, sugerido, aoRegistrar }: Props) {
         {mare
           ? `A linha tracejada marca o fundo, a ${metrosExatos(profundidade)}: canal de ${metros(porto.profundidade_canal_m)} mais a maré.`
           : `Sem previsão de maré. O fundo aparece na profundidade do canal, ${metros(profundidade)}.`}
+        {semMedidas &&
+          ' Em tom claro, os navios de que o porto não informa o comprimento ou o calado: o tamanho deles no desenho é só ilustrativo.'}
       </p>
     </section>
   )
@@ -83,34 +92,44 @@ function ProximoPasso({
 }
 
 function CabecalhoDoBerco({ berco, previsto }: { berco: Berco; previsto?: EscalaNaFila }) {
-  const navio = (berco.escala ?? previsto)?.navio.nome
+  const navio = (berco.escala ?? previsto)?.navio.nome ?? berco.ocupado_por
   return (
     <div className="border-linha px-3 pt-3 font-semibold font-titulo group-not-first:border-l">
-      <span>{berco.identificador}</span>
+      <span className="inline-block first-letter:uppercase">
+        {nomeDoBerco(berco.identificador)}
+      </span>
       <span className={`block truncate text-sm ${navio ? '' : 'font-sans font-normal text-suave'}`}>
         {navio ?? (berco.em_manutencao ? 'Em manutenção' : 'Livre')}
       </span>
-      <span className="block h-5 truncate font-normal font-sans text-sm text-suave">
+      <span className="block min-h-5 font-normal font-sans text-sm text-suave">
         {berco.escala
-          ? `calado de ${metros(berco.escala.calado_m)}`
+          ? descreverCalado(berco.escala.calado_m)
           : previsto
             ? 'atracação sugerida'
-            : ''}
+            : berco.ocupado_por && 'sem carga a operar'}
       </span>
     </div>
   )
 }
 
+const descreverCalado = (calado: number | null) =>
+  calado === null ? 'calado não informado' : `calado de ${metros(calado)}`
+
+type Desenhado = Pick<EscalaNaFila, 'navio' | 'calado_m'>
+
+const temMedidas = ({ navio, calado_m }: Desenhado) =>
+  navio.comprimento_m !== null && calado_m !== null
+
 function Corte({
   escala,
   previsto,
   profundidade,
-  maiorBerco,
+  maiorComprimento,
 }: {
-  escala?: Pick<EscalaNaFila, 'navio' | 'calado_m'>
+  escala?: Desenhado
   previsto: boolean
   profundidade: number
-  maiorBerco: number
+  maiorComprimento: number
 }) {
   const fundo = AR + AGUA
   return (
@@ -135,14 +154,15 @@ function Corte({
       {escala && (
         <path
           d={casco(
-            (LARGURA - 2 * MARGEM) * Math.min(1, escala.navio.comprimento_m / maiorBerco),
-            AGUA * Math.min(1, escala.calado_m / profundidade),
+            (LARGURA - 2 * MARGEM) *
+              Math.min(1, (escala.navio.comprimento_m ?? 200) / maiorComprimento),
+            AGUA * Math.min(1, (escala.calado_m ?? profundidade / 2) / profundidade),
           )}
           vectorEffect="non-scaling-stroke"
           className={
             previsto
               ? 'fill-none stroke-2 stroke-laranja [stroke-dasharray:7_5]'
-              : 'fill-marrom stroke-none'
+              : `fill-marrom stroke-none ${temMedidas(escala) ? '' : 'opacity-40'}`
           }
         />
       )}

@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type Escala, ler, type Politica } from '@/api/cliente'
 import { chaveDoPorto, useOperacao } from '@/app/porto'
 
-export type DadosDoNavio = Pick<
-  Escala,
-  'navio' | 'carga' | 'calado_m' | 'tipo_de_atracacao' | 'anuencias'
-> & {
+export type DadosDoNavio = Pick<Escala, 'carga' | 'tipo_de_atracacao' | 'anuencias'> & {
+  // O formulário exige as medidas que o porto pode deixar de informar
+  navio: Escala['navio'] & { comprimento_m: number }
+  calado_m: number
   chegada_prevista?: string
   chegou_em?: string
 }

@@ -128,6 +128,8 @@ class RepositorioDeEscalas:
         atual = {f"atracacao.{campo}": condicao for campo, condicao in periodo.items()}
         filtro: Documento = {
             "_id": {"$ne": exceto},
+            # Quem saiu sem que o porto informasse a hora não prende o berço
+            "$nor": [{"situacao": SituacaoDaEscala.CONCLUIDA, "atracacao.fim": None}],
             "$or": [atual, {"atracacoes_anteriores": {"$elemMatch": periodo}}],
         }
         return self._escalas.find_one(filtro, {"_id": 1}) is not None
@@ -135,12 +137,14 @@ class RepositorioDeEscalas:
     def das_viagens(
         self, porto_id: str, chaves: Sequence[str], imos: Sequence[str], desde: datetime
     ) -> list[Documento]:
-        """Escalas que já têm o número de uma das viagens ou são recentes e de um dos navios."""
+        """As ativas, as que têm o número de uma das viagens e as recentes de um dos navios."""
         recente = [{"chegou_em": {"$gte": desde}}, {"chegada_prevista": {"$gte": desde}}]
+        ativas = [SituacaoDaEscala.ESPERADA, SituacaoDaEscala.NA_FILA, SituacaoDaEscala.ATRACADA]
         return self._escalas.find(
             {
                 "porto_id": porto_id,
                 "$or": [
+                    {"situacao": {"$in": ativas}},
                     {"importacao.chaves": {"$in": chaves}},
                     {"navio.imo": {"$in": imos}, "$or": recente},
                 ],
@@ -156,15 +160,21 @@ class RepositorioDeEscalas:
         return escala
 
     def alterar(
-        self, lida: Documento, campos: Documento, registro: Documento | None = None
+        self,
+        lida: Documento,
+        campos: Documento,
+        registros: Sequence[Documento] = (),
+        remover: Sequence[str] = (),
     ) -> Documento | None:
-        """Altera a escala se ela não mudou desde a leitura, e guarda o registro do evento.
+        """Altera a escala se ela não mudou desde a leitura, e guarda os registros dos eventos.
 
         O índice único parcial lança `DuplicateKeyError` se o berço já estiver ocupado.
         """
         mudanca: Documento = {"$set": campos}
-        if registro:
-            mudanca["$push"] = {"registros": registro}
+        if registros:
+            mudanca["$push"] = {"registros": {"$each": list(registros)}}
+        if remover:
+            mudanca["$unset"] = dict.fromkeys(remover, "")
         return self._escalas.find_one_and_update(
             {campo: lida.get(campo) for campo in CAMPOS_CONFERIDOS},
             mudanca,
@@ -173,13 +183,25 @@ class RepositorioDeEscalas:
 
 
 def _consulta_do_historico(porto_id: str, filtro: FiltroDoHistorico) -> Documento:
-    # Quem só foi anunciado, ou foi cancelado antes de chegar, não tem `chegou_em`
     chegada: Documento = {"$type": "date"}
     if filtro.de:
         chegada["$gte"] = filtro.de
     if filtro.ate:
         chegada["$lt"] = filtro.ate
-    consulta: Documento = {"porto_id": porto_id, "chegou_em": chegada}
+    condicoes: list[Documento] = [{"chegou_em": chegada}]
+    if not (filtro.de or filtro.ate):
+        # Quem só foi anunciado, ou foi cancelado antes de chegar, não tem `chegou_em`. O navio que
+        # o porto mostrou já atracado também pode não ter, mas esteve aqui
+        condicoes = [
+            {
+                "$or": [
+                    *condicoes,
+                    {"situacao": SituacaoDaEscala.NA_FILA},
+                    {"atracacao": {"$exists": True}},
+                ]
+            }
+        ]
+    consulta: Documento = {"porto_id": porto_id, "$and": condicoes}
     listas = {
         "situacao": filtro.situacoes,
         "navio.nome": filtro.navios,
@@ -188,8 +210,12 @@ def _consulta_do_historico(porto_id: str, filtro: FiltroDoHistorico) -> Document
     consulta |= {campo: {"$in": list(valores)} for campo, valores in listas.items() if valores}
     if filtro.bercos:
         no_berco = {"$in": list(filtro.bercos)}
-        consulta["$or"] = [
-            {"atracacao.berco_id": no_berco},
-            {"atracacoes_anteriores.berco_id": no_berco},
-        ]
+        condicoes.append(
+            {
+                "$or": [
+                    {"atracacao.berco_id": no_berco},
+                    {"atracacoes_anteriores.berco_id": no_berco},
+                ]
+            }
+        )
     return consulta

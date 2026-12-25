@@ -112,11 +112,11 @@ Enquanto `GOOGLE_CLIENTE_ID` não existir, o botão **Continuar com o Google** n
 
 Não tem custo nem exige conta de cobrança. Sem a [verificação da marca](https://developers.google.com/identity/verification/authentication-verification), o Google pode mostrar o endereço do site no lugar do nome.
 
-## 8. Navios anunciados
+## 8. Navios publicados pelos portos
 
 Não há chave nem conta: a API lê as páginas públicas dos portos de Santos e de Paranaguá.
 
-**Atualize o banco.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele aceita navios sem capacidade e cria as coleções `navios` e `importacoes`. Sem isso, o banco recusa os navios anunciados, e a tela Navios avisa que não conseguiu ler a lista.
+**Atualize o banco.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele cria as coleções `navios` e `importacoes`, aceita os dados que o porto não informa, cadastra os berços oficiais e exclui os de exemplo que nunca receberam um navio. Rode depois que a versão nova estiver no ar. Sem isso, o banco recusa os navios que já estão no porto, e o site avisa que não tem informação deles.
 
 ## 9. Monitoramento
 

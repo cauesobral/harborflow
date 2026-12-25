@@ -68,7 +68,7 @@ BERCO = objeto(
     {
         "porto_id": TEXTO,
         "identificador": TEXTO,
-        "comprimento_max_m": POSITIVO,
+        "comprimento_max_m": ou_nulo(POSITIVO),
         "tipos_carga": {
             "bsonType": "array",
             "minItems": 1,
@@ -83,22 +83,33 @@ BERCO = objeto(
             "additionalProperties": False,
         },
         "em_manutencao": BOOLEANO,
+        # Navio sem carga a operar, como o de passageiros, que o porto mostra no berço
+        "ocupado_por": ou_nulo(TEXTO),
+        # Como a lista do porto o chama, mesmo que o administrador mude o identificador
+        "nome_no_porto": TEXTO,
     },
-    opcionais=("calado_max_m", "pranchas_minimas"),
+    opcionais=(
+        "comprimento_max_m",
+        "calado_max_m",
+        "pranchas_minimas",
+        "ocupado_por",
+        "nome_no_porto",
+    ),
 )
 
 PARADA = objeto({"motivo": {"enum": list(MotivoDaParada)}, "inicio": DATA, "fim": ou_nulo(DATA)})
 QUANTIDADE = {"bsonType": "int", "minimum": 0}
 
+# Nulos no que veio do porto: nem todos os horários são publicados, e ninguém os registrou aqui
 ATRACACAO = objeto(
     {
         "berco_id": ID,
         "berco_identificador": TEXTO,
-        "inicio": DATA,
+        "inicio": ou_nulo(DATA),
         "operacao_inicio": ou_nulo(DATA),
         "operacao_fim": ou_nulo(DATA),
         "fim": ou_nulo(DATA),
-        "operador_id": ID,
+        "operador_id": ou_nulo(ID),
         "politica": ou_nulo(POLITICA),
         "paradas": {"bsonType": "array", "items": PARADA},
         "prancha_minima": ou_nulo(POSITIVO),
@@ -122,7 +133,7 @@ REGISTRO = objeto(
         "evento": {"enum": list(Evento)},
         "ocorrido_em": DATA,
         "registrado_em": DATA,
-        "usuario_id": ID,
+        "usuario_id": ou_nulo(ID),  # nulo no que o porto informou
         "corrige": ou_nulo(DATA),
         "motivo": ou_nulo(TEXTO),
     }
@@ -134,14 +145,36 @@ IMPORTACAO = objeto(
         "chaves": {"bsonType": "array", "minItems": 1, "items": TEXTO},
         "recebido": objeto(
             {
+                "situacao": {"enum": list(SituacaoDaEscala)},
+                "berco": TEXTO,
                 "chegada_prevista": DATA,
+                "chegou_em": DATA,
+                "atracou_em": DATA,
                 "calado_m": POSITIVO,
                 "carga": objeto({"tipo": TIPO_CARGA, "volume": POSITIVO}),
-            }
+            },
+            opcionais=(
+                "situacao",
+                "berco",
+                "chegada_prevista",
+                "chegou_em",
+                "atracou_em",
+                "calado_m",
+            ),
         ),
         "mercadorias": TEXTO,
-    }
+        "visto_desde": DATA,
+        "visto_em": DATA,
+    },
+    opcionais=("visto_desde", "visto_em"),
 )
+
+# Só o que veio do porto pode ficar sem um horário
+CHEGADA_OU_IMPORTACAO = [{"required": ["chegou_em"]}, {"required": ["importacao"]}]
+SAIDA_OU_IMPORTACAO = [
+    {"properties": {"atracacao": {"properties": {"fim": DATA}}}},
+    {"required": ["importacao"]},
+]
 
 ESCALA = objeto(
     {
@@ -149,7 +182,7 @@ ESCALA = objeto(
         "navio": objeto(
             {
                 "nome": TEXTO,
-                "comprimento_m": POSITIVO,
+                "comprimento_m": ou_nulo(POSITIVO),
                 "capacidade": ou_nulo(POSITIVO),
                 "imo": ou_nulo({"bsonType": "string", "pattern": "^[0-9]{7}$"}),
                 "boca_m": ou_nulo(POSITIVO),
@@ -157,7 +190,7 @@ ESCALA = objeto(
             },
             opcionais=("capacidade", "imo", "boca_m", "arqueacao_bruta"),
         ),
-        "calado_m": POSITIVO,
+        "calado_m": ou_nulo(POSITIVO),
         "carga": objeto(
             {
                 "tipo": TIPO_CARGA,
@@ -205,7 +238,7 @@ ESCALA = objeto(
         },
         {
             "properties": {"situacao": {"enum": [SituacaoDaEscala.NA_FILA]}},
-            "required": ["chegou_em"],
+            "anyOf": CHEGADA_OU_IMPORTACAO,
             "not": {"required": ["atracacao"]},
         },
         {
@@ -217,14 +250,15 @@ ESCALA = objeto(
                 "situacao": {"enum": [SituacaoDaEscala.ATRACADA]},
                 "atracacao": {"properties": {"fim": {"bsonType": "null"}}},
             },
-            "required": ["chegou_em", "atracacao"],
+            "required": ["atracacao"],
+            "anyOf": CHEGADA_OU_IMPORTACAO,
         },
         {
             "properties": {
                 "situacao": {"enum": [SituacaoDaEscala.CONCLUIDA]},
-                "atracacao": {"properties": {"fim": DATA}},
             },
-            "required": ["chegou_em", "atracacao"],
+            "required": ["atracacao"],
+            "allOf": [{"anyOf": CHEGADA_OU_IMPORTACAO}, {"anyOf": SAIDA_OU_IMPORTACAO}],
         },
     ]
 }
@@ -234,7 +268,7 @@ NAVIO = objeto(
     {
         "_id": {"bsonType": "string", "pattern": "^[0-9]{7}$"},
         "nome": TEXTO,
-        "comprimento_m": POSITIVO,
+        "comprimento_m": ou_nulo(POSITIVO),
         "capacidade": ou_nulo(POSITIVO),
         "boca_m": ou_nulo(POSITIVO),
         "arqueacao_bruta": ou_nulo(POSITIVO),

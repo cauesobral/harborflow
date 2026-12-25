@@ -132,3 +132,54 @@ test('o cais oferece o próximo passo de cada navio atracado', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(enviado).toMatchObject({ evento: 'FIM_DA_OPERACAO' })
 })
+
+test('sem nenhuma leitura do porto, não afirma que ele está vazio', async () => {
+  servidor.use(
+    http.get(`${PORTO}/painel`, () => HttpResponse.json(painel({ fila: [], sugestao: null }))),
+    http.post(`${PORTO}/importacao`, () =>
+      HttpResponse.json({
+        disponivel: true,
+        atualizada_em: null,
+        importou: false,
+        falhou: true,
+      }),
+    ),
+  )
+  abrir('/portos/santos/painel')
+
+  expect(await screen.findByText(/^Sem informação de quem está no porto agora/)).toBeVisible()
+  expect(screen.queryByText('Livre')).not.toBeInTheDocument()
+  expect(screen.queryByText('Nenhum navio espera atracação.')).not.toBeInTheDocument()
+})
+
+test('mostra o que o porto não informa e o berço ocupado sem carga', async () => {
+  const dados = painel()
+  const [b1, b2] = dados.bercos as [Berco, Berco]
+  const atracado = {
+    ...escala('Boreal', { situacao: 'ATRACADA' }),
+    navio: { nome: 'Boreal', comprimento_m: null, capacidade: null },
+    calado_m: null,
+  }
+  servidor.use(
+    http.get(`${PORTO}/painel`, () =>
+      HttpResponse.json({
+        ...dados,
+        fila: [escala('Aurora', { calado_m: null, bercos_livres: [] })],
+        sugestao: null,
+        bercos: [
+          { ...b1, identificador: '205', comprimento_max_m: null, escala: atracado },
+          { ...b2, ocupado_por: 'Draga' },
+        ],
+      }),
+    ),
+  )
+  abrir('/portos/santos/painel')
+
+  expect(await screen.findByText('berço 205')).toBeVisible()
+  expect(screen.getByText('calado não informado')).toBeVisible()
+  expect(screen.getByText('Draga')).toBeVisible()
+  expect(screen.getByText('sem carga a operar')).toBeVisible()
+  expect(screen.getByText('Calado não informado')).toBeVisible()
+  expect(screen.getByText('Faltam medidas do navio')).toBeVisible()
+  expect(screen.queryByText('Livre')).not.toBeInTheDocument()
+})

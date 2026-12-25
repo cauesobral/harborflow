@@ -99,8 +99,10 @@ test('mostra o que veio do porto, o que falta e o que ele informa de diferente',
     chegou_em: null,
     chegada_prevista: '2026-12-26T12:00:00Z',
     a_completar: true,
+    navio: { ...escala('Boreal').navio, capacidade: null },
     anuncio: {
       mercadorias: 'Milho a granel',
+      berco: 'Terminal XXXIX',
       diferencas: { chegada_prevista: null, calado_m: 12.5, carga: null },
     },
   })
@@ -123,8 +125,11 @@ test('mostra o que veio do porto, o que falta e o que ele informa de diferente',
 
   expect(await screen.findByRole('cell', { name: /^Boreal.*Falta a capacidade$/ })).toBeVisible()
   expect(screen.getByRole('cell', { name: /Milho a granel/ })).toBeVisible()
+  expect(screen.getByText('Destino no porto: Terminal XXXIX')).toBeVisible()
   expect(screen.getByText('O porto informa 12,5 m')).toBeVisible()
-  expect(screen.getByText(/^Navios anunciados pelo Porto de Santos/)).toBeVisible()
+  expect(
+    screen.getByText(/^Navios esperados, fundeados e atracados publicados pelo Porto de Santos/),
+  ).toBeVisible()
 })
 
 test('com a lista do porto fora do ar, avisa de quando são os dados', async () => {
@@ -140,5 +145,5 @@ test('com a lista do porto fora do ar, avisa de quando são os dados', async () 
   )
   abrir('/portos/santos/navios')
 
-  expect(await screen.findByText(/^A lista do porto está fora do ar/)).toBeVisible()
+  expect(await screen.findByText(/^As listas do porto estão fora do ar/)).toBeVisible()
 })

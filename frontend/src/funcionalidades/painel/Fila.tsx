@@ -20,7 +20,7 @@ type Props = { painel: Painel; aoAtracar: (escala: EscalaNaFila) => void }
 export function Fila({ painel, aoAtracar }: Props) {
   const [inteira, setInteira] = useState(false)
   const { fila, mare } = painel
-  const calados = fila.map((escala) => escala.calado_m)
+  const calados = fila.map((escala) => escala.calado_m ?? 0)
   const escalaMaxima = Math.max(...calados, mare?.calado_maximo_m ?? 0) * 1.05
 
   return (
@@ -84,7 +84,9 @@ function Linha({
               {TIPOS_DE_ATRACACAO[escala.tipo_de_atracacao]}.{' '}
             </strong>
           )}
-          {comprimento(navio.comprimento_m)}
+          {navio.comprimento_m === null
+            ? 'Comprimento não informado'
+            : comprimento(navio.comprimento_m)}
           {carga.destino && `, para ${carga.destino}`}
         </span>
       </div>
@@ -124,7 +126,18 @@ function Linha({
   )
 }
 
-function Calado({ valor, total, maximo }: { valor: number; total: number; maximo?: number }) {
+function Calado({
+  valor,
+  total,
+  maximo,
+}: {
+  valor: number | null
+  total: number
+  maximo?: number
+}) {
+  if (valor === null) {
+    return <span className="col-start-2 text-suave lg:col-start-auto">Calado não informado</span>
+  }
   const excede = maximo !== undefined && valor > maximo
   return (
     <div className="relative col-span-2 col-start-2 h-6 rounded-r-sm bg-agua lg:col-span-1 lg:col-start-auto">
@@ -149,6 +162,9 @@ function Calado({ valor, total, maximo }: { valor: number; total: number; maximo
 export function impedimento(
   escala: EscalaNaFila,
 ): { texto: string; passageiro: boolean } | undefined {
+  if (escala.calado_m === null || escala.navio.comprimento_m === null) {
+    return { texto: 'Faltam medidas do navio', passageiro: true }
+  }
   if (!escala.cabe_no_porto) return { texto: 'Sem berço compatível', passageiro: false }
   if (escala.bloqueios.includes('CLIMA')) {
     return { texto: 'Vento impede atracar', passageiro: false }

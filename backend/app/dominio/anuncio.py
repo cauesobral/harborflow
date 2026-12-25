@@ -1,12 +1,12 @@
-"""Navio anunciado pela autoridade portuária: a carga, a viagem e o que muda na escala."""
+"""O que a autoridade portuária publica sobre um navio: onde ele está, a carga e os horários."""
 
 import re
-from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from unicodedata import normalize
 
-from app.dominio.escala import TAXA_POR_HORA, TipoCarga
+from app.dominio.escala import TAXA_POR_HORA, SituacaoDaEscala, TipoCarga
 
 # Datas mais próximas que isto são da mesma viagem: ninguém volta ao porto tão depressa
 MESMA_VIAGEM = timedelta(days=3)
@@ -49,17 +49,35 @@ class Lote:
 
 @dataclass(frozen=True, slots=True)
 class Anuncio:
-    """Viagem anunciada. As chaves são os números que o porto deu a ela, que não mudam."""
+    """Uma viagem publicada pelo porto. None é o que ele não informou.
+
+    As chaves são os números que o porto deu à viagem, que não mudam.
+    """
 
     chaves: tuple[str, ...]
-    imo: str
+    imo: str | None
     nome: str
-    comprimento_m: float
-    calado_m: float
-    chegada_prevista: datetime
+    comprimento_m: float | None
+    calado_m: float | None
+    chegada_prevista: datetime | None
     lotes: tuple[Lote, ...]
     capacidade: float | None = None
     bandeira: str | None = None
+    situacao: SituacaoDaEscala = SituacaoDaEscala.ESPERADA
+    # O berço em que está, em que esteve ou para o qual está programado
+    berco: str | None = None
+    chegou_em: datetime | None = None
+    atracou_em: datetime | None = None
+    saiu_em: datetime | None = None
+
+    @property
+    def no_porto(self) -> bool:
+        return self.situacao in (SituacaoDaEscala.NA_FILA, SituacaoDaEscala.ATRACADA)
+
+    @property
+    def data(self) -> datetime | None:
+        """A que melhor situa a viagem no tempo."""
+        return self.chegou_em or self.chegada_prevista or self.atracou_em or self.saiu_em
 
     @property
     def tipo_carga(self) -> TipoCarga:
@@ -82,26 +100,71 @@ class Anuncio:
         return volumes
 
 
+@dataclass(frozen=True, slots=True)
+class Leitura:
+    """O que as páginas de um porto mostravam em um momento."""
+
+    anuncios: list[Anuncio]
+    # Navios que ocupam um berço sem carga a operar, como os de passageiros, pelo nome do berço
+    sem_carga: Mapping[str, str] = field(default_factory=dict)
+
+
 def juntar_viagens(anuncios: Iterable[Anuncio]) -> list[Anuncio]:
     """O porto repete o navio que descarrega e depois embarca; aqui, é uma escala só."""
     viagens: list[Anuncio] = []
-    for anuncio in sorted(anuncios, key=lambda a: (a.imo, a.chegada_prevista)):
-        anterior = viagens[-1] if viagens else None
-        if (
-            anterior
-            and anterior.imo == anuncio.imo
-            and anuncio.chegada_prevista - anterior.chegada_prevista <= MESMA_VIAGEM
-        ):
-            # A mesma carga em dois documentos é um registro refeito, não carga em dobro
-            refeito = anterior.chaves != anuncio.chaves and _carga(anterior) == _carga(anuncio)
-            viagens[-1] = replace(
-                anterior,
-                chaves=tuple(dict.fromkeys(anterior.chaves + anuncio.chaves)),
-                lotes=anterior.lotes if refeito else anterior.lotes + anuncio.lotes,
-            )
+    # Quem está no porto vem antes: vale onde o navio está, e não o que estava previsto
+    for anuncio in sorted(anuncios, key=_ordem_de_leitura):
+        for i, outra in enumerate(viagens):
+            if _mesma_viagem(outra, anuncio):
+                viagens[i] = _juntar(outra, anuncio)
+                break
         else:
             viagens.append(anuncio)
     return viagens
+
+
+def _ordem_de_leitura(anuncio: Anuncio) -> tuple[int, float]:
+    ordem = (
+        SituacaoDaEscala.ATRACADA,
+        SituacaoDaEscala.NA_FILA,
+        SituacaoDaEscala.CONCLUIDA,
+        SituacaoDaEscala.ESPERADA,
+    )
+    return ordem.index(anuncio.situacao), anuncio.data.timestamp() if anuncio.data else 0
+
+
+def _mesma_viagem(uma: Anuncio, outra: Anuncio) -> bool:
+    if set(uma.chaves) & set(outra.chaves):
+        return True
+    if uma.imo is None or uma.imo != outra.imo:
+        return False
+    # Um navio só pode estar em um lugar do porto
+    if uma.no_porto and outra.no_porto:
+        return True
+    return bool(uma.data and outra.data) and abs(uma.data - outra.data) <= MESMA_VIAGEM
+
+
+def _juntar(anterior: Anuncio, anuncio: Anuncio) -> Anuncio:
+    # A mesma carga em dois documentos é um registro refeito, não carga em dobro
+    refeito = anterior.chaves != anuncio.chaves and _carga(anterior) == _carga(anuncio)
+    # O navio que voltou a fundear também pode ter outra programação, sem a atracação anterior
+    faltam = {
+        campo: getattr(anuncio, campo)
+        for campo in ("comprimento_m", "calado_m", "chegada_prevista", "capacidade", "bandeira")
+        if getattr(anterior, campo) is None
+    }
+    if anuncio.situacao == anterior.situacao:
+        faltam |= {
+            campo: getattr(anuncio, campo)
+            for campo in ("berco", "chegou_em", "atracou_em", "saiu_em")
+            if getattr(anterior, campo) is None
+        }
+    return replace(
+        anterior,
+        chaves=tuple(dict.fromkeys(anterior.chaves + anuncio.chaves)),
+        lotes=anterior.lotes if refeito else anterior.lotes + anuncio.lotes,
+        **faltam,
+    )
 
 
 def _carga(anuncio: Anuncio) -> list[tuple[str, float]]:

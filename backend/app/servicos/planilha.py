@@ -124,11 +124,11 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
         "unidades" if escala.carga.tipo == TipoCarga.CONTEINERES else "t",
         escala.carga.origem,
         escala.carga.destino,
-        float(escala.navio.comprimento_m),
-        float(escala.calado_m),
+        _numero(escala.navio.comprimento_m),
+        _numero(escala.calado_m),
         TIPOS_DE_ATRACACAO[escala.tipo_de_atracacao],
         ", ".join(a["berco_identificador"] for a in atracacoes),
-        _local(escala.chegou_em),
+        _local(documento.get("chegou_em")),
         _local(atracacoes[0]["inicio"] if atracacoes else None),
         _local(inicios[0] if inicios else None),
         _local(atual.get("operacao_fim") if atual else None),
@@ -141,6 +141,10 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
         if atracacoes
         else None,
     )
+
+
+def _numero(valor: float | None) -> float | None:
+    return None if valor is None else float(valor)
 
 
 def _local(em: datetime | None) -> datetime | None:

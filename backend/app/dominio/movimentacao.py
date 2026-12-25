@@ -25,10 +25,11 @@ class Evento(StrEnum):
 
 
 _NO_BERCO = (Evento.INICIO_DA_OPERACAO, Evento.MUDANCA_DE_BERCO, Evento.DESATRACACAO)
+_NA_FILA = (Evento.ATRACACAO, Evento.PERDA_DA_VEZ)
 _OPERANDO = (Evento.FIM_DA_OPERACAO, Evento.PARADA)
 SEGUINTES: dict[Evento, tuple[Evento, ...]] = {
-    Evento.CHEGADA: (Evento.ATRACACAO, Evento.PERDA_DA_VEZ),
-    Evento.PERDA_DA_VEZ: (Evento.ATRACACAO, Evento.PERDA_DA_VEZ),
+    Evento.CHEGADA: _NA_FILA,
+    Evento.PERDA_DA_VEZ: _NA_FILA,
     # Um navio pode sair sem operar, por exemplo depois de só abastecer
     Evento.ATRACACAO: _NO_BERCO,
     Evento.MUDANCA_DE_BERCO: _NO_BERCO,
@@ -36,7 +37,8 @@ SEGUINTES: dict[Evento, tuple[Evento, ...]] = {
     Evento.PARADA: (Evento.RETOMADA,),
     Evento.RETOMADA: _OPERANDO,
     Evento.FIM_DA_OPERACAO: (Evento.DESATRACACAO, Evento.MUDANCA_DE_BERCO),
-    Evento.DESATRACACAO: (),
+    # Só quando o navio volta a fundear para atracar de novo; ao concluir, a escala termina
+    Evento.DESATRACACAO: _NA_FILA,
 }
 
 
@@ -58,14 +60,25 @@ class Tempos:
     espera_para_operar_h: float | None = None
     operacao_h: float | None = None
     espera_para_sair_h: float | None = None
+    # O porto pode informar só parte dos horários: sem os da operação ou sem o da atracação
+    atracado_sem_detalhe_h: float | None = None
+    estadia_sem_detalhe_h: float | None = None
+    chegada_conhecida: bool = True
 
     @property
     def atracado_h(self) -> float | None:
-        return _somar(self.espera_para_operar_h, self.operacao_h, self.espera_para_sair_h)
+        return _somar(
+            self.espera_para_operar_h,
+            self.operacao_h,
+            self.espera_para_sair_h,
+            self.atracado_sem_detalhe_h,
+        )
 
     @property
     def estadia_h(self) -> float | None:
-        return _somar(self.espera_para_atracar_h, self.atracado_h)
+        if not self.chegada_conhecida:
+            return None
+        return _somar(self.espera_para_atracar_h, self.atracado_h, self.estadia_sem_detalhe_h)
 
 
 # Em que tempo entra o intervalo que começa em cada evento
@@ -79,6 +92,7 @@ ETAPAS: dict[Evento, str] = {
     Evento.PARADA: "operacao_h",
     Evento.RETOMADA: "operacao_h",
     Evento.FIM_DA_OPERACAO: "espera_para_sair_h",
+    Evento.DESATRACACAO: "espera_para_atracar_h",
 }
 
 
@@ -91,7 +105,13 @@ class LinhaDoTempo:
             return (Evento.CHEGADA,)
         if situacao in (SituacaoDaEscala.CONCLUIDA, SituacaoDaEscala.CANCELADA):
             return ()
-        return SEGUINTES[self.marcos[-1].evento]
+        if situacao == SituacaoDaEscala.NA_FILA:
+            return _NA_FILA
+        ultimo = self.marcos[-1].evento if self.marcos else None
+        # Atracado sem que o porto tenha informado a hora
+        if ultimo in (None, Evento.CHEGADA, Evento.PERDA_DA_VEZ, Evento.DESATRACACAO):
+            return _NO_BERCO
+        return SEGUINTES[ultimo]
 
     def conferir(self, em: datetime, agora: datetime) -> None:
         """Um evento novo não pode ser futuro nem anterior ao último registrado."""
@@ -111,10 +131,17 @@ class LinhaDoTempo:
     def tempos(self) -> Tempos:
         horas: dict[str, float] = {}
         for marco, seguinte in pairwise(self.marcos):
-            if etapa := ETAPAS.get(marco.evento):
-                duracao = (seguinte.em - marco.em) / timedelta(hours=1)
-                horas[etapa] = horas.get(etapa, 0.0) + duracao
-        return Tempos(**horas)
+            duracao = (seguinte.em - marco.em) / timedelta(hours=1)
+            etapa = _etapa(marco.evento, seguinte.evento)
+            horas[etapa] = horas.get(etapa, 0.0) + duracao
+        comeca_na_chegada = not self.marcos or self.marcos[0].evento == Evento.CHEGADA
+        return Tempos(**horas, chegada_conhecida=comeca_na_chegada)
+
+
+def _etapa(evento: Evento, seguinte: Evento) -> str:
+    if evento in (Evento.ATRACACAO, Evento.MUDANCA_DE_BERCO) and seguinte == Evento.DESATRACACAO:
+        return "atracado_sem_detalhe_h"
+    return ETAPAS[evento] if seguinte in SEGUINTES[evento] else "estadia_sem_detalhe_h"
 
 
 def _conferir_intervalo(

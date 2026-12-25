@@ -66,7 +66,8 @@ class ServicoDePlano:
                 Ocupacao(
                     escala=para_escala(documento),
                     berco=por_id[str(berco_id)],
-                    inicio=documento["atracacao"]["inicio"],
+                    inicio=documento["atracacao"]["inicio"] or agora,
+                    inicio_conhecido=documento["atracacao"]["inicio"] is not None,
                     fim=_saida_prevista(documento, agora),
                 )
                 for berco_id, documento in self._escalas.atracadas_por_berco(porto_id).items()
@@ -94,6 +95,10 @@ def _saida_prevista(escala: Documento, agora: datetime) -> datetime:
     return agora + timedelta(hours=max(para_escala(escala).tempo_estimado_h - trabalhadas, 0))
 
 
+def _entrada(ocupacao: Ocupacao) -> datetime | None:
+    return ocupacao.inicio if ocupacao.inicio_conhecido else None
+
+
 def _plano(
     situacao: Situacao, ocupacoes: Sequence[Ocupacao], sem_berco: Sequence[Escala] = ()
 ) -> dict[str, Any]:
@@ -109,7 +114,7 @@ def _plano(
                     {
                         "escala_id": ocupacao.escala.id,
                         "navio": ocupacao.escala.navio.nome,
-                        "inicio": ocupacao.inicio,
+                        "inicio": _entrada(ocupacao),
                         "fim": ocupacao.fim,
                         "atracado": ocupacao.escala.id in atracados,
                     }
@@ -135,8 +140,8 @@ def _cenario(situacao: Situacao, cenario: Cenario) -> dict[str, Any]:
                 "navio": impacto.depois.escala.navio.nome,
                 "berco_antes": impacto.antes.berco.identificador,
                 "berco_depois": impacto.depois.berco.identificador,
-                "entrada_antes": impacto.antes.inicio,
-                "entrada_depois": impacto.depois.inicio,
+                "entrada_antes": _entrada(impacto.antes),
+                "entrada_depois": _entrada(impacto.depois),
                 "atraso_h": impacto.atraso_h,
                 "demurrage": impacto.demurrage,
             }

@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from pymongo.database import Database
 
 from app.banco import Documento
-from app.dominio.anuncio import Anuncio, Lote
-from app.dominio.escala import TipoCarga
+from app.dominio.anuncio import Anuncio, Leitura, Lote
+from app.dominio.escala import SituacaoDaEscala, TipoCarga
 from app.integracoes.listas_de_navios import ListaIndisponivel
 from app.main import app
 from tests.operacao import SANTOS, TODAS_AS_ANUENCIAS, atracar, ha, incluir, registrar
@@ -32,14 +32,15 @@ AURORA = Anuncio(
 class ListaFalsa:
     def __init__(self) -> None:
         self.anuncios = [AURORA]
+        self.sem_carga: dict[str, str] = {}
         self.fora_do_ar = False
         self.consultas = 0
 
-    def buscar(self, agora: datetime) -> list[Anuncio]:
+    def buscar(self, agora: datetime) -> Leitura:
         self.consultas += 1
         if self.fora_do_ar:
             raise ListaIndisponivel("HTTP 503")
-        return self.anuncios
+        return Leitura(self.anuncios, self.sem_carga)
 
 
 @pytest.fixture
@@ -268,3 +269,232 @@ def test_nova_previsao_do_porto_vira_alerta(operador: TestClient, importar: Impo
     [alerta] = operador.get(f"{SANTOS}/alertas").json()["chegadas"]
     assert not alerta["aplicada"]
     assert datetime.fromisoformat(alerta["para"]) == amanha + timedelta(hours=8)
+
+
+NA_FILA = replace(
+    AURORA,
+    situacao=SituacaoDaEscala.NA_FILA,
+    chegada_prevista=None,
+    chegou_em=AGORA - timedelta(hours=20),
+)
+NO_BERCO = replace(
+    AURORA,
+    situacao=SituacaoDaEscala.ATRACADA,
+    chegada_prevista=None,
+    calado_m=None,
+    berco="B2",
+    atracou_em=AGORA - timedelta(hours=10),
+)
+SAIU = replace(
+    NO_BERCO,
+    situacao=SituacaoDaEscala.CONCLUIDA,
+    atracou_em=None,
+    saiu_em=AGORA - timedelta(hours=1),
+)
+
+
+def painel(cliente: TestClient) -> Documento:
+    return cliente.get(f"{SANTOS}/painel").json()
+
+
+def no_berco(cliente: TestClient, identificador: str = "B2") -> Documento:
+    return next(b for b in painel(cliente)["bercos"] if b["identificador"] == identificador)
+
+
+def historico(cliente: TestClient) -> list[Documento]:
+    return cliente.get(f"{SANTOS}/historico").json()["escalas"]
+
+
+def instante(texto: str) -> datetime:
+    return datetime.fromisoformat(texto)
+
+
+def test_o_navio_avanca_com_as_listas(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    [esperada] = importar(AURORA)
+
+    assert importar(NA_FILA) == []
+    [na_fila] = painel(operador)["fila"]
+    assert na_fila["id"] == esperada["id"]
+    assert instante(na_fila["chegou_em"]) == NA_FILA.chegou_em
+    assert na_fila["registros"][0]["informado_pelo_porto"]
+
+    importar(NO_BERCO)
+    atracada = no_berco(operador)["escala"]
+    assert atracada["id"] == esperada["id"]
+    assert instante(atracada["atracacao"]["inicio"]) == NO_BERCO.atracou_em
+    assert atracada["atracacao"]["operador_id"] is None
+    # O que uma lista não traz continua como a outra informou
+    assert atracada["calado_m"] == 12
+    assert atracada["tempos"]["espera_para_atracar_h"] == 10
+
+    importar(SAIU)
+    [concluida] = historico(operador)
+    assert concluida["situacao"] == "CONCLUIDA"
+    assert instante(concluida["atracacao"]["fim"]) == SAIU.saiu_em
+    assert concluida["tempos"]["atracado_h"] == 9
+    assert concluida["tempos"]["espera_para_operar_h"] is None  # a operação não foi informada
+    assert no_berco(operador)["escala"] is None
+
+
+def test_atracado_sem_medidas_nem_horarios(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    so_o_nome = replace(NO_BERCO, chaves=(), imo=None, comprimento_m=None, atracou_em=None)
+    importar(so_o_nome)
+    importar(so_o_nome)
+
+    escala = no_berco(operador)["escala"]
+    assert (escala["navio"]["comprimento_m"], escala["calado_m"]) == (None, None)
+    assert (escala["chegou_em"], escala["atracacao"]["inicio"]) == (None, None)
+    assert escala["registros"] == []
+    assert escala["proximos_eventos"] == [
+        "INICIO_DA_OPERACAO",
+        "MUDANCA_DE_BERCO",
+        "DESATRACACAO",
+    ]
+    [navio] = historico(operador)
+    assert navio["id"] == escala["id"]
+    plano = operador.get(f"{SANTOS}/plano").json()
+    [ocupacao] = next(b for b in plano["bercos"] if b["identificador"] == "B2")["ocupacoes"]
+    assert (ocupacao["inicio"], ocupacao["atracado"]) == (None, True)
+    # A página dos atracados passa a dizer quem é
+    importar(NO_BERCO)
+    assert no_berco(operador)["escala"]["navio"]["imo"] == IMO
+    assert len(historico(operador)) == 1
+
+
+def test_quem_some_dos_atracados_saiu(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    importar(NO_BERCO)
+    outro = replace(NO_BERCO, chaves=("2",), imo="9441350", nome="BOREAL")
+
+    importar(outro)  # já ocupa o berço que o primeiro deixou
+
+    assert no_berco(operador)["escala"]["navio"]["nome"] == "BOREAL"
+    aurora = next(e for e in historico(operador) if e["navio"]["nome"] == "AURORA")
+    assert (aurora["situacao"], aurora["atracacao"]["fim"]) == ("CONCLUIDA", None)
+
+    importar(outro, SAIU)
+    aurora = next(e for e in historico(operador) if e["navio"]["nome"] == "AURORA")
+    assert instante(aurora["atracacao"]["fim"]) == SAIU.saiu_em
+
+
+def test_atracado_que_volta_a_lista_nao_tinha_saido(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    importar(NO_BERCO)
+    importar()
+
+    importar(NO_BERCO)
+
+    assert no_berco(operador)["escala"]["situacao"] == "ATRACADA"
+    assert len(historico(operador)) == 1
+
+
+def test_mudanca_de_berco_e_volta_ao_fundeio(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    importar(NO_BERCO)
+    mudou_em = AGORA - timedelta(hours=4)
+    importar(replace(NO_BERCO, berco="B10", atracou_em=mudou_em))
+
+    escala = no_berco(operador, "B10")["escala"]
+    [anterior] = escala["atracacoes_anteriores"]
+    assert (anterior["berco_identificador"], instante(anterior["fim"])) == ("B2", mudou_em)
+
+    saiu_em = AGORA - timedelta(hours=2)
+    importar(replace(NA_FILA, berco="B10", atracou_em=mudou_em, saiu_em=saiu_em))
+
+    [na_fila] = painel(operador)["fila"]
+    assert na_fila["id"] == escala["id"]
+    assert na_fila["atracacao"] is None
+    assert instante(na_fila["atracacoes_anteriores"][-1]["fim"]) == saiu_em
+    assert na_fila["proximos_eventos"] == ["ATRACACAO", "PERDA_DA_VEZ"]
+
+
+def test_navio_novo_que_espera_a_segunda_atracacao(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    saiu_em = AGORA - timedelta(hours=2)
+    importar(replace(NA_FILA, berco="B2", atracou_em=NO_BERCO.atracou_em, saiu_em=saiu_em))
+
+    [na_fila] = painel(operador)["fila"]
+    assert na_fila["atracacoes_anteriores"][0]["berco_identificador"] == "B2"
+    # Dez horas até atracar e as duas em que voltou a esperar, que ainda não terminaram
+    assert na_fila["tempos"]["espera_para_atracar_h"] == 10
+
+
+def test_despachado_que_nunca_foi_visto_vai_para_o_historico(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    importar(replace(SAIU, chegou_em=NA_FILA.chegou_em))
+
+    [escala] = historico(operador)
+    assert escala["atracacao"]["inicio"] is None
+    assert escala["tempos"]["estadia_h"] == 19
+    assert escala["tempos"]["atracado_h"] is None
+
+
+def test_o_que_o_operador_registrou_nao_volta_atras(
+    operador: TestClient, importar: Importar, bercos: list[str]
+) -> None:
+    importar(replace(NA_FILA, capacidade=80000.0))
+    [escala] = painel(operador)["fila"]
+    alterar(operador, escala, anuencias=TODAS_AS_ANUENCIAS)
+    assert atracar(operador, escala["id"], bercos[0]) == 201
+
+    importar(NA_FILA)
+    importar()
+
+    assert no_berco(operador)["escala"]["situacao"] == "ATRACADA"
+
+
+def test_quem_some_da_fila_so_sai_depois_de_seis_horas(
+    operador: TestClient, importar: Importar, pronto: Database[Documento]
+) -> None:
+    outro = replace(NA_FILA, chaves=("2",), imo="9441350", nome="BOREAL")
+    importar(NA_FILA, outro)
+    [aurora, _] = sorted(painel(operador)["fila"], key=lambda e: e["navio"]["nome"])
+    alterar(operador, aurora, anuencias=["ANVISA"])
+
+    importar()
+    assert len(painel(operador)["fila"]) == 2
+
+    ontem = AGORA - timedelta(hours=7)
+    pronto["escalas"].update_many({}, {"$set": {"importacao.visto_em": ontem}})
+    importar()
+    # Em AURORA, alguém já trabalhou
+    assert [e["navio"]["nome"] for e in painel(operador)["fila"]] == ["AURORA"]
+
+
+def test_berco_desconhecido_e_cadastrado_sem_limites(
+    operador: TestClient, importar: Importar
+) -> None:
+    importar(replace(NO_BERCO, berco="Novo 1"))
+
+    berco = no_berco(operador, "Novo 1")
+    assert (berco["comprimento_max_m"], berco["calado_max_m"]) == (None, None)
+    assert berco["tipos_carga"] == ["GRANEL_SOLIDO"]
+    assert berco["escala"]["navio"]["nome"] == "AURORA"
+
+
+def test_berco_ocupado_por_navio_sem_carga(
+    operador: TestClient, lista: ListaFalsa, importar: Importar, bercos: list[str]
+) -> None:
+    lista.sem_carga = {"B2": "MSC MUSICA", "Cais desconhecido": "TIC-TAC"}
+    importar(replace(NA_FILA, capacidade=80000.0))
+    [escala] = painel(operador)["fila"]
+    alterar(operador, escala, anuencias=TODAS_AS_ANUENCIAS)
+
+    assert no_berco(operador)["ocupado_por"] == "MSC MUSICA"
+    assert painel(operador)["sugestao"] is None
+    assert atracar(operador, escala["id"], bercos[0]) == 409
+    assert operador.get(f"{SANTOS}/plano").json()["sem_berco"] == ["AURORA"]
+
+    lista.sem_carga = {}
+    importar(NA_FILA)
+    assert no_berco(operador)["ocupado_por"] is None
+    assert painel(operador)["sugestao"]["navio"] == "AURORA"

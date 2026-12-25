@@ -32,11 +32,20 @@ from app.dominio.risco import CondicaoClimatica, CondicoesDoPorto, JanelaDeMare,
 
 def para_escala(documento: Documento) -> Escala:
     carga = documento["carga"]
+    # Sem a hora da chegada, a ordem segue a data mais próxima que se conhece
+    chegada = (
+        documento.get("chegou_em")
+        or documento.get("chegada_prevista")
+        or (documento.get("atracacao") or {}).get("inicio")
+        or documento.get("importacao", {}).get("visto_desde")
+    )
     return Escala(
         navio=Navio(**documento["navio"]),
         carga=Carga(**{**carga, "tipo": TipoCarga(carga["tipo"])}),
         calado_m=documento["calado_m"],
-        chegou_em=documento.get("chegou_em") or documento["chegada_prevista"],
+        chegou_em=chegada,
+        chegada_conhecida=documento.get("chegou_em") is not None
+        or documento["situacao"] == SituacaoDaEscala.ESPERADA,
         na_fila_desde=documento.get("na_fila_desde"),
         tipo_de_atracacao=TipoDeAtracacao(
             documento.get("tipo_de_atracacao", TipoDeAtracacao.SEQUENCIAL)
@@ -67,11 +76,16 @@ def _horarios(documento: Documento) -> list[tuple[Marco, tuple[str, ...]]]:
         (Evento.PERDA_DA_VEZ, documento.get("na_fila_desde"), ("na_fila_desde",)),
     ]
     saida_anterior: tuple[str, ...] = ()
+    saiu_em = None
     for caminho, atracacao in _atracacoes(documento):
-        entrada = Evento.MUDANCA_DE_BERCO if saida_anterior else Evento.ATRACACAO
-        # Na mudança, a hora de sair de um berço é a de entrar no outro
-        horarios.append((entrada, atracacao["inicio"], (f"{caminho}.inicio", *saida_anterior)))
-        saida_anterior = (f"{caminho}.fim",)
+        entrada, campos = Evento.ATRACACAO, (f"{caminho}.inicio",)
+        if saida_anterior and saiu_em == atracacao["inicio"]:
+            # Na mudança, a hora de sair de um berço é a de entrar no outro
+            entrada, campos = Evento.MUDANCA_DE_BERCO, (*campos, *saida_anterior)
+        elif saida_anterior:  # voltou a fundear entre um berço e o outro
+            horarios.append((Evento.DESATRACACAO, saiu_em, saida_anterior))
+        horarios.append((entrada, atracacao["inicio"], campos))
+        saida_anterior, saiu_em = (f"{caminho}.fim",), atracacao["fim"]
         inicio, fim = (f"{caminho}.{campo}" for campo in ("operacao_inicio", "operacao_fim"))
         horarios.append((Evento.INICIO_DA_OPERACAO, atracacao.get("operacao_inicio"), (inicio,)))
         for i, parada in enumerate(atracacao.get("paradas", [])):
@@ -79,8 +93,8 @@ def _horarios(documento: Documento) -> list[tuple[Marco, tuple[str, ...]]]:
             horarios.append((Evento.PARADA, parada["inicio"], (f"{campo}.inicio",)))
             horarios.append((Evento.RETOMADA, parada["fim"], (f"{campo}.fim",)))
         horarios.append((Evento.FIM_DA_OPERACAO, atracacao.get("operacao_fim"), (fim,)))
-        if caminho == "atracacao":
-            horarios.append((Evento.DESATRACACAO, atracacao["fim"], saida_anterior))
+    if saida_anterior:
+        horarios.append((Evento.DESATRACACAO, saiu_em, saida_anterior))
     return [(Marco(evento, em), campos) for evento, em, campos in horarios if em is not None]
 
 
@@ -124,7 +138,11 @@ def diferencas_do_anuncio(documento: Documento) -> Documento:
         return {}
     atual = dados_da_viagem(documento)
     recebido = documento["importacao"]["recebido"]
-    return {campo: valor for campo, valor in recebido.items() if valor != atual[campo]}
+    return {
+        campo: recebido[campo]
+        for campo, valor in atual.items()
+        if recebido.get(campo, valor) != valor
+    }
 
 
 def com_andamento(documento: Documento) -> Documento:
@@ -132,6 +150,10 @@ def com_andamento(documento: Documento) -> Documento:
     linha = para_linha_do_tempo(documento)
     return {
         **documento,
+        "registros": [
+            {**registro, "informado_pelo_porto": registro["usuario_id"] is None}
+            for registro in documento.get("registros", [])
+        ],
         "anuencias": sorted(_anuencias(documento)),
         "proximos_eventos": linha.proximos(SituacaoDaEscala(documento["situacao"])),
         "tempos": linha.tempos(),
@@ -139,7 +161,11 @@ def com_andamento(documento: Documento) -> Documento:
         "manobra_minima": manobra_minima(Navio(**documento["navio"])),
         "a_completar": para_escala(documento).a_completar,
         "anuncio": documento.get("importacao")
-        and {**documento["importacao"], "diferencas": diferencas_do_anuncio(documento)},
+        and {
+            **documento["importacao"],
+            "berco": documento["importacao"]["recebido"].get("berco"),
+            "diferencas": diferencas_do_anuncio(documento),
+        },
     }
 
 
@@ -177,7 +203,7 @@ def para_berco(documento: Documento, *, ocupado: bool = False) -> Berco:
         comprimento_max_m=documento["comprimento_max_m"],
         tipos_carga=frozenset(TipoCarga(tipo) for tipo in documento["tipos_carga"]),
         calado_max_m=documento.get("calado_max_m"),
-        ocupado=ocupado,
+        ocupado=ocupado or bool(documento.get("ocupado_por")),
         em_manutencao=documento["em_manutencao"],
         id=str(documento["_id"]),
     )

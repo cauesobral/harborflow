@@ -3,9 +3,18 @@ import type { Escala, Painel } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { CARGAS, EVENTOS, MOTIVOS_DE_PARADA, momento, volume } from '@/componentes/formatos'
+import {
+  CARGAS,
+  EVENTOS,
+  MOTIVOS_DE_PARADA,
+  momento,
+  momentoOuNada,
+  volume,
+} from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
+import { useSemInformacao } from '@/funcionalidades/importacao/consultas'
+import { EstadoDaImportacao } from '@/funcionalidades/importacao/EstadoDaImportacao'
 import { atracou } from './atracou'
 import { usePainel } from './consultas'
 import { type Janela, JanelaDaEscala } from './JanelaDaEscala'
@@ -18,6 +27,7 @@ export function PaginaDeMovimentacao() {
       titulo="Movimentação"
       descricao="Registre cada passo do navio na hora em que aconteceu, da chegada à saída."
     >
+      <EstadoDaImportacao porto={porto} />
       <Consulta consulta={painel}>{(dados) => <Listas painel={dados} />}</Consulta>
     </Pagina>
   )
@@ -26,6 +36,7 @@ export function PaginaDeMovimentacao() {
 function Listas({ painel }: { painel: Painel }) {
   const { esperadas, fila, bercos } = painel
   const [janela, setJanela] = useState<Janela | null>(null)
+  const semInformacao = useSemInformacao(painel)
   const atracadas = bercos.flatMap((berco) => berco.escala ?? [])
 
   const acoes = (escala: Escala) => (
@@ -36,6 +47,9 @@ function Listas({ painel }: { painel: Painel }) {
     nome: 'Carga',
     valor: (e: Escala) => `${CARGAS[e.carga.tipo]}, ${volume(e.carga.volume, e.carga.tipo)}`,
   }
+
+  // O aviso no alto da página já diz que não há leitura do porto
+  if (semInformacao) return null
 
   return (
     <div className="grid gap-10">
@@ -150,7 +164,7 @@ function Acoes({
 function chegada({ chegou_em, na_fila_desde }: Escala): ReactNode {
   return (
     <>
-      {chegou_em && momento(chegou_em)}
+      {momentoOuNada(chegou_em ?? null)}
       {na_fila_desde && (
         <span className="block text-sm text-suave">Perdeu a vez em {momento(na_fila_desde)}</span>
       )}
@@ -161,7 +175,10 @@ function chegada({ chegou_em, na_fila_desde }: Escala): ReactNode {
 function Operacao({ escala, clima }: { escala: Escala; clima: Painel['clima'] }) {
   const { atracacao, produtividade, carga } = escala
   if (atracacao?.operacao_fim) return `Encerrada em ${momento(atracacao.operacao_fim)}`
-  if (!atracacao?.operacao_inicio) return 'Não iniciada'
+  if (!atracacao?.operacao_inicio) {
+    // O porto diz quem está atracado, mas não se já começou a operar
+    return atracacao?.operador_id ? 'Não iniciada' : 'Não informada'
+  }
   const parada = atracacao.paradas.find((p) => !p.fim)
   const alertas = [
     !parada && clima?.cargas_paradas.includes(carga.tipo) && 'Chove: pare a operação',

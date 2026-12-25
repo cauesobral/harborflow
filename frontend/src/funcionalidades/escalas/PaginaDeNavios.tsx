@@ -128,11 +128,16 @@ function anuencias({ anuencias }: Escala): string {
   return faltam > 0 ? `Faltam ${faltam}` : 'Completas'
 }
 
-function navio({ navio, a_completar }: Escala): ReactNode {
+const oQueFalta = (capacidade: number | null | undefined, calado: number | null) =>
+  [!capacidade && 'Falta a capacidade', calado === null && 'Falta o calado']
+    .filter(Boolean)
+    .join('. ') || 'Falta o comprimento'
+
+function navio({ navio, calado_m, a_completar }: Escala): ReactNode {
   return (
     <>
       {navio.nome}
-      {a_completar && <Detalhe>Falta a capacidade</Detalhe>}
+      {a_completar && <Detalhe>{oQueFalta(navio.capacidade, calado_m)}</Detalhe>}
     </>
   )
 }
@@ -156,13 +161,15 @@ function carga({ carga, anuncio }: Escala): ReactNode {
     <>
       {descrever(carga)}
       {anuncio && <Detalhe>{anuncio.mercadorias}</Detalhe>}
+      {anuncio?.berco && <Detalhe>Destino no porto: {anuncio.berco}</Detalhe>}
       {informada && <Detalhe>O porto informa {descrever(informada)}</Detalhe>}
     </>
   )
 }
 
-function chegada({ chegou_em, chegada_prevista, anuncio }: Escala): ReactNode {
+function chegada({ situacao, chegou_em, chegada_prevista, anuncio }: Escala): ReactNode {
   if (chegou_em) return momento(chegou_em)
+  if (situacao !== 'ESPERADA') return 'Não informada'
   const informada = anuncio?.diferencas.chegada_prevista
   return (
     <>

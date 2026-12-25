@@ -127,7 +127,8 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 - `politicas.py`: duas estratégias, por tipo de atracação (padrão) e por ordem de chegada. Empates seguem `chegou_em`. `preteridos` diz quem está à frente e poderia usar o berço: passar à frente dele exige `motivo`.
 - Sem as seis anuências, o navio não atraca. Escala sem o campo `anuencias` é anterior ao controle e conta como liberada.
 - O vento impede atracar; a chuva só para a operação de granel sólido (`cargas_paradas`).
-- `Berco.calado_max_m` é opcional e não conta com a maré.
+- `Berco.calado_max_m` e `comprimento_max_m` são opcionais; vazio, o limite não é conferido. O calado não conta com a maré.
+- `Navio.comprimento_m`, `calado_m`, a chegada e o início da atracação podem ser nulos: o porto nem sempre os publica. Nulo é "não informado" e nunca vira zero nem um valor padrão.
 - Vento sempre em m/s; converta de km/h antes de chegar ao domínio.
 - Clima ou maré ausente resulta em `NAO_AVALIADO`, nunca em `NORMAL`, mas não impede a sugestão de atracação.
 
@@ -157,7 +158,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `berco_identificador` é uma cópia do nome do berço na atracação. `renomear_berco` a atualiza quando o cadastro muda, também no histórico.
 - Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
 - `app/colecoes.py` guarda validação (`$jsonSchema`) e índices de todas as coleções. Mudou o formato de um documento, mude lá também; `preparar_banco` reaplica as regras e pode rodar várias vezes.
-- `scripts/importar_json.py` lê os berços dos `info*.json` do app desktop. Os navios de lá são inventados e, por decisão de Cauê, não entram: o script exclui os que versões anteriores importaram, se ainda estiverem na fila sem nenhum evento registrado. Só os testes os usam, por `tests/frota_de_exemplo.py`. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
+- `scripts/importar_json.py` cadastra os berços de `scripts/bercos_oficiais.py`, que cita a fonte de cada porto, e exclui os de exemplo (dos `info*.json` do app desktop) que nunca foram usados. Um berço já cadastrado não é alterado. Os navios dos `info*.json` são inventados e, por decisão de Cauê, não entram: o script exclui os que versões anteriores importaram, se ainda estiverem na fila sem nenhum evento registrado. Só os testes os usam, por `tests/frota_de_exemplo.py`. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
 - A profundidade do canal parte do nível de redução, e a Open-Meteo mede a maré a partir do nível médio do mar. Some `nivel_medio_m` do porto à altura recebida antes de criar a `JanelaDeMare`.
 
 ### Clima e maré
@@ -166,15 +167,19 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - Falha da Open-Meteo nunca derruba uma rota: usa a previsão de até 6 horas atrás ou devolve None.
 - Os testes trocam a Open-Meteo pela `OpenMeteoFalsa` de `tests/conftest.py`; nenhum teste usa a rede.
 
-### Navios anunciados
+### Navios publicados pelos portos
 
-- `integracoes/listas_de_navios.py` lê as páginas HTML de Santos e Paranaguá, porque não há API oficial. Decisão de Cauê: o sistema só atende portos que publicam a lista oficial de navios esperados, com as medidas e a carga. Rio e Suape foram retirados por isso (`PORTOS_RETIRADOS`, em `scripts/atualizar_dados.py`) e só continuam no app desktop. Os trechos em `tests/listas/` são das páginas reais; se uma página mudar, atualize-os junto com o leitor.
+- Decisão de Cauê: só dados reais. O que o porto não publica aparece como "Não informado", e sem nenhuma leitura as telas dizem "Sem informação" em vez de afirmar que o porto está vazio (`useSemInformacao`).
+- `integracoes/listas_de_navios.py` lê as páginas HTML de Santos (esperados, fundeados, programados e atracados, ligados pelo número da viagem) e de Paranaguá (uma página com todas as situações), porque não há API oficial. Se uma delas falhar, nada é gravado. Decisão de Cauê: o sistema só atende portos que publicam a lista oficial de navios esperados, com as medidas e a carga. Rio e Suape foram retirados por isso (`PORTOS_RETIRADOS`, em `scripts/atualizar_dados.py`) e só continuam no app desktop. Os trechos em `tests/listas/` são das páginas reais; se uma página mudar, atualize-os junto com o leitor.
 - `navios` é o cadastro por IMO, comum aos portos. A escala continua com a própria cópia dos dados. O que o operador salva em uma escala com IMO corrige o cadastro; o anúncio só preenche o que falta.
 - `escalas.importacao.recebido` é o que o porto informou por último. Um campo igual a ele segue o porto; um campo diferente foi alterado pelo operador e fica como está. Não crie outra marca de edição.
-- A importação só mexe em `ESPERADA`. Quem foi anunciado, não teve nada alterado e está 2 dias atrasado é excluído, para a lista não crescer sem fim.
+- A importação só avança a escala: esperada, na fila, atracada e concluída. A exceção é voltar à fila quem o próprio porto tinha atracado. O que o operador registrou prevalece. Seus registros têm `usuario_id` nulo e aparecem como "Informado pelo porto".
+- Quem some da lista de atracados vira `CONCLUIDA` com `fim` nulo, porque Santos não publica a saída. Quem some da fila só sai depois de 6 horas.
+- Um berço que aparece ocupado e não está no cadastro é criado sem limites. Navio sem carga a operar não vira escala: fica em `bercos.ocupado_por`, e o berço não é sugerido.
+- Quem foi anunciado, não teve nada alterado e está 2 dias atrasado é excluído, para a lista não crescer sem fim.
 - Uma viagem é reconhecida pelas `chaves` (DUV em Santos, número da programação em Paranaguá), com índice único, ou pelo IMO com até 3 dias de diferença.
 - `POST /portos/{id}/importacao` é chamado pelo site ao abrir, também pelo visitante, e consulta o porto no máximo uma vez por hora. O agendador gratuito da Vercel só roda uma vez por dia.
-- Sem `navio.capacidade`, a escala está `a_completar` e não atraca. O porte em toneladas não serve como capacidade de porta-contêineres.
+- Sem `navio.capacidade`, comprimento ou calado, a escala está `a_completar` e não atraca. O porte em toneladas não serve como capacidade de porta-contêineres.
 - Nos testes, `app.state.listas` começa vazio; `tests/test_importacao.py` usa a `ListaFalsa`.
 
 ### Relatórios

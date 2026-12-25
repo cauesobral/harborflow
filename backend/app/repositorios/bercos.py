@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from bson import ObjectId
 from pymongo import ReturnDocument
 from pymongo.collation import Collation
@@ -36,6 +38,15 @@ class RepositorioDeBercos:
             {"$set": campos},
             return_document=ReturnDocument.AFTER,
         )
+
+    def marcar_sem_carga(self, porto_id: str, navios: Mapping[ObjectId, str]) -> None:
+        """Guarda quem ocupa cada berço sem carga a operar, e libera os outros berços."""
+        self._bercos.update_many(
+            {"porto_id": porto_id, "_id": {"$nin": list(navios)}, "ocupado_por": {"$ne": None}},
+            {"$set": {"ocupado_por": None}},
+        )
+        for berco_id, navio in navios.items():
+            self._bercos.update_one({"_id": berco_id}, {"$set": {"ocupado_por": navio}})
 
     def excluir(self, porto_id: str, berco_id: ObjectId) -> bool:
         return self._bercos.delete_one({"_id": berco_id, "porto_id": porto_id}).deleted_count == 1

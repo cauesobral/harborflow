@@ -3,7 +3,7 @@ import type { EscalaAtracada, EscalaNaFila, Painel } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Campo, Selecao } from '@/componentes/Campo'
 import { DialogoDeFormulario } from '@/componentes/Dialogo'
-import { comprimento, doCampo, EVENTOS, paraCampo } from '@/componentes/formatos'
+import { comprimento, doCampo, EVENTOS, nomeDoBerco, paraCampo } from '@/componentes/formatos'
 import { useAtracar, useMudarDeBerco } from './consultas'
 
 type Props = {
@@ -45,7 +45,9 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
     const onSuccess = () => {
       aoFechar()
       const berco = bercos.find((b) => b.id === bercoId)?.identificador
-      avisar(`${escala.navio.nome} ${naFila ? 'atracou no' : 'mudou para o'} ${berco}.`)
+      avisar(
+        `${escala.navio.nome} ${naFila ? 'atracou no' : 'mudou para o'} ${nomeDoBerco(berco ?? '')}.`,
+      )
     }
     if (naFila) {
       const politica = sugerida?.berco_id === bercoId ? sugerida.politica : undefined
@@ -74,13 +76,14 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
         onChange={(evento) => setEscolhido(evento.target.value)}
         dica={
           opcoes.length > 0
-            ? `Só aparecem os berços livres que aceitam a carga, o calado e os ${comprimento(escala.navio.comprimento_m)} do navio.`
+            ? `Só aparecem os berços livres que aceitam a carga, o calado e o comprimento do navio (${comprimento(escala.navio.comprimento_m).toLowerCase()}).`
             : 'Nenhum berço livre aceita este navio agora.'
         }
       >
         {opcoes.map((berco) => (
           <option key={berco.id} value={berco.id}>
-            {berco.identificador}, até {comprimento(berco.comprimento_max_m)}
+            {berco.identificador}
+            {berco.comprimento_max_m && `, até ${comprimento(berco.comprimento_max_m)}`}
           </option>
         ))}
       </Selecao>

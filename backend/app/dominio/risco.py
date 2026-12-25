@@ -106,6 +106,8 @@ class JanelaDeMare(EventoDeRisco):
         return self.profundidade_disponivel_m / (1 + FOLGA_MINIMA_SOB_QUILHA)
 
     def bloqueia(self, escala: Escala) -> bool:
+        if escala.calado_m is None:  # não dá para avaliar; o navio fica como "a completar"
+            return False
         folga_m = self.profundidade_disponivel_m - escala.calado_m
         return folga_m < escala.calado_m * FOLGA_MINIMA_SOB_QUILHA
 
@@ -127,7 +129,7 @@ class CondicoesDoPorto:
     def status(self, escala: Escala) -> StatusDeRisco:
         if self.bloqueios(escala):
             return StatusDeRisco.RISCO_ALTO
-        if self.clima is None or self.mare is None:
+        if self.clima is None or self.mare is None or escala.calado_m is None:
             return StatusDeRisco.NAO_AVALIADO
         if any(evento.nivel >= NivelDeImpacto.MEDIO for evento in self.eventos):
             return StatusDeRisco.ATENCAO

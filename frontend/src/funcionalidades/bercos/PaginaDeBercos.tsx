@@ -43,7 +43,7 @@ export function PaginaDeBercos() {
               chave={(berco) => berco.id}
               colunas={[
                 { nome: 'Berço', valor: (b) => b.identificador },
-                { nome: 'Navios até', valor: (b) => comprimento(b.comprimento_max_m) },
+                { nome: 'Navios até', valor: (b) => comprimento(b.comprimento_max_m ?? null) },
                 {
                   nome: 'Calado até',
                   valor: (b) => (b.calado_max_m ? metros(b.calado_max_m) : 'O do canal'),
@@ -113,7 +113,8 @@ export function PaginaDeBercos() {
   )
 }
 
-function situacao({ escala, em_manutencao }: Berco): string {
+function situacao({ escala, ocupado_por, em_manutencao }: Berco): string {
+  if (ocupado_por && !escala) return `Ocupado por ${ocupado_por}`
   if (escala) return `Ocupado por ${escala.navio.nome}`
   return em_manutencao ? 'Em manutenção' : 'Livre'
 }

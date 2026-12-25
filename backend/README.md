@@ -10,7 +10,7 @@ Na raiz do repositório:
 docker compose up --build
 ```
 
-Isso cria as coleções, importa os portos e berços do app de desktop e sobe a API e o site.
+Isso cria as coleções, cadastra os portos e os berços oficiais deles e sobe a API e o site.
 
 - Site: http://localhost:8080
 - Saúde: http://localhost:8000/api/v1/saude
@@ -134,7 +134,7 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `GET /alertas` | Conflitos de berço, calados acima do limite e mudanças na chegada das próximas 48 horas |
 | `GET /fila?politica=` | Prévia da fila com outra política |
 | `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios que ainda não atracaram |
-| `POST /importacao` | Buscar os navios anunciados pelo porto, no máximo uma vez por hora |
+| `POST /importacao` | Buscar os navios esperados, na fila e atracados que o porto publica, no máximo uma vez por hora |
 | `POST /atracacoes` | Atracar; responde `409` se o berço estiver ocupado, se faltar uma anuência, se o vento ou a maré impedirem ou se o navio passar à frente de outro sem motivo |
 | `POST /escalas/{id}/eventos` | Registrar chegada, perda da vez, início, parada, retomada e fim da operação ou saída, com a hora em que aconteceu |
 | `PATCH /escalas/{id}/eventos/{evento}` | Corrigir um horário, com o motivo |
@@ -200,15 +200,17 @@ A previsão vem da [Open-Meteo](https://open-meteo.com/), sem chave, com as coor
 - O plano gratuito é para uso não comercial e tem limite diário por IP. Em servidores com IP compartilhado, o limite pode já ter sido gasto por outros.
 - Os dados são da Open-Meteo, sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), e não servem para navegação.
 
-## Navios anunciados
+## Navios publicados pelos portos
 
-Em Santos e em Paranaguá, os navios esperados vêm das listas que as autoridades portuárias publicam: [Santos](https://www.portodesantos.com.br/informacoes-operacionais/operacoes-portuarias/navegacao-e-movimento-de-navios/navios-esperados-carga/) e [Paranaguá](https://www.appaweb.appa.pr.gov.br/appaweb/pesquisa.aspx?WCI=relLineUpRetroativo). São páginas HTML, porque não há API oficial. O sistema só atende portos que publicam essa lista completa.
+Em Santos e em Paranaguá, os navios esperados, fundeados e atracados vêm das listas que as autoridades portuárias publicam: [Santos, em quatro páginas](https://www.portodesantos.com.br/informacoes-operacionais/operacoes-portuarias/navegacao-e-movimento-de-navios/navios-esperados-carga/) e [Paranaguá](https://www.appaweb.appa.pr.gov.br/appaweb/pesquisa.aspx?WCI=relLineUpRetroativo). São páginas HTML, porque não há API oficial. O sistema só atende portos que publicam essa lista completa.
 
-- **Quando.** O site chama `POST /importacao` ao ser aberto, e a API consulta o porto no máximo uma vez por hora. Entram as chegadas dos próximos 7 dias.
+- **Quando.** O site chama `POST /importacao` ao ser aberto, e a API consulta o porto no máximo uma vez por hora. Entram quem está no porto e as chegadas dos próximos 7 dias.
 - **Navio e viagem.** A coleção `navios` guarda os dados de cada navio pelo número IMO. Se ele já existe, só entram os dados da viagem: carga, calado e previsão de chegada.
-- **Dado faltando.** Santos não informa a capacidade, e nenhum dos dois a informa em contêineres. O navio entra mesmo assim, mas não atraca até alguém completá-lo. O valor fica guardado para as próximas viagens.
-- **Conflito.** O que o operador alterou prevalece, e a tela mostra o que o porto informa de diferente. Depois da chegada, a importação não mexe mais na escala.
+- **Dado faltando.** Santos não informa a capacidade nem a hora em que cada navio atracou, e Paranaguá nem sempre informa o calado. O que falta fica vazio e aparece como "Não informado"; nada é inventado. Um navio na fila sem capacidade ou medidas não pode ser atracado pelo sistema até alguém completá-lo. O valor fica guardado para as próximas viagens.
+- **Conflito.** O que o operador alterou prevalece, e a tela mostra o que o porto informa de diferente. A importação só leva o navio adiante (fila, berço e saída) e não desfaz o que o operador registrou.
 - **Falha.** Se a página sair do ar ou mudar de formato, ficam os últimos navios, com a hora deles, e a API tenta de novo depois de 10 minutos.
+- **Berços.** São os oficiais de cada porto, em `scripts/bercos_oficiais.py`, com a fonte. Quem ocupa um berço sem carga a operar, como uma draga, aparece nele, mas não entra na fila nem no histórico.
+- **Saída.** Santos não publica a hora da saída. Quando o navio deixa a lista de atracados, a passagem é concluída com a saída não informada.
 - **Contêineres em Santos.** O porto informa o peso, que nas listas consultadas é quase sempre múltiplo de 18 toneladas. A API divide por 18 para estimar as unidades.
 
 ## Monitoramento

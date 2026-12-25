@@ -1,4 +1,4 @@
-"""Os navios do app desktop, inventados, para os testes que precisam de uma fila."""
+"""Os navios e berços do app desktop, inventados, para os testes que precisam deles."""
 
 import json
 from datetime import datetime, timedelta
@@ -9,6 +9,23 @@ from pymongo.database import Database
 from app.banco import Documento
 from app.dominio.escala import SituacaoDaEscala
 from scripts.importar_json import ARQUIVOS, TIPOS_CARGA
+
+
+def incluir_bercos(banco: Database[Documento], pasta: Path) -> None:
+    for porto_id, arquivo in ARQUIVOS.items():
+        bercos = json.loads((pasta / arquivo).read_text(encoding="utf-8"))["bercos"]
+        banco["bercos"].insert_many(
+            [
+                {
+                    "porto_id": porto_id,
+                    "identificador": berco["identificador"],
+                    "comprimento_max_m": berco["capacidade"],
+                    "tipos_carga": [TIPOS_CARGA[t] for t in berco["tipos_carga_aceita"]],
+                    "em_manutencao": False,
+                }
+                for berco in bercos
+            ]
+        )
 
 
 def incluir_frota(banco: Database[Documento], pasta: Path, agora: datetime) -> None:

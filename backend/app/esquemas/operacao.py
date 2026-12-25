@@ -60,6 +60,17 @@ class Navio(EntradaDeCadastro):
     )
 
 
+class NavioSaida(BaseModel):
+    """O porto pode publicar um navio atracado sem informar as medidas dele."""
+
+    nome: str
+    comprimento_m: float | None
+    capacidade: float | None = None
+    imo: str | None = None
+    boca_m: float | None = None
+    arqueacao_bruta: float | None = None
+
+
 class Carga(EntradaDeCadastro):
     """Volume em unidades para contêineres e em toneladas para as outras cargas."""
 
@@ -157,11 +168,11 @@ class ParadaSaida(BaseModel):
 class AtracacaoSaida(BaseModel):
     berco_id: IdDoBanco
     berco_identificador: str
-    inicio: datetime
+    inicio: datetime | None = Field(description="Nula se o porto não informou a hora")
     operacao_inicio: datetime | None = None
     operacao_fim: datetime | None = None
     fim: datetime | None
-    operador_id: IdDoBanco
+    operador_id: IdDoBanco | None = Field(description="Nulo no que veio da lista do porto")
     politica: NomeDaPolitica | None
     paradas: list[ParadaSaida] = []
     praticos: int | None = None
@@ -174,6 +185,7 @@ class RegistroSaida(BaseModel):
     registrado_em: datetime
     corrige: datetime | None = Field(description="Horário substituído, se for uma correção")
     motivo: str | None
+    informado_pelo_porto: bool = Field(description="Se veio da lista do porto, e não de alguém")
 
 
 class TemposSaida(BaseModel):
@@ -221,9 +233,10 @@ class DiferencasSaida(BaseModel):
 
 
 class AnuncioSaida(BaseModel):
-    """O que veio da lista de navios esperados do porto."""
+    """O que veio das listas publicadas pelo porto."""
 
     mercadorias: str
+    berco: str | None = Field(description="Berço ou terminal que o porto indica")
     diferencas: DiferencasSaida
 
 
@@ -236,9 +249,9 @@ class ImportacaoSaida(BaseModel):
 
 class EscalaSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
-    navio: Navio
+    navio: NavioSaida
     carga: Carga
-    calado_m: float
+    calado_m: float | None = Field(description="Nulo se o porto não informou")
     tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
     anuencias: list[Anuente]
     chegada_prevista: datetime | None = None
@@ -308,7 +321,7 @@ class EscalaNaFila(EscalaSaida):
 
 class BercoEntrada(EntradaDeCadastro):
     identificador: Texto
-    comprimento_max_m: Positivo
+    comprimento_max_m: Positivo | None = Field(None, description="Vazio se não há limite informado")
     calado_max_m: Positivo | None = Field(
         None, description="No nível de redução; vazio se só o canal limita"
     )
@@ -331,7 +344,7 @@ class BercoAlteracao(EntradaDeCadastro):
 class BercoSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
     identificador: str
-    comprimento_max_m: float
+    comprimento_max_m: float | None = None
     calado_max_m: float | None = None
     tipos_carga: list[TipoCarga]
     pranchas_minimas: Pranchas = {}
@@ -339,6 +352,9 @@ class BercoSaida(BaseModel):
 
 
 class BercoComEscala(BercoSaida):
+    ocupado_por: str | None = Field(
+        None, description="Navio sem carga a operar, como o de passageiros, que está no berço"
+    )
     escala: EscalaAtracada | None = Field(description="Navio atracado agora")
 
 
@@ -406,7 +422,7 @@ class PainelSaida(BaseModel):
 class OcupacaoPrevista(BaseModel):
     escala_id: str
     navio: str
-    inicio: datetime
+    inicio: datetime | None = Field(description="Nula se o porto não informou a hora")
     fim: datetime
     atracado: bool
 
@@ -448,8 +464,8 @@ class ImpactoSaida(BaseModel):
     navio: str
     berco_antes: str
     berco_depois: str
-    entrada_antes: datetime
-    entrada_depois: datetime
+    entrada_antes: datetime | None
+    entrada_depois: datetime | None
     atraso_h: float = Field(description="Na saída; negativo para quem sai mais cedo")
     demurrage: float | None = Field(
         description="Custo a mais; nulo sem contrato ou em porta-contêineres, que não têm estadia"

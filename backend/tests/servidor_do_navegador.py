@@ -20,7 +20,7 @@ from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.usuarios import ServicoDeUsuarios
 from scripts.importar_json import importar
 from tests.conftest import CorreioFalso, FilaFalsa, GoogleFalso, OpenMeteoFalsa
-from tests.frota_de_exemplo import incluir_frota
+from tests.frota_de_exemplo import incluir_bercos, incluir_frota
 
 BANCO = "harborflow_navegador"
 DESKTOP = Path(__file__).parents[2] / "desktop"
@@ -47,6 +47,9 @@ def main() -> None:
         cliente.drop_database(BANCO)
         banco = cliente[BANCO]
         importar(banco, DESKTOP)
+        # Poucos berços, para que os testes saibam qual será sugerido
+        banco["bercos"].delete_many({})
+        incluir_bercos(banco, DESKTOP)
         incluir_frota(banco, DESKTOP, agora)
         usuarios = ServicoDeUsuarios(RepositorioDeUsuarios(banco), RepositorioDePortos(banco))
         usuarios.criar(

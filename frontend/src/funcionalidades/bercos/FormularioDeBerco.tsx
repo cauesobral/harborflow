@@ -8,17 +8,11 @@ import { Botao } from '@/componentes/Botao'
 import { Campo, MarcarOpcao, MensagemDeErro } from '@/componentes/Campo'
 import { Dialogo } from '@/componentes/Dialogo'
 import { CARGAS, TIPOS_DE_CARGA } from '@/componentes/formatos'
-import {
-  numeroOpcional,
-  positivo,
-  positivoOpcional,
-  soAlterados,
-  texto,
-} from '@/componentes/validacao'
+import { numeroOpcional, positivoOpcional, soAlterados, texto } from '@/componentes/validacao'
 
 const esquema = z.object({
   identificador: texto,
-  comprimento_max_m: positivo,
+  comprimento_max_m: positivoOpcional,
   calado_max_m: positivoOpcional,
   tipos_carga: z.array(z.enum(TIPOS_DE_CARGA)).min(1, 'Escolha ao menos uma carga.'),
   pranchas_minimas: z.partialRecord(z.enum(TIPOS_DE_CARGA), positivoOpcional),
@@ -57,6 +51,7 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
       em_manutencao: false,
       ...berco,
       // Nulo é como o campo vazio é lido: com `undefined`, ele pareceria alterado
+      comprimento_max_m: berco?.comprimento_max_m ?? null,
       calado_max_m: berco?.calado_max_m ?? null,
       pranchas_minimas: Object.fromEntries(
         TIPOS_DE_CARGA.map((tipo) => [tipo, berco?.pranchas_minimas?.[tipo] ?? null]),
@@ -90,11 +85,12 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
         />
         <Campo
           rotulo="Maior navio que recebe (m)"
+          dica="Opcional. Vazio, o comprimento não é conferido."
           type="number"
           step="any"
           inputMode="decimal"
           erro={errors.comprimento_max_m?.message}
-          {...register('comprimento_max_m', { valueAsNumber: true })}
+          {...register('comprimento_max_m', { setValueAs: numeroOpcional })}
         />
         <Campo
           rotulo="Maior calado (m)"

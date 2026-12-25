@@ -197,7 +197,7 @@ def _trocas(ordem: Ordem, cenario: Cenario, bercos: Sequence[Berco]) -> Iterator
             berco: [e for e in escalas if e is not escala] for berco, escalas in ordem.items()
         }
         for berco in bercos:
-            if berco.em_manutencao or not berco.comporta(escala):
+            if not berco.disponivel or not berco.comporta(escala):
                 continue
             escalas = sem_ela[berco.id]
             for posicao in range(len(escalas) + 1):
@@ -216,7 +216,11 @@ def _comparar(
     for ocupacao in depois:
         original = antes[ocupacao.escala.id]
         demurrage = None
-        if contrato and tem_estadia(ocupacao.escala.carga.tipo):
+        if (
+            contrato
+            and tem_estadia(ocupacao.escala.carga.tipo)
+            and original.escala.chegada_conhecida
+        ):
             chegada = original.escala.chegou_em
             nova = nova_chegada if ocupacao.escala.id == atrasado_id else None
             demurrage = contrato.demurrage(nova or chegada, ocupacao.fim) - contrato.demurrage(
