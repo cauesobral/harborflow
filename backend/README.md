@@ -65,7 +65,7 @@ Os testes usam o banco `harborflow_teste`, separado do banco de desenvolvimento.
 
 ## Banco
 
-`app/colecoes.py` define a validação e os índices das oito coleções, no papel que o Flyway teria em um banco relacional. O script de importação aplica essas regras e pode rodar de novo sem duplicar dados nem desfazer mudanças. Para recomeçar do zero, use `docker compose down -v`.
+`app/colecoes.py` define a validação e os índices das coleções, no papel que o Flyway teria em um banco relacional. O script de importação aplica essas regras e pode rodar de novo sem duplicar dados nem desfazer mudanças. Para recomeçar do zero, use `docker compose down -v`.
 
 Para explorar os dados com o `mongosh`:
 
@@ -97,6 +97,9 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | `POST /contas` | Criar uma conta só para consulta | Todos |
 | `POST /contas/recuperacao`, `POST /contas/nova-senha` | Pedir o link por e-mail e trocar a senha | Todos |
 | `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
+| `PATCH /conta`, `PUT /conta/senha` | Mudar o próprio nome, e-mail e senha | Conectados, menos o visitante |
+| `GET`, `PUT`, `DELETE /conta/foto` | Ver, enviar e remover a própria foto | Conectados, menos o visitante |
+| `POST /conta/exclusao` | Excluir a própria conta | Conectados, menos o visitante |
 | `GET`, `POST /usuarios`, `PATCH /usuarios/{id}` | Gerenciar usuários | Administrador |
 | `GET /acessos` | Consultar entradas, falhas e saídas | Administrador |
 
@@ -110,6 +113,9 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - O e-mail do cadastro não é confirmado.
 - Com `GOOGLE_CLIENTE_ID`, o login mostra o botão do Google. A API confere a assinatura do token com as chaves públicas do Google e reconhece a pessoa pelo identificador da conta, não pelo e-mail. A primeira entrada cria uma conta `CONSULTA` sem senha.
 - Se o e-mail do Google já tiver conta no HarborFlow, `POST /sessao/google` responde `409` e pede a senha dela uma vez. Como o cadastro não confirma o e-mail, ligar as duas sem a senha deixaria entrar na conta quem tivesse cadastrado o e-mail de outra pessoa.
+- Trocar o próprio e-mail ou a senha e excluir a conta exigem a senha atual, com o mesmo limite de falhas do login. Quem só entra com o Google confirma a exclusão com o nome de usuário e, para trocar o e-mail, antes cria uma senha pela recuperação.
+- A exclusão apaga a conta, a foto, os relatórios e os pedidos de recuperação. O único administrador ativo não pode se excluir.
+- A foto fica no MongoDB, na coleção `fotos`. O site a reduz a 256 × 256 (cerca de 20 KB), e a API só aceita JPEG de até 100 KB.
 - Os acessos são apagados após 90 dias. O nome digitado em uma tentativa não é gravado, porque pode ser uma senha no campo errado; fica só um código (HMAC) que permite contar as falhas.
 - `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento.
 

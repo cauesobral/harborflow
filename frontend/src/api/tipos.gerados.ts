@@ -174,6 +174,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Alterar Dados
+         * @description Altera os campos informados. Trocar o e-mail exige a senha atual.
+         */
+        patch: operations["alterar_dados_api_v1_conta_patch"];
+        trace?: never;
+    };
+    "/api/v1/conta/senha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Trocar Senha
+         * @description Troca a senha, encerra as outras sessões e mantém esta.
+         */
+        put: operations["trocar_senha_api_v1_conta_senha_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conta/foto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Foto
+         * @description A foto de quem está conectado. Só a própria pessoa a vê.
+         */
+        get: operations["ver_foto_api_v1_conta_foto_get"];
+        /**
+         * Trocar Foto
+         * @description Recebe a foto já reduzida pelo site.
+         */
+        put: operations["trocar_foto_api_v1_conta_foto_put"];
+        post?: never;
+        /** Remover Foto */
+        delete: operations["remover_foto_api_v1_conta_foto_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conta/exclusao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Excluir Conta
+         * @description Exclui a conta de vez e encerra a sessão.
+         */
+        post: operations["excluir_conta_api_v1_conta_exclusao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/usuarios": {
         parameters: {
             query?: never;
@@ -1080,6 +1165,21 @@ export interface components {
              */
             espera_h: number;
         };
+        /**
+         * ContaAlteracao
+         * @description Só os campos informados mudam.
+         */
+        ContaAlteracao: {
+            /** Nome Usuario */
+            nome_usuario?: string | null;
+            /** Email */
+            email?: string | null;
+            /**
+             * Senha Atual
+             * @description Obrigatória para trocar o e-mail
+             */
+            senha_atual?: string | null;
+        };
         /** ContaEntrada */
         ContaEntrada: {
             /** Nome Usuario */
@@ -1099,6 +1199,35 @@ export interface components {
              * @description Código gerado pelo reCAPTCHA no navegador
              */
             recaptcha?: string | null;
+        };
+        /**
+         * ContaSaida
+         * @description A conta de quem está conectado, com o que só interessa à própria pessoa.
+         */
+        ContaSaida: {
+            /** Id */
+            id: string;
+            /** Nome Usuario */
+            nome_usuario: string;
+            /** Email */
+            email?: string | null;
+            perfil: components["schemas"]["Perfil"];
+            /** Porto Id */
+            porto_id: string | null;
+            /** Ativo */
+            ativo: boolean;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Tem Senha */
+            tem_senha: boolean;
+            /**
+             * Foto Em
+             * @description Quando a foto mudou; nulo se não houver
+             */
+            foto_em?: string | null;
         };
         /** CorrecaoEntrada */
         CorrecaoEntrada: {
@@ -1394,11 +1523,29 @@ export interface components {
             /** @description Obrigatório na parada */
             motivo_da_parada?: components["schemas"]["MotivoDaParada"] | null;
         };
+        /** ExclusaoEntrada */
+        ExclusaoEntrada: {
+            /**
+             * Confirmacao
+             * Format: password
+             * @description A senha ou, se a conta não tiver uma, o nome de usuário
+             */
+            confirmacao: string;
+        };
         /**
          * Fonte
          * @enum {string}
          */
         Fonte: "CLIMA" | "MARE";
+        /** FotoEntrada */
+        FotoEntrada: {
+            /**
+             * Imagem
+             * Format: base64
+             * @description JPEG em base64
+             */
+            imagem: string;
+        };
         /** GoogleEntrada */
         GoogleEntrada: {
             /**
@@ -1908,6 +2055,19 @@ export interface components {
          * @enum {string}
          */
         TipoDeAtracacao: "IMEDIATA" | "PREFERENCIAL" | "PRIORITARIA" | "SEQUENCIAL";
+        /** TrocaDeSenhaEntrada */
+        TrocaDeSenhaEntrada: {
+            /**
+             * Senha Atual
+             * Format: password
+             */
+            senha_atual: string;
+            /**
+             * Senha Nova
+             * Format: password
+             */
+            senha_nova: string;
+        };
         /**
          * UsuarioAlteracao
          * @description Só os campos informados mudam.
@@ -2035,7 +2195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioSaida"];
+                    "application/json": components["schemas"]["ContaSaida"];
                 };
             };
             /** @description Validation Error */
@@ -2068,7 +2228,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioSaida"];
+                    "application/json": components["schemas"]["ContaSaida"];
                 };
             };
             /** @description Validation Error */
@@ -2128,7 +2288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioSaida"];
+                    "application/json": components["schemas"]["ContaSaida"];
                 };
             };
             /** @description Validation Error */
@@ -2157,7 +2317,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioSaida"];
+                    "application/json": components["schemas"]["ContaSaida"];
                 };
             };
         };
@@ -2201,7 +2361,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioSaida"];
+                    "application/json": components["schemas"]["ContaSaida"];
                 };
             };
             /** @description Validation Error */
@@ -2267,8 +2427,196 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioSaida"];
+                    "application/json": components["schemas"]["ContaSaida"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alterar_dados_api_v1_conta_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContaAlteracao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trocar_senha_api_v1_conta_senha_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocaDeSenhaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_foto_api_v1_conta_foto_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trocar_foto_api_v1_conta_foto_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FotoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remover_foto_api_v1_conta_foto_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    excluir_conta_api_v1_conta_exclusao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExclusaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

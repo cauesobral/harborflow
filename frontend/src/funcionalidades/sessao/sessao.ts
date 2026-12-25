@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, ErroDaApi, ler, type Usuario } from '@/api/cliente'
+import { api, type Conta, ErroDaApi, ler } from '@/api/cliente'
 import type { components } from '@/api/tipos.gerados'
 
 export const CHAVE_DA_SESSAO = ['sessao'] as const
@@ -11,7 +11,7 @@ export function useSessao() {
     staleTime: Number.POSITIVE_INFINITY,
     // Um administrador pode ter mudado o perfil ou o porto. Sem sessão, não há o que conferir
     refetchOnWindowFocus: ({ state }) => (state.data ? 'always' : false),
-    queryFn: async (): Promise<Usuario | null> => {
+    queryFn: async (): Promise<Conta | null> => {
       try {
         return await ler(api.GET('/api/v1/sessao'))
       } catch (erro) {
@@ -33,7 +33,7 @@ export function useOpcoesDeAcesso() {
 
 function useAoAbrirSessao() {
   const consultas = useQueryClient()
-  return async (usuario: Usuario) => {
+  return async (usuario: Conta) => {
     // Uma consulta em andamento responderia depois, com a sessão de antes
     await consultas.cancelQueries({ queryKey: CHAVE_DA_SESSAO })
     // Nada do usuário anterior pode sobrar no cache

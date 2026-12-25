@@ -260,14 +260,18 @@ USUARIO = objeto(
         "porto_id": ou_nulo(TEXTO),
         "ativo": BOOLEANO,
         "criado_em": DATA,
+        "foto_em": ou_nulo(DATA),
     },
-    opcionais=("email", "google_id"),  # as contas mais antigas não têm
+    opcionais=("email", "google_id", "foto_em"),  # as contas mais antigas não têm
 ) | {
     "anyOf": [
         {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR, *PERFIS_DE_CONSULTA]}}},
         {"properties": {"porto_id": TEXTO}},
     ]
 }
+
+# O `_id` é o do usuário
+FOTO = objeto({"_id": ID, "imagem": {"bsonType": "binData"}, "enviada_em": DATA})
 
 ACESSO = objeto(
     {
@@ -374,6 +378,7 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
             ),
         ],
     ),
+    "fotos": (FOTO, []),
     "acessos": (
         ACESSO,
         [

@@ -1,10 +1,10 @@
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
-import type { Anuente, EscalaNaFila, Painel, Porto, Usuario } from '@/api/cliente'
+import type { Anuente, Conta, EscalaNaFila, Painel, Porto } from '@/api/cliente'
 
 export const API = `${window.location.origin}/api/v1`
 
-export const marina: Usuario = {
+export const marina: Conta = {
   id: 'u1',
   nome_usuario: 'marina',
   perfil: 'OPERADOR',
@@ -12,10 +12,12 @@ export const marina: Usuario = {
   porto_id: 'santos',
   ativo: true,
   criado_em: '2026-12-01T12:00:00Z',
+  tem_senha: true,
+  foto_em: null,
 }
-export const admin: Usuario = { ...marina, nome_usuario: 'admin', perfil: 'ADMINISTRADOR' }
+export const admin: Conta = { ...marina, nome_usuario: 'admin', perfil: 'ADMINISTRADOR' }
 
-export const visitante: Usuario = {
+export const visitante: Conta = {
   ...marina,
   nome_usuario: 'visitante',
   perfil: 'VISITANTE',

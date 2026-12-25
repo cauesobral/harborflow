@@ -37,6 +37,9 @@ class RepositorioDeRelatorios:
     def descartar(self, relatorio_id: ObjectId) -> None:
         self._relatorios.delete_one({"_id": relatorio_id})
 
+    def descartar_do_usuario(self, usuario_id: ObjectId) -> None:
+        self._relatorios.delete_many({"usuario_id": usuario_id})
+
     def listar(self, solicitante: Solicitante, limite: int) -> list[Documento]:
         return (
             self._relatorios.find(solicitante.filtro, SEM_ARQUIVO)

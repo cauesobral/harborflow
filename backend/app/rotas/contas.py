@@ -6,10 +6,10 @@ from fastapi import APIRouter, Response, status
 from app.dependencias import Contas, EntradaPeloGoogle, OrigemDaRequisicao, Robos, Sessoes
 from app.esquemas.usuarios import (
     ContaEntrada,
+    ContaSaida,
     NovaSenhaEntrada,
     OpcoesDeAcesso,
     RecuperacaoEntrada,
-    UsuarioSaida,
 )
 from app.rotas.sessao import gravar_cookie
 
@@ -27,7 +27,7 @@ def ver_opcoes(contas: Contas, robos: Robos, google: EntradaPeloGoogle) -> Opcoe
     )
 
 
-@rotas.post("", response_model=UsuarioSaida, status_code=status.HTTP_201_CREATED)
+@rotas.post("", response_model=ContaSaida, status_code=status.HTTP_201_CREATED)
 def criar_conta(
     entrada: ContaEntrada,
     contas: Contas,
@@ -57,7 +57,7 @@ def pedir_recuperacao(
     contas.pedir_recuperacao(entrada.email, entrada.recaptcha, origem.ip, datetime.now(UTC))
 
 
-@rotas.post("/nova-senha", response_model=UsuarioSaida)
+@rotas.post("/nova-senha", response_model=ContaSaida)
 def definir_nova_senha(
     entrada: NovaSenhaEntrada,
     contas: Contas,

@@ -15,6 +15,7 @@ from app.repositorios.previsoes import RepositorioDePrevisoes
 from app.rotas import (
     alertas,
     bercos,
+    conta,
     contas,
     importacao,
     operacao,
@@ -50,6 +51,7 @@ for modulo in (
     saude,
     sessao,
     contas,
+    conta,
     usuarios,
     portos,
     bercos,

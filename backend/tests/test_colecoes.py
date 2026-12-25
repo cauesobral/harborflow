@@ -64,6 +64,7 @@ def test_preparar_cria_as_colecoes(pronto: Database[Documento]) -> None:
         "portos",
         "bercos",
         "escalas",
+        "fotos",
         "usuarios",
         "acessos",
         "previsoes",

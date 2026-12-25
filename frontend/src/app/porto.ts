@@ -1,6 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useOutletContext } from 'react-router'
-import { api, ler, type Perfil, type Porto, type Usuario } from '@/api/cliente'
+import { api, type Conta, ler, type Perfil, type Porto, type Usuario } from '@/api/cliente'
 import type { components } from '@/api/tipos.gerados'
 
 const CHAVE_DOS_PORTOS = ['portos'] as const
@@ -26,7 +26,7 @@ export function usePortos() {
 /** Tudo o que depende do porto começa por esta chave, para ser recarregado de uma vez. */
 export const chaveDoPorto = (portoId: string) => ['porto', portoId] as const
 
-export type ContextoDoPorto = { porto: Porto; usuario: Usuario }
+export type ContextoDoPorto = { porto: Porto; usuario: Conta }
 
 /** Porto da URL e usuário conectado, já validados pelo layout. */
 export const usePorto = () => useOutletContext<ContextoDoPorto>()

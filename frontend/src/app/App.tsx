@@ -5,6 +5,7 @@ import { Administracao } from '@/funcionalidades/administracao/Administracao'
 import { Limites } from '@/funcionalidades/administracao/Limites'
 import { Usuarios } from '@/funcionalidades/administracao/Usuarios'
 import { PaginaDeBercos } from '@/funcionalidades/bercos/PaginaDeBercos'
+import { PaginaDeConfiguracoes } from '@/funcionalidades/conta/PaginaDeConfiguracoes'
 import { PaginaDeNavios } from '@/funcionalidades/escalas/PaginaDeNavios'
 import { PaginaDeHistorico } from '@/funcionalidades/historico/PaginaDeHistorico'
 import { PaginaDeMovimentacao } from '@/funcionalidades/movimentacao/PaginaDeMovimentacao'
@@ -50,6 +51,7 @@ function AreaRestrita() {
               <Route path="navios" element={<PaginaDeNavios />} />
               <Route path="politicas" element={<PaginaDePoliticas />} />
               <Route path="historico" element={<PaginaDeHistorico />} />
+              <Route path="configuracoes" element={<PaginaDeConfiguracoes />} />
               <Route element={<SoAdministrador />}>
                 <Route path="bercos" element={<PaginaDeBercos />} />
                 <Route path="administracao" element={<Administracao />}>

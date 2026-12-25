@@ -139,7 +139,7 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 ### Dados no MongoDB
 
-Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `relatorios` (pedidos e planilhas, apagados após 7 dias), `previsoes`, `navios` (cadastro pelo IMO), `importacoes` (última importação de cada porto) e `recuperacoes` (links de troca de senha, apagados após 1 hora).
+Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `relatorios` (pedidos e planilhas, apagados após 7 dias), `previsoes`, `navios` (cadastro pelo IMO), `fotos` (a imagem de cada conta), `importacoes` (última importação de cada porto) e `recuperacoes` (links de troca de senha, apagados após 1 hora).
 
 - A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `ESPERADA` (anunciado, ainda não chegou) ou `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`.
 - O **histórico** traz toda escala com `chegou_em`, em qualquer situação: quem só foi anunciado, ou foi cancelado antes de chegar, fica de fora. O período filtra pela chegada.
@@ -196,6 +196,10 @@ O operador só acessa o próprio porto; o administrador acessa todos e gerencia 
 - Entrar com o Google: o botão do Google entrega um token de identidade, e `integracoes/google.py` confere a assinatura. Só usa o ID do cliente, que é público; não há chave secreta. A pessoa é reconhecida por `google_id`, nunca pelo e-mail.
 - Conta nova pelo Google nasce `CONSULTA` e com `senha_hash` nulo. Se o e-mail já tiver conta, a API responde 409 e só liga as duas com a senha dela, porque o e-mail do cadastro não é confirmado. Não troque isso por ligação automática.
 - O e-mail de recuperação é enviado antes da resposta: não use `BackgroundTasks`, que não é confiável na Vercel.
+- As rotas de `/conta` são da própria pessoa e recebem `ContaAlteravel`, que barra o visitante: a conta da demonstração é de todos. `/contas`, no plural, são as públicas.
+- Senha atual errada em `/conta` responde 403, não 401, que encerraria a sessão no site. `conferir_senha` usa o mesmo limite de falhas do login.
+- Excluir a conta apaga também foto, relatórios e recuperações. Os `acessos` ficam até 90 dias e os `registros` das escalas, para sempre. O único administrador ativo não pode se excluir.
+- A foto fica no MongoDB, decisão de Cauê, em `fotos` e não em `usuarios`, que é lido a cada requisição. O site a reduz a 256 × 256 antes de enviar; `usuarios.foto_em` diz se há foto e muda o endereço dela.
 - `usuarios.email` é opcional e não é confirmado. O link de recuperação perde a validade se o e-mail ou a senha mudarem.
 - O perfil `VISITANTE` não pode ser trocado por outro: as sessões abertas sem senha ganhariam as permissões.
 - Um token emitido antes de `senha_definida_em` é recusado.
@@ -215,6 +219,7 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
 - `usePodeOperar()` esconde do visitante e do perfil de consulta os botões que alteram dados.
 - Os filtros do Histórico ficam no endereço (`historico/filtros.ts`). Por isso o `BrowserRouter` usa `useTransitions={false}`: em transição, a caixa marcada voltava por um instante ao estado anterior.
+- O menu da conta (`conta/MenuDaConta.tsx`) abre ao clicar no nome ou na imagem. O visitante vê as mesmas opções, mas as que alteram a conta explicam que ela é de todos.
 - `/privacidade` é pública e exigida pelo Google. Ela descreve o que a API guarda e por quanto tempo: mudou isso ou um serviço externo, mude a página e a data dela.
 - Os alertas já vistos ficam no `localStorage`, por usuário, porque os visitantes dividem a mesma conta. O `id` do alerta vem da API e só muda se o problema for outro.
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
@@ -286,6 +291,8 @@ Pedido seguinte de Cauê (F5), em duas partes:
 ~~F7, entrar com o Google.~~ Concluída e ligada em produção (`docs/publicacao.md`, seção 7).
 
 Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Concluída e ligada em produção.
+
+Menu da conta, pedido de Cauê: ~~alterar imagem, configurações, privacidade, excluir a conta e sair~~. Concluído.
 
 Aprovados por Cauê a partir das reclamações do setor sobre esses sistemas:
 

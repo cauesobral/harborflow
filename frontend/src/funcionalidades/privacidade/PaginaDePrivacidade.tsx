@@ -32,6 +32,11 @@ export function PaginaDePrivacidade() {
             ser excluída.
           </li>
           <li>
+            <strong>Imagem da conta:</strong> só se você enviar uma. O site a reduz antes de enviar,
+            o que também descarta dados escondidos nela, como o local da foto. Só você a vê. Fica
+            até você removê-la ou excluir a conta.
+          </li>
+          <li>
             <strong>Acessos:</strong> data, endereço IP e navegador de cada entrada, saída e
             tentativa de entrar, para proteger as contas. São apagados após 90 dias.
           </li>
@@ -110,16 +115,21 @@ export function PaginaDePrivacidade() {
 
       <Secao titulo="Ver, corrigir ou excluir seus dados">
         <p>
-          Escreva para{' '}
+          Clique no seu nome, no alto do site. Em <strong>Configurações</strong>, você vê e corrige
+          seus dados. Em <strong>Excluir minha conta</strong>, apaga a conta na hora, com a imagem,
+          os relatórios e os pedidos de troca de senha.
+        </p>
+        <p>
+          Os acessos somem no prazo de 90 dias, e os registros de operação continuam no histórico do
+          porto, com um código que não leva mais a ninguém.
+        </p>
+        <p>
+          Se não conseguir entrar ou tiver outra dúvida, escreva para{' '}
           <a href={`mailto:${CONTATO}`} className={`break-words ${ESTILO_DO_LINK}`}>
             {CONTATO}
           </a>{' '}
           com o seu nome de usuário, de preferência pelo e-mail da conta. Antes de atender, vamos
           confirmar que ela é sua. Nunca envie a senha.
-        </p>
-        <p>
-          A exclusão apaga a conta. Os acessos somem no prazo de 90 dias, e os registros de operação
-          continuam no histórico do porto, com um código que não leva mais a ninguém.
         </p>
       </Secao>
     </main>

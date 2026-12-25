@@ -12,6 +12,7 @@ from app.integracoes.fila import FilaDeRelatorios
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
+from app.repositorios.fotos import RepositorioDeFotos
 from app.repositorios.importacoes import RepositorioDeImportacoes
 from app.repositorios.navios import RepositorioDeNavios
 from app.repositorios.portos import RepositorioDePortos
@@ -20,6 +21,7 @@ from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.alertas import ServicoDeAlertas
 from app.servicos.bercos import ServicoDeBercos
+from app.servicos.conta import ServicoDaPropriaConta
 from app.servicos.contas import ServicoDeContas
 from app.servicos.erros import NaoEncontrado, SemPermissao
 from app.servicos.google import ServicoDoGoogle
@@ -152,6 +154,22 @@ EntradaPeloGoogle = Annotated[ServicoDoGoogle, Depends(obter_servico_do_google)]
 Contas = Annotated[ServicoDeContas, Depends(obter_servico_de_contas)]
 
 
+def obter_servico_da_propria_conta(
+    banco: Banco, usuarios: Usuarios, sessoes: Sessoes
+) -> ServicoDaPropriaConta:
+    return ServicoDaPropriaConta(
+        RepositorioDeUsuarios(banco),
+        RepositorioDeFotos(banco),
+        RepositorioDeRecuperacoes(banco),
+        RepositorioDeRelatorios(banco),
+        usuarios,
+        sessoes,
+    )
+
+
+PropriaConta = Annotated[ServicoDaPropriaConta, Depends(obter_servico_da_propria_conta)]
+
+
 def montar_servico_de_relatorios(
     banco: Database[Documento], fila: FilaDeRelatorios | None
 ) -> ServicoDeRelatorios:
@@ -183,6 +201,16 @@ def usuario_atual(
 
 
 UsuarioAtual = Annotated[Documento, Depends(usuario_atual)]
+
+
+def conta_alteravel(usuario: UsuarioAtual) -> Documento:
+    """Quem está conectado, menos o visitante: todas as visitas dividem a mesma conta."""
+    if usuario["perfil"] == Perfil.VISITANTE:
+        raise SemPermissao("A conta da demonstração é de todos e não pode ser alterada.")
+    return usuario
+
+
+ContaAlteravel = Annotated[Documento, Depends(conta_alteravel)]
 
 
 def administrador_atual(usuario: UsuarioAtual) -> Documento:

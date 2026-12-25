@@ -25,6 +25,10 @@ class RepositorioDeUsuarios:
     def visitante_ativo(self) -> Documento | None:
         return self._usuarios.find_one({"perfil": Perfil.VISITANTE, "ativo": True})
 
+    def ha_outro_administrador(self, usuario_id: ObjectId) -> bool:
+        outro = {"perfil": Perfil.ADMINISTRADOR, "ativo": True, "_id": {"$ne": usuario_id}}
+        return self._usuarios.find_one(outro, {"_id": 1}) is not None
+
     def listar(self) -> list[Documento]:
         return self._usuarios.find({}, {"senha_hash": 0}).sort("nome_usuario").to_list()
 
@@ -38,3 +42,6 @@ class RepositorioDeUsuarios:
         return self._usuarios.find_one_and_update(
             {"_id": usuario_id}, {"$set": campos}, return_document=ReturnDocument.AFTER
         )
+
+    def excluir(self, usuario_id: ObjectId) -> None:
+        self._usuarios.delete_one({"_id": usuario_id})

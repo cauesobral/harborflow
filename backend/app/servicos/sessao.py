@@ -9,7 +9,7 @@ from app.dominio.usuario import EventoDeAcesso, Perfil, normalizar_nome
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.seguranca import criar_token, identificar_conta, ler_token, verificar_senha
-from app.servicos.erros import MuitasTentativas, NaoAutenticado, NaoEncontrado
+from app.servicos.erros import MuitasTentativas, NaoAutenticado, NaoEncontrado, SemPermissao
 
 logger = logging.getLogger(__name__)
 
@@ -39,23 +39,42 @@ class ServicoDeSessao:
         """Confere a senha e devolve o usuário e o token da sessão."""
         nome_usuario = normalizar_nome(nome)
         usuario = self._usuarios.por_nome(nome_usuario)
-        conta = identificar_conta(nome_usuario, self._segredo)
+        acesso_id, confere = self._tentar(nome_usuario, usuario, senha, origem, agora)
+        if usuario is None or not confere or not usuario["ativo"]:
+            raise NaoAutenticado("Usuário ou senha incorretos.")
 
+        self._acessos.confirmar_login(acesso_id)
+        return usuario, criar_token(usuario["_id"], self._segredo, agora)
+
+    def conferir_senha(
+        self, usuario: Documento, senha: str, origem: Origem, agora: datetime
+    ) -> None:
+        """Pede a senha de novo a quem já entrou, com o mesmo limite de falhas do login."""
+        acesso_id, confere = self._tentar(usuario["nome_usuario"], usuario, senha, origem, agora)
+        if not confere:
+            # Não é NaoAutenticado: o site encerraria a sessão
+            raise SemPermissao("A senha atual está incorreta.")
+        self._acessos.descartar(acesso_id)  # não foi um login
+
+    def _tentar(
+        self,
+        nome_usuario: str,
+        usuario: Documento | None,
+        senha: str,
+        origem: Origem,
+        agora: datetime,
+    ) -> tuple[ObjectId, bool]:
+        """Confere a senha e devolve o acesso, ainda gravado como falha, e se ela está certa."""
+        conta = identificar_conta(nome_usuario, self._segredo)
         # Registrada como falha antes de conferir a senha: assim, pedidos simultâneos
         # não passam do limite
         acesso_id = self._registrar(EventoDeAcesso.FALHA, usuario, conta, origem, agora)
         falhas = self._acessos.contar_falhas(conta, origem.ip, agora - JANELA_DE_FALHAS)
         if falhas > LIMITE_DE_FALHAS:
             self._acessos.descartar(acesso_id)
-            logger.warning("Login bloqueado por excesso de tentativas")
+            logger.warning("Senha recusada por excesso de tentativas")
             raise MuitasTentativas("Muitas tentativas. Aguarde 15 minutos e tente de novo.")
-
-        confere = verificar_senha(senha, usuario["senha_hash"] if usuario else None)
-        if usuario is None or not confere or not usuario["ativo"]:
-            raise NaoAutenticado("Usuário ou senha incorretos.")
-
-        self._acessos.confirmar_login(acesso_id)
-        return usuario, criar_token(usuario["_id"], self._segredo, agora)
+        return acesso_id, verificar_senha(senha, usuario["senha_hash"] if usuario else None)
 
     def abrir(self, usuario: Documento, origem: Origem, agora: datetime) -> str:
         """Abre a sessão de quem acabou de criar a conta ou de redefinir a senha.

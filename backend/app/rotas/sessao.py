@@ -11,7 +11,7 @@ from app.dependencias import (
     Sessoes,
     UsuarioAtual,
 )
-from app.esquemas.usuarios import CredenciaisEntrada, GoogleEntrada, UsuarioSaida
+from app.esquemas.usuarios import ContaSaida, CredenciaisEntrada, GoogleEntrada
 from app.seguranca import DURACAO_DA_SESSAO
 
 # Strict: o navegador não envia o cookie em pedidos vindos de outros sites (CSRF).
@@ -27,7 +27,7 @@ ATRIBUTOS_DO_COOKIE: dict[str, Any] = {
 rotas = APIRouter(prefix="/sessao", tags=["sessão"])
 
 
-@rotas.post("", response_model=UsuarioSaida)
+@rotas.post("", response_model=ContaSaida)
 def entrar(
     credenciais: CredenciaisEntrada,
     sessoes: Sessoes,
@@ -48,7 +48,7 @@ def entrar(
     return usuario
 
 
-@rotas.post("/google", response_model=UsuarioSaida)
+@rotas.post("/google", response_model=ContaSaida)
 def entrar_com_google(
     entrada: GoogleEntrada,
     google: EntradaPeloGoogle,
@@ -69,7 +69,7 @@ def entrar_com_google(
     return usuario
 
 
-@rotas.post("/visitante", response_model=UsuarioSaida)
+@rotas.post("/visitante", response_model=ContaSaida)
 def entrar_como_visitante(sessoes: Sessoes, resposta: Response) -> Any:
     """Abre a demonstração, sem senha e só para consulta."""
     usuario, token = sessoes.entrar_como_visitante(datetime.now(UTC))
@@ -77,7 +77,7 @@ def entrar_como_visitante(sessoes: Sessoes, resposta: Response) -> Any:
     return usuario
 
 
-@rotas.get("", response_model=UsuarioSaida)
+@rotas.get("", response_model=ContaSaida)
 def ver_sessao(usuario: UsuarioAtual) -> Any:
     """Informa quem está conectado."""
     return usuario
@@ -89,6 +89,10 @@ def sair(
 ) -> None:
     """Registra a saída e apaga o cookie."""
     sessoes.sair(usuario, origem, datetime.now(UTC))
+    apagar_cookie(resposta)
+
+
+def apagar_cookie(resposta: Response) -> None:
     resposta.delete_cookie(**ATRIBUTOS_DO_COOKIE)
 
 

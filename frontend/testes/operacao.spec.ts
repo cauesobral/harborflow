@@ -53,6 +53,11 @@ async function entrar(page: Page, { nome, senha }: typeof ADMIN) {
   await expect(page.getByRole('heading', { name: /Próxima atracação/ })).toBeVisible()
 }
 
+async function sair(page: Page) {
+  await page.getByRole('button', { name: /^Conta de/ }).click()
+  await page.getByRole('button', { name: 'Sair' }).click()
+}
+
 async function conferirAcessibilidade(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
@@ -70,7 +75,7 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
     await janela.getByLabel('Porto').selectOption('Porto de Santos')
     await janela.getByRole('button', { name: 'Criar usuário' }).click()
     await expect(page.getByText('Usuário joana criado.')).toBeVisible()
-    await page.getByRole('button', { name: 'Sair' }).click()
+    await sair(page)
   })
 
   await test.step('a operadora atraca o navio sugerido', async () => {
@@ -167,6 +172,7 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
     'navios',
     'politicas',
     'historico',
+    'configuracoes',
     'bercos',
     'administracao/usuarios',
     'administracao/limites',
@@ -201,7 +207,7 @@ test('quem se cadastra só consulta até o administrador liberar a operação', 
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
   expect((await page.request.post('/api/v1/portos/rio/escalas')).status()).toBe(403)
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
 
   await entrar(page, ADMIN)
   await page.getByRole('link', { name: 'Administração' }).click()
@@ -210,7 +216,7 @@ test('quem se cadastra só consulta até o administrador liberar a operação', 
   await page.getByRole('dialog').getByLabel('Porto').selectOption('Porto do Rio de Janeiro')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByText('Usuário lucas atualizado.')).toBeVisible()
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
 
   await entrar(page, { nome: 'lucas', senha: 'senha-do-lucas' })
   await expect(page).toHaveURL(/portos\/rio/)
@@ -223,7 +229,7 @@ test('entra com o Google e liga a conta que já tem o mesmo e-mail', async ({ pa
   await page.goto('/login')
   await continuar.click()
   await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
 
   await page.addInitScript("window.contaDoGoogle = 'admin@example.com'")
   await page.goto('/login')
@@ -233,10 +239,71 @@ test('entra com o Google e liga a conta que já tem o mesmo e-mail', async ({ pa
   await page.getByLabel('Senha').fill(ADMIN.senha)
   await page.getByRole('button', { name: 'Ligar e entrar' }).click()
   await expect(page.getByRole('link', { name: 'Administração' })).toBeVisible()
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await sair(page)
 
   await continuar.click()
   await expect(page.getByRole('link', { name: 'Administração' })).toBeVisible()
+})
+
+test('a pessoa muda a imagem, o nome e a senha e depois exclui a própria conta', async ({
+  page,
+}) => {
+  const conta = { nome: 'bia', senha: 'senha-da-bia' }
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ver demonstração' }).click()
+  await page.getByRole('button', { name: 'Conta de visitante' }).click()
+  await conferirAcessibilidade(page)
+  await page.getByRole('button', { name: 'Excluir minha conta' }).click()
+  await expect(page.getByText(/Todos os visitantes usam esta mesma conta/)).toBeVisible()
+  await conferirAcessibilidade(page)
+
+  await page.getByRole('link', { name: 'Criar minha conta' }).click()
+  await page.getByLabel('Nome de usuário').fill(conta.nome)
+  await page.getByLabel('E-mail').fill('bia@example.com')
+  await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
+  await page.getByLabel('Repita a senha').fill(conta.senha)
+  await page.getByLabel('Não sou um robô').check()
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+
+  await test.step('envia uma imagem, que é reduzida antes', async () => {
+    await page.getByRole('button', { name: 'Conta de bia' }).click()
+    await page.getByRole('button', { name: 'Alterar imagem da conta' }).click()
+    const janela = page.getByRole('dialog')
+    await janela.getByLabel('Escolher imagem').setInputFiles('../docs/painel.png')
+    await conferirAcessibilidade(page)
+    await janela.getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByText('Imagem atualizada.')).toBeVisible()
+    const foto = page.getByRole('button', { name: 'Conta de bia' }).locator('img')
+    await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256)
+    const bytes = await (await page.request.get('/api/v1/conta/foto')).body()
+    expect(bytes.length).toBeLessThan(60_000)
+  })
+
+  await test.step('troca o nome e a senha', async () => {
+    await page.getByRole('button', { name: 'Conta de bia' }).click()
+    await page.getByRole('link', { name: 'Configurações' }).click()
+    await page.getByLabel('Nome de usuário').fill('beatriz')
+    await page.getByRole('button', { name: 'Salvar dados' }).click()
+    await expect(page.getByRole('button', { name: 'Conta de beatriz' })).toBeVisible()
+    await page.getByLabel('Senha atual').fill(conta.senha)
+    await page.getByLabel('Nova senha', { exact: true }).fill('outra-senha-da-bia')
+    await page.getByLabel('Repita a nova senha').fill('outra-senha-da-bia')
+    await page.getByRole('button', { name: 'Trocar senha' }).click()
+    await expect(page.getByText(/^Senha trocada/)).toBeVisible()
+  })
+
+  await test.step('exclui a conta, que não entra mais', async () => {
+    await page.getByRole('button', { name: 'Excluir minha conta' }).click()
+    await page.getByRole('dialog').getByLabel('Senha atual').fill('outra-senha-da-bia')
+    await conferirAcessibilidade(page)
+    await page.getByRole('button', { name: 'Excluir conta' }).click()
+    await expect(page.getByText('Sua conta foi excluída.')).toBeVisible()
+    await page.getByLabel('Usuário').fill('beatriz')
+    await page.getByLabel('Senha').fill('outra-senha-da-bia')
+    await page.getByLabel('Não sou um robô').check()
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await expect(page.getByText('Usuário ou senha incorretos.')).toBeVisible()
+  })
 })
 
 test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page }) => {

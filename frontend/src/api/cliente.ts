@@ -9,6 +9,8 @@ export const api = createClient<paths>({
 
 type Esquemas = components['schemas']
 export type Usuario = Esquemas['UsuarioSaida']
+/** Quem está conectado, com o que só interessa à própria pessoa. */
+export type Conta = Esquemas['ContaSaida']
 export type Porto = Esquemas['PortoSaida']
 export type Painel = Esquemas['PainelSaida']
 export type EscalaNaFila = Esquemas['EscalaNaFila']

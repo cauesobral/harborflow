@@ -21,7 +21,8 @@ const esquema = z
 export function PaginaDeCadastro() {
   const { data: usuario } = useSessao()
   const opcoes = useOpcoesDeAcesso()
-  if (usuario) return <Navigate to="/" replace />
+  // O visitante pode passar da demonstração para uma conta própria
+  if (usuario && usuario.perfil !== 'VISITANTE') return <Navigate to="/" replace />
   return (
     <Consulta consulta={opcoes}>
       {({ cadastro, recaptcha_chave, google_cliente_id }) =>

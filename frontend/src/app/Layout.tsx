@@ -1,11 +1,9 @@
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
-import type { Perfil, Porto, Usuario } from '@/api/cliente'
-import { useAvisar } from '@/componentes/Avisos'
-import { Botao } from '@/componentes/Botao'
+import type { Conta, Perfil, Porto } from '@/api/cliente'
 import { Consulta } from '@/componentes/Estados'
+import { MenuDaConta } from '@/funcionalidades/conta/MenuDaConta'
 import { useImportacao } from '@/funcionalidades/importacao/consultas'
 import { Sino } from '@/funcionalidades/notificacoes/Sino'
-import { useSair } from '@/funcionalidades/sessao/sessao'
 import { type ContextoDoPorto, usePortos } from './porto'
 
 const PAGINAS: { caminho: string; nome: string; soAdministrador?: boolean }[] = [
@@ -25,7 +23,7 @@ const AVISOS_DE_CONSULTA: Partial<Record<Perfil, string>> = {
     'Sua conta é só para consulta. Para operar um porto, peça a um administrador o perfil de operador.',
 }
 
-export function Layout({ usuario }: { usuario: Usuario }) {
+export function Layout({ usuario }: { usuario: Conta }) {
   const { portoId } = useParams()
   const portos = usePortos()
   const aviso = AVISOS_DE_CONSULTA[usuario.perfil]
@@ -56,18 +54,8 @@ export function Layout({ usuario }: { usuario: Usuario }) {
   )
 }
 
-function Cabecalho({
-  porto,
-  portos,
-  usuario,
-}: {
-  porto: Porto
-  portos: Porto[]
-  usuario: Usuario
-}) {
+function Cabecalho({ porto, portos, usuario }: { porto: Porto; portos: Porto[]; usuario: Conta }) {
   const navegar = useNavigate()
-  const avisar = useAvisar()
-  const sair = useSair()
   // Em qualquer página: abrir o site é o que mantém os navios anunciados em dia
   useImportacao(porto.id)
   const pagina = useLocation().pathname.split('/').slice(3).join('/')
@@ -92,7 +80,7 @@ function Cabecalho({
           </NavLink>
         ))}
       </nav>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-3 text-suave">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1 text-suave sm:gap-3">
         {portos.length > 1 ? (
           <select
             aria-label="Porto"
@@ -110,15 +98,7 @@ function Cabecalho({
           <span>{porto.nome}</span>
         )}
         <Sino porto={porto} usuario={usuario} />
-        <span>{usuario.nome_usuario}</span>
-        <Botao
-          variante="secundario"
-          tamanho="pequeno"
-          ocupado={sair.isPending}
-          onClick={() => sair.mutate(undefined, { onError: (erro) => avisar(erro.message) })}
-        >
-          Sair
-        </Botao>
+        <MenuDaConta conta={usuario} />
       </div>
     </header>
   )
