@@ -287,6 +287,7 @@ Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no me
 
 - Back-end em FastAPI, em camadas, com MongoDB (Atlas gratuito em produção) e PyMongo.
 - SonarQube Cloud, no plano gratuito, para qualidade e cobertura.
+- Licença MIT, em nome de Cauê, Gabriel e João, com o aceite dos três. Ela cobre o código, não os dados de terceiros.
 - pytest, Ruff, mypy e GitHub Actions no back-end; os testes de `desktop/` continuam em `unittest`.
 - JWT + Argon2 para autenticação.
 - RabbitMQ com `pika` para os relatórios: Docker em desenvolvimento, CloudAMQP gratuito em produção.

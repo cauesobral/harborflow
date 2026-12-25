@@ -138,3 +138,7 @@ Duas ideias com inteligência artificial, que não fazem parte desta versão:
 O HarborFlow nasceu como um [app desktop em Tkinter](desktop/README.md), feito por Cauê Sobral, Gabriel Gonçalves e João Otavio para o componente curricular Programação Orientada a Objetos. A versão web foi desenvolvida depois, por [Cauê Sobral](https://github.com/cauesobral).
 
 Clima e maré: [Open-Meteo](https://open-meteo.com/), sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Licença
+
+O código está sob a [licença MIT](LICENSE). Os dados públicos do governo federal, dos portos e da Open-Meteo seguem as condições de cada fonte.
