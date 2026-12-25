@@ -14,13 +14,13 @@
 
 **[Abrir a demonstração](https://harborflow-seven.vercel.app)**: clique em **Ver demonstração** na tela de login. Não pede cadastro nem senha.
 
-![Painel do Porto de Santos: corte do cais com cinco navios atracados em escala de calado, a próxima atracação sugerida, a maré, o vento, a chuva e a fila](docs/painel.png)
+![Plano de berços do Porto de Santos: previsão de quais navios ocupam cada um dos nove berços, de 25 de dezembro a 1º de janeiro](docs/plano.png)
 
 O HarborFlow reúne os navios anunciados pelos portos de Santos e Paranaguá, a previsão de clima e maré e as regras de atracação. Com isso, sugere a próxima atracação, prevê a ocupação dos berços e mostra o efeito de um atraso antes que ele aconteça.
 
 > Projeto aplicável apenas a portos que mantêm um itinerário oficial de chegada de navios.
 
-As imagens desta página são do sistema rodando localmente, com navios das listas oficiais. As chegadas e atracações foram registradas só para ilustrar.
+Os navios das imagens são os que os dois portos anunciaram em 25 de dezembro de 2026.
 
 ## O que ele faz
 
@@ -34,7 +34,7 @@ As imagens desta página são do sistema rodando localmente, com navios das list
 - **Gera planilhas do histórico** em segundo plano e avisa quando ficam prontas.
 - **Controla o acesso por perfil**: administrador, operador de um porto, consulta e visitante. Dá para entrar com senha ou com o Google.
 
-![Simulador: um atraso de 48 horas no BAO NING LING afeta outros dez navios; ajustar o plano reduz o atraso somado de 527,9 para 437,4 horas](docs/simulador.png)
+![Simulador: um atraso de 48 horas no BAO NING LING atrasaria outros sete navios, 384 horas no total; com o plano ajustado, nenhum outro navio atrasa](docs/simulador.png)
 
 ## Arquitetura
 
@@ -97,8 +97,6 @@ Para ver também os gráficos do Grafana, em http://localhost:3000, sem senha:
 ```bash
 docker compose --profile monitoramento up -d
 ```
-
-![Painel do Grafana: situação de cada parte do sistema, navios na fila e berços ocupados por porto, idade da lista de navios e acessos](docs/monitoramento.png)
 
 Para desenvolver e rodar os testes, veja os guias da [API](backend/README.md#desenvolver) e do [site](frontend/README.md#desenvolver).
 

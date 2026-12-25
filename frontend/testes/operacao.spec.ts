@@ -271,7 +271,7 @@ test('a pessoa muda a imagem, o nome e a senha e depois exclui a própria conta'
     await page.getByRole('button', { name: 'Conta de bia' }).click()
     await page.getByRole('button', { name: 'Alterar imagem da conta' }).click()
     const janela = page.getByRole('dialog')
-    await janela.getByLabel('Escolher imagem').setInputFiles('../docs/painel.png')
+    await janela.getByLabel('Escolher imagem').setInputFiles('../docs/plano.png')
     await conferirAcessibilidade(page)
     await janela.getByRole('button', { name: 'Salvar' }).click()
     await expect(page.getByText('Imagem atualizada.')).toBeVisible()
