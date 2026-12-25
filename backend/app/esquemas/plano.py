@@ -5,7 +5,7 @@ from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.esquemas.comum import Entrada, IdRecebido, Positivo
+from app.esquemas.comum import Entrada, IdRecebido
 
 
 class OcupacaoPrevista(BaseModel):
@@ -39,7 +39,7 @@ class ConsultaDaSimulacao(Entrada):
     estadia_h: float | None = Field(
         None, ge=0, le=8760, description="Tempo combinado, contado da chegada à saída do navio"
     )
-    demurrage_por_dia: Positivo | None = Field(None, description="Na moeda do contrato")
+    demurrage_por_dia: float | None = Field(None, gt=0, le=1e12, description="Na moeda do contrato")
 
     @model_validator(mode="after")
     def _conferir_contrato(self) -> Self:

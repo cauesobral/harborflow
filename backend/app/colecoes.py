@@ -327,8 +327,18 @@ USUARIO = objeto(
         "ativo": BOOLEANO,
         "criado_em": DATA,
         "foto_em": ou_nulo(DATA),
+        # Quem saiu antes de o token expirar
+        "sessoes_encerradas": {
+            "bsonType": "array",
+            "items": objeto({"codigo": TEXTO, "expira_em": DATA}),
+        },
     },
-    opcionais=("email", "google_id", "foto_em"),  # as contas mais antigas não têm
+    opcionais=(
+        "email",
+        "google_id",
+        "foto_em",
+        "sessoes_encerradas",
+    ),  # as contas mais antigas não têm
 ) | {
     "anyOf": [
         {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR, *PERFIS_DE_CONSULTA]}}},

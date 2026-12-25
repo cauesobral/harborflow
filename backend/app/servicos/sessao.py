@@ -8,12 +8,21 @@ from app.banco import Documento
 from app.dominio.usuario import EventoDeAcesso, Perfil, normalizar_nome
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.usuarios import RepositorioDeUsuarios
-from app.seguranca import criar_token, identificar_conta, ler_token, verificar_senha
+from app.seguranca import (
+    DURACAO_DA_SESSAO,
+    criar_token,
+    identificar_conta,
+    ler_token,
+    verificar_senha,
+)
 from app.servicos.erros import MuitasTentativas, NaoAutenticado, NaoEncontrado, SemPermissao
 
 logger = logging.getLogger(__name__)
 
 LIMITE_DE_FALHAS = 5
+# Soma todas as contas: barra quem testa uma senha comum em muitos nomes. É maior porque
+# várias pessoas podem dividir o mesmo endereço
+LIMITE_DE_FALHAS_DO_IP = 30
 JANELA_DE_FALHAS = timedelta(minutes=15)
 
 
@@ -39,7 +48,8 @@ class ServicoDeSessao:
         """Confere a senha e devolve o usuário e o token da sessão."""
         nome_usuario = normalizar_nome(nome)
         usuario = self._usuarios.por_nome(nome_usuario)
-        acesso_id, confere = self._tentar(nome_usuario, usuario, senha, origem, agora)
+        conta = identificar_conta(nome_usuario, self._segredo)
+        acesso_id, confere = self._tentar(conta, usuario, senha, origem, agora)
         if usuario is None or not confere or not usuario["ativo"]:
             raise NaoAutenticado("Usuário ou senha incorretos.")
 
@@ -50,7 +60,9 @@ class ServicoDeSessao:
         self, usuario: Documento, senha: str, origem: Origem, agora: datetime
     ) -> None:
         """Pede a senha de novo a quem já entrou, com o mesmo limite de falhas do login."""
-        acesso_id, confere = self._tentar(usuario["nome_usuario"], usuario, senha, origem, agora)
+        # Pelo id, e não pelo nome: trocar de nome, que não pede senha, zeraria as falhas
+        conta = identificar_conta(f"id:{usuario['_id']}", self._segredo)
+        acesso_id, confere = self._tentar(conta, usuario, senha, origem, agora)
         if not confere:
             # Não é NaoAutenticado: o site encerraria a sessão
             raise SemPermissao("A senha atual está incorreta.")
@@ -58,19 +70,21 @@ class ServicoDeSessao:
 
     def _tentar(
         self,
-        nome_usuario: str,
+        conta: str,
         usuario: Documento | None,
         senha: str,
         origem: Origem,
         agora: datetime,
     ) -> tuple[ObjectId, bool]:
         """Confere a senha e devolve o acesso, ainda gravado como falha, e se ela está certa."""
-        conta = identificar_conta(nome_usuario, self._segredo)
         # Registrada como falha antes de conferir a senha: assim, pedidos simultâneos
         # não passam do limite
         acesso_id = self._registrar(EventoDeAcesso.FALHA, usuario, conta, origem, agora)
-        falhas = self._acessos.contar_falhas(conta, origem.ip, agora - JANELA_DE_FALHAS)
-        if falhas > LIMITE_DE_FALHAS:
+        desde = agora - JANELA_DE_FALHAS
+        if (
+            self._acessos.contar_falhas(conta, origem.ip, desde) > LIMITE_DE_FALHAS
+            or self._acessos.contar_falhas_do_ip(origem.ip, desde) > LIMITE_DE_FALHAS_DO_IP
+        ):
             self._acessos.descartar(acesso_id)
             logger.warning("Senha recusada por excesso de tentativas")
             raise MuitasTentativas("Muitas tentativas. Aguarde 15 minutos e tente de novo.")
@@ -98,7 +112,7 @@ class ServicoDeSessao:
     def usuario_do_token(self, token: str | None) -> Documento:
         """Recarrega o usuário do banco: desativar alguém ou trocar a senha vale na hora.
 
-        O campo `visita` não está no banco: vem do token e só o visitante tem.
+        Os campos `visita`, que só o visitante tem, e `sessao` não estão no banco: vêm do token.
         """
         sessao = ler_token(token, self._segredo) if token else None
         if sessao is not None:
@@ -109,13 +123,23 @@ class ServicoDeSessao:
                 and sessao.emitida_em >= usuario["senha_definida_em"]
                 # As visitas abertas antes de existir o campo precisam entrar de novo
                 and (sessao.visita is not None) == (usuario["perfil"] == Perfil.VISITANTE)
+                and not _encerrada(usuario, sessao.codigo)
             ):
-                return {**usuario, "visita": sessao.visita}
+                return {**usuario, "visita": sessao.visita, "sessao": sessao.codigo}
         raise NaoAutenticado("Entre para continuar.")
 
     def sair(self, usuario: Documento, origem: Origem, agora: datetime) -> None:
-        if usuario["perfil"] != Perfil.VISITANTE:
-            self._registrar(EventoDeAcesso.SAIDA, usuario, None, origem, agora)
+        """Registra a saída e recusa o token daqui em diante, mesmo que alguém o tenha copiado.
+
+        A visita só é esquecida pelo navegador: não altera nada, e a conta é de todos.
+        """
+        if usuario["perfil"] == Perfil.VISITANTE:
+            return
+        if usuario["sessao"]:
+            self._usuarios.encerrar_sessao(
+                usuario["_id"], usuario["sessao"], agora, agora + DURACAO_DA_SESSAO
+            )
+        self._registrar(EventoDeAcesso.SAIDA, usuario, None, origem, agora)
 
     def _registrar(
         self,
@@ -135,3 +159,7 @@ class ServicoDeSessao:
                 "navegador": origem.navegador,
             }
         )
+
+
+def _encerrada(usuario: Documento, codigo: str | None) -> bool:
+    return any(s["codigo"] == codigo for s in usuario.get("sessoes_encerradas", []))

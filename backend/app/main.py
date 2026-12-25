@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.banco import criar_cliente
+from app.cabecalhos import CabecalhosDeSeguranca
 from app.config import Config
 from app.integracoes.correio import criar_correio
 from app.integracoes.fila import criar_fila
@@ -59,6 +60,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="HarborFlow", version="0.1.0", lifespan=ciclo_de_vida)
 registrar_erros(app)
+app.add_middleware(CabecalhosDeSeguranca)
 app.add_middleware(MedidorDeRequisicoes)
 for modulo in (
     saude,

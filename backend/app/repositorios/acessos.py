@@ -33,6 +33,14 @@ class RepositorioDeAcessos:
             {**origem, "evento": EventoDeAcesso.FALHA, "ocorrido_em": periodo}
         )
 
+    def contar_falhas_do_ip(self, ip: str | None, desde: datetime) -> int:
+        """Conta as falhas deste IP em qualquer conta."""
+        if ip is None:
+            return 0
+        return self._acessos.count_documents(
+            {"ip": ip, "evento": EventoDeAcesso.FALHA, "ocorrido_em": {"$gte": desde}}
+        )
+
     def listar(self, usuario_id: ObjectId | None, pular: int, limite: int) -> list[Documento]:
         filtro = {} if usuario_id is None else {"usuario_id": usuario_id}
         return self._acessos.aggregate(

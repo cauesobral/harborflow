@@ -3,10 +3,10 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.dominio.escala import SituacaoDaEscala, TipoCarga
-from app.esquemas.comum import Entrada, IdDoBanco, IdRecebido, Texto
+from app.esquemas.comum import Entrada, IdDoBanco, IdRecebido, Instante, Texto
 from app.esquemas.escalas import EscalaSaida
 from app.esquemas.movimentacao import AtracacaoSaida
 
@@ -55,8 +55,8 @@ class ConsultaDoHistorico(Entrada):
     berco: list[IdRecebido] = Field(
         [], max_length=100, description="Inclui os berços por onde o navio só passou"
     )
-    de: AwareDatetime | None = Field(None, description="Chegada a partir deste instante")
-    ate: AwareDatetime | None = Field(None, description="Chegada antes deste instante")
+    de: Instante | None = Field(None, description="Chegada a partir deste instante")
+    ate: Instante | None = Field(None, description="Chegada antes deste instante")
     pagina: int = Field(1, ge=1, le=10_000)
     limite: int = Field(50, ge=1, le=100)
 

@@ -65,7 +65,7 @@ def ver_foto(usuario: ContaAlteravel, conta: PropriaConta) -> Response:
         conta.foto(usuario),
         media_type="image/jpeg",
         # O site muda o endereço quando a foto muda
-        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
+        headers={"Cache-Control": "private, max-age=86400"},
     )
 
 

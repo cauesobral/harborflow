@@ -48,12 +48,18 @@ class SessaoLida:
     usuario_id: ObjectId
     emitida_em: datetime
     visita: ObjectId | None  # separa os visitantes, que usam todos a mesma conta
+    codigo: str | None  # permite encerrar só esta; os tokens antigos não têm
 
 
 def criar_token(
     usuario_id: ObjectId, segredo: str, agora: datetime, visita: ObjectId | None = None
 ) -> str:
-    dados = {"sub": str(usuario_id), "iat": agora, "exp": agora + DURACAO_DA_SESSAO}
+    dados = {
+        "sub": str(usuario_id),
+        "iat": agora,
+        "exp": agora + DURACAO_DA_SESSAO,
+        "jti": secrets.token_urlsafe(16),
+    }
     if visita:
         dados["visita"] = str(visita)
     return jwt.encode(dados, segredo, ALGORITMO)
@@ -70,6 +76,7 @@ def ler_token(token: str, segredo: str) -> SessaoLida | None:
             usuario_id=ObjectId(dados["sub"]),
             emitida_em=datetime.fromtimestamp(dados["iat"], UTC),
             visita=ObjectId(visita) if visita else None,
+            codigo=dados.get("jti"),
         )
     except (jwt.InvalidTokenError, InvalidId):
         return None

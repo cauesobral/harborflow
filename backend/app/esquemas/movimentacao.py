@@ -3,19 +3,19 @@
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.dominio.movimentacao import Evento
 from app.dominio.operacao import MotivoDaParada
 from app.dominio.politicas import NomeDaPolitica
-from app.esquemas.comum import Entrada, EntradaDeCadastro, IdDoBanco, IdRecebido, Texto
+from app.esquemas.comum import Entrada, EntradaDeCadastro, IdDoBanco, IdRecebido, Instante, Texto
 
 Quantidade = Annotated[int, Field(ge=0, le=20)]
 
 
 class ManobraEntrada(EntradaDeCadastro):
     berco_id: IdRecebido
-    ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
+    ocorrido_em: Instante | None = Field(None, description="Hora real; vazio significa agora")
     praticos: Quantidade | None = None
     rebocadores: Quantidade | None = None
 
@@ -44,7 +44,7 @@ class EventoEntrada(Entrada):
         Evento.FIM_DA_OPERACAO,
         Evento.DESATRACACAO,
     ]
-    ocorrido_em: AwareDatetime | None = Field(None, description="Hora real; vazio significa agora")
+    ocorrido_em: Instante | None = Field(None, description="Hora real; vazio significa agora")
     motivo: Texto | None = Field(None, description="Obrigatório na perda da vez")
     motivo_da_parada: MotivoDaParada | None = Field(None, description="Obrigatório na parada")
 
@@ -58,7 +58,7 @@ class EventoEntrada(Entrada):
 
 
 class CorrecaoEntrada(EntradaDeCadastro):
-    ocorrido_em: AwareDatetime
+    ocorrido_em: Instante
     motivo: Texto
 
 

@@ -9,7 +9,8 @@ from app.esquemas.comum import EntradaDeCadastro, IdDoBanco, Positivo, Texto
 from app.esquemas.escalas import EscalaAtracada
 
 TiposDeCarga = Annotated[set[TipoCarga], Field(min_length=1)]
-Pranchas = dict[TipoCarga, Positivo]
+# Uma prancha quase nula levaria o prazo da operação para além do que uma data alcança
+Pranchas = dict[TipoCarga, Annotated[Positivo, Field(ge=1)]]
 
 
 class BercoEntrada(EntradaDeCadastro):
@@ -40,7 +41,7 @@ class BercoSaida(BaseModel):
     comprimento_max_m: float | None = None
     calado_max_m: float | None = None
     tipos_carga: list[TipoCarga]
-    pranchas_minimas: Pranchas = {}
+    pranchas_minimas: dict[TipoCarga, float] = {}
     em_manutencao: bool
 
 

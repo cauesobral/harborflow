@@ -1147,6 +1147,19 @@ export interface components {
              */
             destino: string;
         };
+        /**
+         * CargaSaida
+         * @description Sem os limites da entrada: um dado fora deles não pode derrubar a tela inteira.
+         */
+        CargaSaida: {
+            tipo: components["schemas"]["TipoCarga"];
+            /** Volume */
+            volume: number;
+            /** Origem */
+            origem: string;
+            /** Destino */
+            destino: string;
+        };
         /** CenarioSaida */
         CenarioSaida: {
             /**
@@ -1416,7 +1429,7 @@ export interface components {
             /** Id */
             id: string;
             navio: components["schemas"]["NavioSaida"];
-            carga: components["schemas"]["Carga"];
+            carga: components["schemas"]["CargaSaida"];
             /**
              * Volume Estimado
              * @description Se a quantidade de contêineres foi calculada pelo peso que o porto informa
@@ -1568,7 +1581,7 @@ export interface components {
             /** Id */
             id: string;
             navio: components["schemas"]["NavioSaida"];
-            carga: components["schemas"]["Carga"];
+            carga: components["schemas"]["CargaSaida"];
             /**
              * Volume Estimado
              * @description Se a quantidade de contêineres foi calculada pelo peso que o porto informa
@@ -1655,7 +1668,7 @@ export interface components {
             /** Id */
             id: string;
             navio: components["schemas"]["NavioSaida"];
-            carga: components["schemas"]["Carga"];
+            carga: components["schemas"]["CargaSaida"];
             /**
              * Volume Estimado
              * @description Se a quantidade de contêineres foi calculada pelo peso que o porto informa

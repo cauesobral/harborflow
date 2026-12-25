@@ -107,20 +107,22 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | `GET /acessos` | Consultar entradas, falhas e saídas | Administrador |
 
 - A senha é guardada em Argon2, e a sessão é um JWT de 8 horas em cookie `HttpOnly`, `Secure` e `SameSite=Strict`.
-- Cada requisição recarrega o usuário. Desativar alguém ou trocar sua senha encerra as sessões na hora.
-- Cinco falhas em 15 minutos, para o mesmo nome e IP, bloqueiam novas tentativas.
+- Cada requisição recarrega o usuário. Desativar alguém ou trocar sua senha encerra as sessões na hora. Sair também invalida o token daquele aparelho, mesmo que alguém o tenha copiado.
+- Cinco falhas em 15 minutos, para o mesmo nome e IP, bloqueiam novas tentativas. Trinta falhas do mesmo IP, em quaisquer nomes, também.
 - O visitante vê todos os portos, mas toda rota que altera um porto responde `403` para ele. Ele pode pedir relatórios, até 3 por visita e 30 por dia no total, e só vê os da própria visita. As visitas não são registradas, porque a rota é pública e permitiria encher o banco. Para fechar a demonstração, desative o usuário `visitante`.
 - Quem se cadastra pelo site recebe o perfil `CONSULTA`: vê todos os portos e não altera nada, até um administrador trocar o perfil para operador e escolher o porto.
 - Com as chaves do reCAPTCHA configuradas, o login, o cadastro e o pedido de recuperação exigem a caixa "Não sou um robô". Se o Google estiver fora do ar, o login continua, protegido pelo limite de falhas, e os outros dois respondem `503`. Sem as chaves, o cadastro e a recuperação ficam desligados.
 - O link de recuperação vale por 1 hora e uma única vez, e o banco guarda só o hash do código. São no máximo três e-mails por hora para cada conta. A resposta é a mesma quando o e-mail não tem conta.
-- O e-mail do cadastro não é confirmado.
+- O e-mail do cadastro não é confirmado. Por isso, recuperar uma conta que já tinha senha a desliga do Google: quem tivesse cadastrado o e-mail de outra pessoa continuaria entrando na conta dela. Para ligar de novo, basta informar a senha nova uma vez.
 - Com `GOOGLE_CLIENTE_ID`, o login mostra o botão do Google. A API confere a assinatura do token com as chaves públicas do Google e reconhece a pessoa pelo identificador da conta, não pelo e-mail. A primeira entrada cria uma conta `CONSULTA` sem senha.
 - Se o e-mail do Google já tiver conta no HarborFlow, `POST /sessao/google` responde `409` e pede a senha dela uma vez. Como o cadastro não confirma o e-mail, ligar as duas sem a senha deixaria entrar na conta quem tivesse cadastrado o e-mail de outra pessoa.
 - Trocar o próprio e-mail ou a senha e excluir a conta exigem a senha atual, com o mesmo limite de falhas do login. Quem só entra com o Google confirma a exclusão com o nome de usuário e, para trocar o e-mail, antes cria uma senha pela recuperação.
 - A exclusão apaga a conta, a foto, os relatórios e os pedidos de recuperação. O único administrador ativo não pode se excluir.
 - A foto fica no MongoDB, na coleção `fotos`. O site a reduz a 256 × 256 (cerca de 20 KB), e a API só aceita JPEG de até 100 KB.
 - Os acessos são apagados após 90 dias. O nome digitado em uma tentativa não é gravado, porque pode ser uma senha no campo errado; fica só um código (HMAC) que permite contar as falhas.
-- `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento.
+- `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento: na Vercel, a API não abre com ele.
+- Toda resposta sai com `Cache-Control: no-store` e uma política de segurança (CSP) que não deixa executar nada. A do site fica em `vercel.json`, e os testes no navegador falham se ela bloquear algo.
+- `tests/test_seguranca.py` tenta os ataques mais comuns da lista da OWASP e confere que toda rota nova exige login.
 
 Na página `/docs`, basta executar `POST /sessao` (com as chaves de teste do Google, qualquer texto serve em `recaptcha`): o navegador guarda o cookie e o envia nas outras rotas.
 

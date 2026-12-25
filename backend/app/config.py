@@ -1,5 +1,10 @@
-from pydantic import Field, SecretStr
+from typing import Self
+
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# O segredo do .env.example e do compose.yaml, que qualquer um pode ler no repositório
+SEGREDO_DE_DESENVOLVIMENTO = "valor-publico-apenas-para-desenvolvimento-local"
 
 
 class Config(BaseSettings):
@@ -35,3 +40,10 @@ class Config(BaseSettings):
     na_vercel: bool = Field(False, validation_alias="VERCEL")
     # Endereço usado nos links dos e-mails. Não vem do cabeçalho Host, que o cliente escolhe.
     site_url: str = Field("http://localhost:5173", validation_alias="SITE_URL")
+
+    @model_validator(mode="after")
+    def _recusar_segredo_publico(self) -> Self:
+        """Com ele, qualquer pessoa assinaria uma sessão de administrador."""
+        if self.na_vercel and self.jwt_segredo.get_secret_value() == SEGREDO_DE_DESENVOLVIMENTO:
+            raise ValueError("JWT_SEGREDO é o valor público de desenvolvimento: gere outro")
+        return self

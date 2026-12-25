@@ -141,6 +141,14 @@ class ServicoDeContas:
             or usuario["senha_definida_em"] > pedido["criada_em"]
         ):
             raise DadosInvalidos("Este link expirou ou já foi usado. Peça outro.")
-        alterado = self._servico_de_usuarios.redefinir_senha(usuario["_id"], senha, agora)
+        alterado = self._servico_de_usuarios.redefinir_senha(
+            usuario["_id"],
+            senha,
+            agora,
+            # O e-mail não é confirmado: quem cadastrou o de outra pessoa continuaria entrando pelo
+            # próprio Google depois que ela recuperasse a conta. Para ligar de novo, basta a senha.
+            # Quem nunca teve senha não pôde trocar o e-mail, que é o do próprio Google
+            desligar_google=usuario["senha_hash"] is not None,
+        )
         self._recuperacoes.descartar_do_usuario(usuario["_id"])
         return alterado

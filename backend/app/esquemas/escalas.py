@@ -5,7 +5,6 @@ from typing import Annotated, Literal, Self
 
 from pydantic import (
     AfterValidator,
-    AwareDatetime,
     BaseModel,
     Field,
     PlainSerializer,
@@ -15,7 +14,7 @@ from pydantic import (
 from app.dominio.escala import Anuente, SituacaoDaEscala, TipoCarga, TipoDeAtracacao, imo_valido
 from app.dominio.movimentacao import Evento
 from app.dominio.risco import Fonte, StatusDeRisco
-from app.esquemas.comum import EntradaDeCadastro, IdDoBanco, Positivo, Texto
+from app.esquemas.comum import EntradaDeCadastro, IdDoBanco, Instante, Positivo, Texto
 from app.esquemas.movimentacao import (
     AtracacaoSaida,
     ManobraSaida,
@@ -69,6 +68,15 @@ class Carga(EntradaDeCadastro):
     destino: str = Field("", max_length=100)
 
 
+class CargaSaida(BaseModel):
+    """Sem os limites da entrada: um dado fora deles não pode derrubar a tela inteira."""
+
+    tipo: TipoCarga
+    volume: float
+    origem: str
+    destino: str
+
+
 class EscalaEntrada(EntradaDeCadastro):
     """Com `chegou_em`, o navio entra na fila; só com a previsão, fica entre os esperados."""
 
@@ -77,8 +85,8 @@ class EscalaEntrada(EntradaDeCadastro):
     calado_m: Positivo
     tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
     anuencias: Anuencias = Field(set(), description="Órgãos que já liberaram o navio")
-    chegada_prevista: AwareDatetime | None = None
-    chegou_em: AwareDatetime | None = None
+    chegada_prevista: Instante | None = None
+    chegou_em: Instante | None = None
 
     @model_validator(mode="after")
     def _conferir_chegada(self) -> Self:
@@ -95,7 +103,7 @@ class EscalaAlteracao(EntradaDeCadastro):
     calado_m: Positivo | None = None
     tipo_de_atracacao: TipoDeAtracacao | None = None
     anuencias: Anuencias | None = None
-    chegada_prevista: AwareDatetime | None = None
+    chegada_prevista: Instante | None = None
     situacao: Literal[SituacaoDaEscala.CANCELADA] | None = None
 
 
@@ -124,7 +132,7 @@ class AnuncioSaida(BaseModel):
 class EscalaSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
     navio: NavioSaida
-    carga: Carga
+    carga: CargaSaida
     volume_estimado: bool = Field(
         description="Se a quantidade de contêineres foi calculada pelo peso que o porto informa"
     )

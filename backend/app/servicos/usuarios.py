@@ -97,9 +97,14 @@ class ServicoDeUsuarios:
             raise NaoEncontrado("Usuário não encontrado.")
         return alterado
 
-    def redefinir_senha(self, usuario_id: ObjectId, senha: str, agora: datetime) -> Documento:
+    def redefinir_senha(
+        self, usuario_id: ObjectId, senha: str, agora: datetime, *, desligar_google: bool = False
+    ) -> Documento:
         """Troca a senha, o que encerra as sessões abertas."""
-        alterado = self._usuarios.alterar(usuario_id, self._senha(senha, agora))
+        campos = self._senha(senha, agora)
+        if desligar_google:
+            campos["google_id"] = None
+        alterado = self._usuarios.alterar(usuario_id, campos)
         if alterado is None:
             raise NaoEncontrado("Usuário não encontrado.")
         return alterado
