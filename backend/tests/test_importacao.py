@@ -241,7 +241,7 @@ def test_lista_fora_do_ar_mantem_os_navios(
 
 
 def test_porto_sem_lista(admin: TestClient) -> None:
-    estado = admin.post("/api/v1/portos/suape/importacao").json()
+    estado = admin.post("/api/v1/portos/paranagua/importacao").json()
 
     assert (estado["disponivel"], estado["falhou"]) == (False, False)
 

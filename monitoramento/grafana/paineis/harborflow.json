@@ -368,25 +368,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "rio"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Rio de Janeiro"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#f47230"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "paranagua"
             },
             "properties": [
@@ -399,25 +380,6 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#00b894"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "suape"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Suape"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#f2a600"
                 }
               }
             ]
@@ -505,25 +467,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "rio"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Rio de Janeiro"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#f47230"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "paranagua"
             },
             "properties": [
@@ -536,25 +479,6 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#00b894"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "suape"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Suape"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#f2a600"
                 }
               }
             ]
@@ -626,36 +550,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "rio"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Rio de Janeiro"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "paranagua"
             },
             "properties": [
               {
                 "id": "displayName",
                 "value": "Paranaguá"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "suape"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Suape"
               }
             ]
           }
@@ -727,36 +627,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "rio"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Rio de Janeiro"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "paranagua"
             },
             "properties": [
               {
                 "id": "displayName",
                 "value": "Paranaguá"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "suape"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Suape"
               }
             ]
           }

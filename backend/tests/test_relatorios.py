@@ -283,4 +283,4 @@ def test_periodo_invalido(operador: TestClient, fila: FilaFalsa, periodo: Docume
 
 
 def test_relatorio_de_outro_porto_e_barrado(operador: TestClient, fila: FilaFalsa) -> None:
-    assert operador.post("/api/v1/portos/rio/relatorios", json=PERIODO).status_code == 403
+    assert operador.post("/api/v1/portos/paranagua/relatorios", json=PERIODO).status_code == 403

@@ -110,9 +110,9 @@ def test_conta_nova_entra_e_so_consulta(
     assert (dados["nome_usuario"], dados["email"]) == ("joana", "joana@example.com")
     assert (dados["perfil"], dados["porto_id"]) == ("CONSULTA", None)
     assert cliente.get("/api/v1/sessao").json()["nome_usuario"] == "joana"
-    assert len(cliente.get("/api/v1/portos").json()) == 4
-    assert cliente.get("/api/v1/portos/rio/painel").status_code == 200
-    assert cliente.post("/api/v1/portos/rio/escalas").status_code == 403
+    assert len(cliente.get("/api/v1/portos").json()) == 2
+    assert cliente.get("/api/v1/portos/paranagua/painel").status_code == 200
+    assert cliente.post("/api/v1/portos/paranagua/escalas").status_code == 403
     assert cliente.get("/api/v1/usuarios").status_code == 403
     assert pronto["acessos"].find_one()["evento"] == "LOGIN"
 
@@ -123,10 +123,10 @@ def test_administrador_libera_a_conta_nova(cliente: TestClient, google: GoogleFa
     entrar(cliente, "admin")
 
     liberada = cliente.patch(
-        f"/api/v1/usuarios/{joana}", json={"perfil": "OPERADOR", "porto_id": "rio"}
+        f"/api/v1/usuarios/{joana}", json={"perfil": "OPERADOR", "porto_id": "paranagua"}
     )
 
-    assert (liberada.json()["perfil"], liberada.json()["porto_id"]) == ("OPERADOR", "rio")
+    assert (liberada.json()["perfil"], liberada.json()["porto_id"]) == ("OPERADOR", "paranagua")
 
 
 @pytest.mark.parametrize("campos", [{"nome_usuario": "MARINA"}, {"email": "MARINA@example.com"}])
@@ -147,7 +147,7 @@ def test_cadastro_repetido_nao_diz_qual_campo(
         {"senha": "curta"},
         {"nome_usuario": "com espaço"},
         {"perfil": "ADMINISTRADOR"},
-        {"porto_id": "rio"},
+        {"porto_id": "paranagua"},
     ],
 )
 def test_cadastro_invalido_e_recusado(
@@ -272,7 +272,7 @@ def test_senha_curta_nao_gasta_o_link(
 
 
 def test_administrador_informa_o_email(admin: TestClient, marina: ObjectId) -> None:
-    novo = {"nome_usuario": "paulo", "senha": "cais-do-porto", "porto_id": "rio"}
+    novo = {"nome_usuario": "paulo", "senha": "cais-do-porto", "porto_id": "paranagua"}
 
     repetido = admin.post("/api/v1/usuarios", json=novo | {"email": "marina@example.com"})
     assert repetido.status_code == 409

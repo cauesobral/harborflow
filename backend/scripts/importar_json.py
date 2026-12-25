@@ -22,9 +22,7 @@ from scripts.portos_iniciais import PORTOS_INICIAIS
 
 ARQUIVOS = {
     "santos": "info.json",
-    "rio": "info_rio.json",
     "paranagua": "info_paranagua.json",
-    "suape": "info_suape.json",
 }
 TIPOS_CARGA = {
     "Contêineres": TipoCarga.CONTEINERES,

@@ -208,20 +208,20 @@ test('quem se cadastra só consulta até o administrador liberar a operação', 
   await page.getByLabel('Não sou um robô').check()
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
-  expect((await page.request.post('/api/v1/portos/rio/escalas')).status()).toBe(403)
+  expect((await page.request.post('/api/v1/portos/paranagua/escalas')).status()).toBe(403)
   await sair(page)
 
   await entrar(page, ADMIN)
   await page.getByRole('link', { name: 'Administração' }).click()
   await page.getByRole('button', { name: 'Editar lucas' }).click()
   await page.getByLabel('Perfil').selectOption('Operador')
-  await page.getByRole('dialog').getByLabel('Porto').selectOption('Porto do Rio de Janeiro')
+  await page.getByRole('dialog').getByLabel('Porto').selectOption('Porto de Paranaguá')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByText('Usuário lucas atualizado.')).toBeVisible()
   await sair(page)
 
   await entrar(page, { nome: 'lucas', senha: 'senha-do-lucas' })
-  await expect(page).toHaveURL(/portos\/rio/)
+  await expect(page).toHaveURL(/portos\/paranagua/)
   await expect(page.getByText(/Sua conta é só para consulta/)).toBeHidden()
 })
 
@@ -314,7 +314,7 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   await expect(page.getByLabel('Porto', { exact: true })).toBeVisible()
 
   for (const caminho of ['painel', 'movimentacao', 'plano', 'navios', 'politicas', 'historico']) {
-    await page.goto(`/portos/rio/${caminho}`)
+    await page.goto(`/portos/paranagua/${caminho}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await expect(page.getByText('Carregando…')).toHaveCount(0)
     await expect(
@@ -324,16 +324,16 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
     ).toHaveCount(0)
     await conferirAcessibilidade(page)
   }
-  const resposta = await page.request.post('/api/v1/portos/rio/escalas')
+  const resposta = await page.request.post('/api/v1/portos/paranagua/escalas')
   expect(resposta.status()).toBe(403)
 
-  await page.goto('/portos/rio/painel')
+  await page.goto('/portos/paranagua/painel')
   await page.getByRole('button', { name: /^Notificações/ }).click()
-  await expect(page.getByRole('heading', { name: /^Alertas do Porto do Rio/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Alertas do Porto de Paranaguá/ })).toBeVisible()
   await expect(page.getByText('Buscando…')).toBeHidden()
   await conferirAcessibilidade(page)
 
-  await page.goto('/portos/rio/plano')
+  await page.goto('/portos/paranagua/plano')
   await page.getByRole('link', { name: 'Simular atraso' }).click()
   await page.getByLabel('Atraso (h)').fill('48')
   await page.getByRole('button', { name: 'Preencher custo com um exemplo' }).click()
@@ -342,9 +342,9 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   await expect(page.getByLabel('Linha do tempo dos berços')).toBeVisible()
   await conferirAcessibilidade(page)
 
-  await page.goto('/portos/rio/historico?de=2026-01-01&ate=2026-12-31')
+  await page.goto('/portos/paranagua/historico?de=2026-01-01&ate=2026-12-31')
   await page.getByRole('button', { name: 'Gerar relatório' }).click()
   await page.getByRole('button', { name: 'Gerar', exact: true }).click()
   await page.getByRole('button', { name: 'Notificações, 1 nova' }).click()
-  await expect(page.getByRole('link', { name: /Baixar planilha.*Rio de Janeiro/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Baixar planilha.*Paranaguá/ })).toBeVisible()
 })

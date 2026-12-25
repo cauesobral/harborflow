@@ -64,15 +64,15 @@ test('sessão expirada durante o uso leva ao login', async () => {
 })
 
 test('o administrador escolhe o porto, e o operador só vê o seu', async () => {
-  const rio = { ...santos, id: 'rio', nome: 'Porto do Rio de Janeiro' }
+  const paranagua = { ...santos, id: 'paranagua', nome: 'Porto de Paranaguá' }
   servidor.use(
     http.get(`${API}/sessao`, () => HttpResponse.json(admin)),
-    http.get(`${API}/portos`, () => HttpResponse.json([santos, rio])),
+    http.get(`${API}/portos`, () => HttpResponse.json([santos, paranagua])),
   )
   abrir('/')
 
   expect(await screen.findByLabelText('Porto')).toHaveValue('santos')
-  expect(screen.getByRole('option', { name: rio.nome })).toBeInTheDocument()
+  expect(screen.getByRole('option', { name: paranagua.nome })).toBeInTheDocument()
 })
 
 test('o visitante entra sem senha e vê o painel e os navios sem botões de operação', async () => {

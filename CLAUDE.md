@@ -168,7 +168,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 
 ### Navios anunciados
 
-- `integracoes/listas_de_navios.py` lê as páginas HTML de Santos e Paranaguá, porque não há API oficial. Escolha de Cauê: só esses dois portos por enquanto. Os trechos em `tests/listas/` são das páginas reais; se uma página mudar, atualize-os junto com o leitor.
+- `integracoes/listas_de_navios.py` lê as páginas HTML de Santos e Paranaguá, porque não há API oficial. Decisão de Cauê: o sistema só atende portos que publicam a lista oficial de navios esperados, com as medidas e a carga. Rio e Suape foram retirados por isso (`PORTOS_RETIRADOS`, em `scripts/atualizar_dados.py`) e só continuam no app desktop. Os trechos em `tests/listas/` são das páginas reais; se uma página mudar, atualize-os junto com o leitor.
 - `navios` é o cadastro por IMO, comum aos portos. A escala continua com a própria cópia dos dados. O que o operador salva em uma escala com IMO corrige o cadastro; o anúncio só preenche o que falta.
 - `escalas.importacao.recebido` é o que o porto informou por último. Um campo igual a ele segue o porto; um campo diferente foi alterado pelo operador e fica como está. Não crie outra marca de edição.
 - A importação só mexe em `ESPERADA`. Quem foi anunciado, não teve nada alterado e está 2 dias atrasado é excluído, para a lista não crescer sem fim.

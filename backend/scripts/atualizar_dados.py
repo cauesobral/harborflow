@@ -8,15 +8,19 @@ from pymongo.database import Database
 from app.banco import Documento
 from app.dominio.escala import TipoCarga
 from app.dominio.politicas import NomeDaPolitica
+from app.dominio.usuario import Perfil
 from scripts.portos_iniciais import PORTOS_INICIAIS
 
 CARGAS_ANTIGAS = {"GRANEL": TipoCarga.GRANEL_SOLIDO, "PETROLEO": TipoCarga.GRANEL_LIQUIDO}
 POLITICAS_ANTIGAS = ["PRIORIDADE_DE_CARGA", "MARE"]
+# Não publicam uma lista completa de navios esperados
+PORTOS_RETIRADOS = ["rio", "suape"]
 # Padrões do app desktop, iguais para todos os portos
 LIMITES_ANTIGOS = {"limites.vento_critico_ms": 16.7, "limites.chuva_critica_mm": 50.0}
 
 
 def atualizar_dados(banco: Database[Documento]) -> None:
+    _retirar_portos(banco)
     _atualizar_portos(banco)
     # O histórico passou a ser ordenado pela chegada, com outro índice
     if "historico_do_porto" in banco["escalas"].index_information():
@@ -37,6 +41,16 @@ def atualizar_dados(banco: Database[Documento]) -> None:
     for berco in banco["bercos"].find({"tipos_carga": {"$in": list(CARGAS_ANTIGAS)}}):
         tipos = sorted({TipoCarga(tipo) for tipo in berco["tipos_carga"]})
         banco["bercos"].update_one({"_id": berco["_id"]}, {"$set": {"tipos_carga": tipos}})
+
+
+def _retirar_portos(banco: Database[Documento]) -> None:
+    """Exclui os portos e tudo o que é deles. As contas ficam, só para consulta."""
+    do_porto = {"porto_id": {"$in": PORTOS_RETIRADOS}}
+    banco["usuarios"].update_many(do_porto, {"$set": {"perfil": Perfil.CONSULTA, "porto_id": None}})
+    for colecao in ("escalas", "bercos", "previsoes", "relatorios"):
+        banco[colecao].delete_many(do_porto)
+    for colecao in ("importacoes", "portos"):
+        banco[colecao].delete_many({"_id": {"$in": PORTOS_RETIRADOS}})
 
 
 def _atualizar_portos(banco: Database[Documento]) -> None:

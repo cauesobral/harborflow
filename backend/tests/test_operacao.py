@@ -11,15 +11,15 @@ from tests.operacao import SANTOS, TODAS_AS_ANUENCIAS, atracar, ha, incluir, reg
 
 def test_operador_so_acessa_o_proprio_porto(operador: TestClient) -> None:
     assert operador.get(f"{SANTOS}/painel").status_code == 200
-    for porto in ("rio", "atlantida"):
+    for porto in ("paranagua", "atlantida"):
         assert operador.get(f"/api/v1/portos/{porto}/painel").status_code == 403
         assert operador.post(f"/api/v1/portos/{porto}/escalas").status_code == 403
     assert [p["id"] for p in operador.get("/api/v1/portos").json()] == ["santos"]
 
 
 def test_administrador_acessa_todos_os_portos(admin: TestClient) -> None:
-    assert len(admin.get("/api/v1/portos").json()) == 4
-    assert admin.get("/api/v1/portos/rio/painel").status_code == 200
+    assert len(admin.get("/api/v1/portos").json()) == 2
+    assert admin.get("/api/v1/portos/paranagua/painel").status_code == 200
     assert admin.get("/api/v1/portos/atlantida/painel").status_code == 404
 
 
@@ -77,9 +77,9 @@ def test_atracacao_recusada(
     b2, b10 = bercos
     escala = incluir(operador)
     comprido = incluir(operador, navio={"nome": "Longo", "comprimento_m": 301, "capacidade": 9000})
-    do_rio = pronto["bercos"].insert_one(
+    de_outro_porto = pronto["bercos"].insert_one(
         {
-            "porto_id": "rio",
+            "porto_id": "paranagua",
             "identificador": "R1",
             "comprimento_max_m": 300.0,
             "tipos_carga": ["GRANEL_SOLIDO"],
@@ -89,7 +89,7 @@ def test_atracacao_recusada(
 
     assert atracar(operador, escala, b10) == 422
     assert atracar(operador, comprido, b2) == 422
-    assert atracar(operador, escala, str(do_rio.inserted_id)) == 404
+    assert atracar(operador, escala, str(de_outro_porto.inserted_id)) == 404
     assert atracar(operador, str(ObjectId()), b2) == 404
     pronto["bercos"].update_one({"_id": ObjectId(b2)}, {"$set": {"em_manutencao": True}})
     assert atracar(operador, escala, b2) == 409
@@ -257,4 +257,4 @@ def test_configurar_porto(admin: TestClient) -> None:
 
     assert resposta.json()["limites"] == limites
     assert admin.get(f"{SANTOS}/painel").json()["porto"]["politica_padrao"] == "ORDEM_DE_CHEGADA"
-    assert admin.get("/api/v1/portos/rio/painel").json()["porto"]["limites"] != limites
+    assert admin.get("/api/v1/portos/paranagua/painel").json()["porto"]["limites"] != limites

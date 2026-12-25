@@ -103,4 +103,4 @@ def test_filtro_invalido(operador: TestClient, filtro: dict[str, str]) -> None:
 
 def test_historico_de_outro_porto_e_barrado(operador: TestClient) -> None:
     for caminho in ("historico", "historico/opcoes"):
-        assert operador.get(f"/api/v1/portos/rio/{caminho}").status_code == 403
+        assert operador.get(f"/api/v1/portos/paranagua/{caminho}").status_code == 403

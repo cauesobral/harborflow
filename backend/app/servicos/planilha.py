@@ -144,7 +144,7 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
 
 
 def _local(em: datetime | None) -> datetime | None:
-    """O Excel não guarda fuso: vale a hora de Brasília, a dos quatro portos."""
+    """O Excel não guarda fuso: vale a hora de Brasília, a dos portos atendidos."""
     return em and em.astimezone(FUSO).replace(tzinfo=None)
 
 

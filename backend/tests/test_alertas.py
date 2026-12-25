@@ -87,7 +87,7 @@ def test_todos_os_perfis_veem_os_alertas(visitante: TestClient) -> None:
 
 def test_operador_nao_ve_os_de_outro_porto(cliente: TestClient) -> None:
     entrar(cliente, "marina")
-    assert cliente.get("/api/v1/portos/rio/alertas").status_code == 403
+    assert cliente.get("/api/v1/portos/paranagua/alertas").status_code == 403
 
 
 def test_muitos_navios_nao_viram_uma_enxurrada(

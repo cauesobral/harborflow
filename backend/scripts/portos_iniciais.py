@@ -1,4 +1,4 @@
-"""Cadastro inicial dos quatro portos.
+"""Cadastro inicial dos portos. Só entram os que publicam a lista oficial de navios esperados.
 
 Coordenadas e nível médio vêm das Tábuas de Marés da Marinha do Brasil. O nível médio é a altura
 do nível médio do mar acima do nível de redução, a referência das profundidades. A Open-Meteo
@@ -54,16 +54,6 @@ PORTOS_INICIAIS = [
         nivel_medio_m=0.78,
         vento_critico_ms=15.4,  # 30 nós, a condição vermelha da NPCP de São Paulo
     ),
-    # https://agenciainfra.com/blog/porto-do-rio-de-janeiro-passa-a-receber-navios-de-ate-366-metros/
-    _porto(
-        "rio",
-        "Porto do Rio de Janeiro",
-        latitude=-22.8967,
-        longitude=-43.1660,
-        profundidade_canal_m=16.2,
-        nivel_medio_m=0.69,
-        vento_critico_ms=7.7,  # 15 nós, o limite dos terminais de contêineres
-    ),
     # Portaria 114/2026 da Portos do Paraná, anexo 2, item 5.2.1
     _porto(
         "paranagua",
@@ -73,15 +63,5 @@ PORTOS_INICIAIS = [
         profundidade_canal_m=14.5,
         nivel_medio_m=0.99,
         vento_critico_ms=10.8,  # 21 nós
-    ),
-    # https://agenciainfra.com/blog/marinha-homologa-novas-profundidades-no-porto-de-suape/
-    _porto(
-        "suape",
-        "Porto de Suape",
-        latitude=-8.3933,
-        longitude=-34.9600,
-        profundidade_canal_m=16.25,
-        nivel_medio_m=1.27,
-        vento_critico_ms=10.3,  # 20 nós
     ),
 ]

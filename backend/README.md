@@ -10,7 +10,7 @@ Na raiz do repositório:
 docker compose up --build
 ```
 
-Isso cria as coleções, importa os portos, navios e berços do app de desktop e sobe a API e o site.
+Isso cria as coleções, importa os portos e berços do app de desktop e sobe a API e o site.
 
 - Site: http://localhost:8080
 - Saúde: http://localhost:8000/api/v1/saude

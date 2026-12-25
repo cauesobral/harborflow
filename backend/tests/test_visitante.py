@@ -16,7 +16,7 @@ PUBLICAS = ("/api/v1/sessao", "/api/v1/contas")  # não dependem de quem está c
 def test_visitante_ve_todos_os_portos(visitante: TestClient) -> None:
     portos = [porto["id"] for porto in visitante.get("/api/v1/portos").json()]
 
-    assert len(portos) == 4
+    assert len(portos) == 2
     for porto in portos:
         for tela in ("painel", "fila", "escalas", "historico", "bercos"):
             assert visitante.get(f"/api/v1/portos/{porto}/{tela}").status_code == 200

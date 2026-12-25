@@ -147,7 +147,7 @@ def test_cadastros_sao_so_do_administrador(cliente: TestClient, metodo: str, rot
 
 
 def test_administrador_cria_operador(admin: TestClient) -> None:
-    novo = {"nome_usuario": "Paulo", "senha": "cais-do-porto", "porto_id": "suape"}
+    novo = {"nome_usuario": "Paulo", "senha": "cais-do-porto", "porto_id": "paranagua"}
 
     criado = admin.post("/api/v1/usuarios", json=novo)
 
@@ -172,7 +172,7 @@ def test_administrador_cria_operador(admin: TestClient) -> None:
     ],
 )
 def test_cadastro_invalido_e_recusado(admin: TestClient, campos: Documento) -> None:
-    base = {"nome_usuario": "paulo", "senha": "cais-do-porto", "porto_id": "suape"}
+    base = {"nome_usuario": "paulo", "senha": "cais-do-porto", "porto_id": "paranagua"}
 
     resposta = admin.post("/api/v1/usuarios", json=base | campos)
 
@@ -183,7 +183,7 @@ def test_cadastro_invalido_e_recusado(admin: TestClient, campos: Documento) -> N
 def test_alterar_perfil_e_porto(admin: TestClient, pronto: Database[Documento]) -> None:
     url = f"/api/v1/usuarios/{id_de(pronto, 'marina')}"
 
-    assert admin.patch(url, json={"porto_id": "rio"}).json()["porto_id"] == "rio"
+    assert admin.patch(url, json={"porto_id": "paranagua"}).json()["porto_id"] == "paranagua"
     promovida = admin.patch(url, json={"perfil": "ADMINISTRADOR"}).json()
     assert (promovida["perfil"], promovida["porto_id"]) == ("ADMINISTRADOR", None)
     assert admin.patch(url, json={"perfil": "OPERADOR"}).status_code == 422
@@ -191,7 +191,9 @@ def test_alterar_perfil_e_porto(admin: TestClient, pronto: Database[Documento]) 
     assert admin.patch("/api/v1/usuarios/123", json={}).status_code == 422
 
 
-@pytest.mark.parametrize("campos", [{"ativo": False}, {"perfil": "OPERADOR", "porto_id": "rio"}])
+@pytest.mark.parametrize(
+    "campos", [{"ativo": False}, {"perfil": "OPERADOR", "porto_id": "paranagua"}]
+)
 def test_administrador_nao_se_tranca_para_fora(
     admin: TestClient, pronto: Database[Documento], campos: Documento
 ) -> None:

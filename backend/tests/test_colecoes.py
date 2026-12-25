@@ -133,7 +133,7 @@ def test_berco_tem_identificador_unico_por_porto(pronto: Database[Documento]) ->
             "em_manutencao": False,
         }
 
-    pronto["bercos"].insert_many([berco("santos"), berco("suape")])
+    pronto["bercos"].insert_many([berco("santos"), berco("paranagua")])
 
     with pytest.raises(DuplicateKeyError):
         pronto["bercos"].insert_one(berco("santos"))

@@ -29,6 +29,8 @@ Atividade apresentada no componente curricular **Programação Orientada a Objet
 
 O HarborFlow apoia o operador portuário na decisão de **qual navio atracar, em qual berço e quando**. Nasceu como aplicação desktop em Python (Tkinter) e ganhou uma versão web, com site em React, API em FastAPI e banco MongoDB.
 
+> Projeto aplicável apenas a portos que mantêm um itinerário oficial de chegada de navios.
+
 ![Painel do site: corte do cais com os navios atracados em escala de calado, a próxima atracação sugerida, as condições do porto e a fila](docs/painel.png)
 
 Ele cruza:
@@ -42,7 +44,7 @@ Cada operação de atracação e liberação fica registrada em um histórico pe
 
 ## 🌐 Versão web
 
-No ar em **https://harborflow-seven.vercel.app**. O visitante vê os quatro portos, com clima e maré atuais, e só não altera nada.
+No ar em **https://harborflow-seven.vercel.app**. O visitante vê os portos de Santos e Paranaguá, com clima e maré atuais, e só não altera nada.
 
 As regras seguem as dos portos brasileiros:
 
@@ -62,7 +64,7 @@ docker compose up --build -d
 docker compose exec api python -m scripts.criar_admin admin   # escolha a senha
 ```
 
-Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com berços de demonstração. Os navios de Santos e Paranaguá são lidos das listas públicas dos portos quando o site abre; no Rio e em Suape, inclua-os na tela Navios. Os e-mails de recuperação de senha não são entregues: aparecem em http://localhost:8025.
+Abra http://localhost:8080 e entre como `admin`. Os portos de Santos e Paranaguá já vêm com berços de demonstração. Os navios são lidos das listas públicas dos portos quando o site abre. Os e-mails de recuperação de senha não são entregues: aparecem em http://localhost:8025.
 
 Para ver também os gráficos do Grafana, em http://localhost:3000, sem senha:
 

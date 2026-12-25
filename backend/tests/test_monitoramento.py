@@ -179,7 +179,7 @@ def test_metricas_do_porto(com_token: TestClient, bercos: list[str]) -> None:
         'harborflow_componente_estado{componente="PREVISAO"} 1.0',
         'harborflow_escalas{porto="santos",situacao="ATRACADA"} 1.0',
         'harborflow_escalas{porto="santos",situacao="NA_FILA"} 1.0',
-        'harborflow_escalas{porto="rio",situacao="NA_FILA"} 0.0',
+        'harborflow_escalas{porto="paranagua",situacao="NA_FILA"} 0.0',
         'harborflow_bercos{estado="OCUPADO",porto="santos"} 1.0',
         'harborflow_bercos{estado="LIVRE",porto="santos"} 1.0',
         'harborflow_relatorios{situacao="FALHOU"} 0.0',

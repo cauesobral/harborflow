@@ -63,7 +63,7 @@ def test_primeira_entrada_cria_conta_so_para_consulta(
     assert (dados["nome_usuario"], dados["email"]) == ("lia.reis", "lia.reis+porto@gmail.com")
     assert (dados["perfil"], dados["porto_id"]) == ("CONSULTA", None)
     assert cliente.get("/api/v1/sessao").json()["id"] == dados["id"]
-    assert cliente.post("/api/v1/portos/rio/escalas").status_code == 403
+    assert cliente.post("/api/v1/portos/paranagua/escalas").status_code == 403
     assert pronto["acessos"].find_one()["evento"] == "LOGIN"
 
 
