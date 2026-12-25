@@ -32,7 +32,8 @@
     "irAoInicio": "HarborFlow, ir ao início",
     "idioma": "Idioma: {{nome}}",
     "idiomas": "Idiomas",
-    "acoes": "Ações"
+    "acoes": "Ações",
+    "detalhesDe": "Detalhes: {{nome}}"
   },
   "cargas": {
     "CONTEINERES": "Contêineres",
@@ -147,9 +148,10 @@
     "soConsulta": "Só consulta",
     "irAoPainel": "HarborFlow, ir ao painel",
     "avisos": {
-      "VISITANTE": "Esta é uma demonstração: você pode ver tudo, mas não alterar.",
+      "VISITANTE": "Demonstração: você pode ver tudo, mas não alterar.",
       "CONSULTA": "Sua conta é só para consulta. Para operar um porto, peça a um administrador o perfil de operador."
-    }
+    },
+    "abrir": "Menu"
   },
   "formatos": {
     "menosDeUmaHora": "menos de 1 h",
@@ -176,7 +178,8 @@
     "paginas": "Páginas",
     "anterior": "Anterior",
     "pagina": "Página {{numero}}",
-    "proxima": "Próxima"
+    "proxima": "Próxima",
+    "intervalo": "{{primeiro}} a {{ultimo}} de {{total}}"
   },
   "selecao": {
     "buscarEm": "Buscar em {{rotulo}}",
@@ -198,7 +201,17 @@
     "sugerida": "atracação sugerida",
     "semCarga": "sem carga a operar",
     "caladoNaoInformado": "calado não informado",
-    "calado": "calado de {{calado}}"
+    "calado": "calado de {{calado}}",
+    "visao": "Como ver o cais",
+    "desenho": "Desenho",
+    "grade": "Grade",
+    "quais": "Quais berços mostrar",
+    "todos": "Todos os berços ({{total}})",
+    "livres": "Só os livres ({{total}})",
+    "nenhumLivre": "Nenhum berço livre agora.",
+    "visiveis": "Berços {{primeiro}} a {{ultimo}} de {{total}}",
+    "anteriores": "Berços anteriores",
+    "proximos": "Próximos berços"
   },
   "condicoes": {
     "titulo": "Condições do porto",
@@ -295,7 +308,8 @@
     "abaixoDaMinima": "Abaixo da produtividade mínima",
     "paradaDesde": "Parada desde {{momento}}: {{motivo}}",
     "desde": "Desde {{momento}}",
-    "terminarAte": "Terminar até {{momento}}"
+    "terminarAte": "Terminar até {{momento}}",
+    "situacoes": "Situação dos navios"
   },
   "diario": {
     "titulo": "Diário do {{navio}}",
@@ -360,25 +374,31 @@
   "navios": {
     "descricao": "Navios na fila, na mesma ordem do Painel, e os que ainda vão chegar.",
     "nenhum": "Nenhum navio na fila nem anunciado.",
-    "legenda": "Navios na fila e esperados",
     "comprimento": "Comprimento",
     "calado": "Calado",
-    "anuencias": "Anuências",
     "cancelar": "Cancelar",
     "cancelarNavio": "Cancelar {{nome}}",
     "cancelarTitulo": "Cancelar a escala do {{nome}}?",
     "cancelarEscala": "Cancelar escala",
     "cancelada": "Escala do {{nome}} cancelada.",
     "cancelarAviso": "O navio sai da lista, e isso não pode ser desfeito. Se ele voltar ao porto, inclua-o de novo.",
-    "faltam": "Faltam {{total}}",
-    "completas": "Completas",
-    "separador": ".",
-    "faltaCapacidade": "Falta a capacidade",
-    "faltaCalado": "Falta o calado",
-    "faltaComprimento": "Falta o comprimento",
     "portoInforma": "O porto informa {{valor}}",
-    "destinoNoPorto": "Destino no porto: {{berco}}",
-    "prevista": "Prevista para {{momento}}"
+    "prevista": "Prevista para {{momento}}",
+    "naFila": "Na fila",
+    "situacoes": "Situação dos navios",
+    "nenhumNaFila": "Nenhum navio na fila.",
+    "nenhumEsperado": "Nenhum navio anunciado.",
+    "esperadosLegenda": "Navios esperados",
+    "mercadoria": "Mercadoria",
+    "destinoNoPortoTitulo": "Destino no porto",
+    "oQueFalta": "O que falta",
+    "nada": "Nada",
+    "capacidade": "Capacidade",
+    "faltamAnuencias": "{{total}} de {{todas}} anuências",
+    "para": "Para {{destino}}",
+    "imo": "IMO {{numero}}",
+    "semImo": "IMO não informado",
+    "naFilaLegenda": "Navios na fila"
   },
   "plano": {
     "previsto": "Previsto",
@@ -761,7 +781,7 @@
     "cookies": {
       "titulo": "Cookies",
       "uso": "O HarborFlow usa um só cookie, que mantém você conectado por até 8 horas. O reCAPTCHA e o botão do Google podem usar cookies próprios nas telas de entrada e de cadastro.",
-      "navegador": "Os alertas do sino que você já viu e o idioma escolhido ficam anotados só no seu navegador."
+      "navegador": "Os alertas do sino que você já viu, o idioma e o jeito escolhido de ver o cais ficam anotados só no seu navegador."
     },
     "direitos": {
       "titulo": "Ver, corrigir ou excluir seus dados",
@@ -769,5 +789,9 @@
       "prazo": "Os acessos somem no prazo de 90 dias, e os registros de operação continuam no histórico do porto, com um código que não leva mais a ninguém.",
       "contato": "Se não conseguir entrar ou tiver outra dúvida, escreva para <contato>{{email}}</contato> com o seu nome de usuário, de preferência pelo e-mail da conta. Antes de atender, vamos confirmar que ela é sua. Nunca envie a senha."
     }
+  },
+  "lista": {
+    "buscarNavio": "Buscar navio",
+    "nenhumComEsseNome": "Nenhum navio com esse nome."
   }
 }

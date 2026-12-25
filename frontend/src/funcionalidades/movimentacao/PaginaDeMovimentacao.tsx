@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react'
 import type { Escala, Painel } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
-import { Consulta, Vazio } from '@/componentes/Estados'
+import { Consulta } from '@/componentes/Estados'
 import {
   acaoDoEvento,
   momento,
@@ -12,6 +12,7 @@ import {
   nomeDoMotivo,
   volume,
 } from '@/componentes/formatos'
+import { ListaPorSituacao } from '@/componentes/ListaPorSituacao'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { useSemInformacao } from '@/funcionalidades/importacao/consultas'
@@ -37,102 +38,105 @@ function Listas({ painel }: { painel: Painel }) {
   const semInformacao = useSemInformacao(painel)
   const atracadas = bercos.flatMap((berco) => berco.escala ?? [])
 
-  const acoes = (escala: Escala) => (
-    <Acoes escala={escala} aoEscolher={(acao) => setJanela({ escala, acao })} />
-  )
-  const navio = { nome: t('geral.navio'), valor: (e: Escala) => e.navio.nome }
+  const nomeDoNavio = (e: Escala) => e.navio.nome
+  const comum = {
+    chave: (e: Escala) => e.id,
+    nomeDoItem: nomeDoNavio,
+    acoes: (escala: Escala) => (
+      <Acoes escala={escala} aoEscolher={(acao) => setJanela({ escala, acao })} />
+    ),
+  }
+  const navio = { nome: t('geral.navio'), valor: nomeDoNavio }
   const carga = {
     nome: t('geral.carga'),
     valor: (e: Escala) =>
       `${nomeDaCarga(e.carga.tipo)}, ${volume(e.carga.volume, e.carga.tipo, e.volume_estimado)}`,
+    resumo: 'linha' as const,
   }
 
   // O aviso no alto da página já diz que não há leitura do porto
   if (semInformacao) return null
 
   return (
-    <div className="grid gap-10">
-      <Secao
-        titulo={t('movimentacao.atracados')}
-        total={atracadas.length}
-        vazio={t('movimentacao.nenhumAtracado')}
-      >
-        <Tabela
-          legenda={t('movimentacao.naviosAtracados')}
-          itens={atracadas}
-          chave={(e) => e.id}
-          colunas={[
-            navio,
-            { nome: t('geral.berco'), valor: (e) => e.atracacao?.berco_identificador },
-            carga,
-            { nome: t('geral.atracou'), valor: atracou },
-            {
-              nome: t('movimentacao.operacao'),
-              valor: (e) => <Operacao escala={e} clima={painel.clima} />,
-            },
-          ]}
-          acoes={acoes}
-        />
-      </Secao>
-      <Secao
-        titulo={t('movimentacao.fundeados')}
-        total={fila.length}
-        vazio={t('movimentacao.nenhumFundeado')}
-      >
-        <Tabela
-          legenda={t('movimentacao.naviosFundeados')}
-          itens={fila}
-          chave={(e) => e.id}
-          colunas={[navio, carga, { nome: t('geral.chegou'), valor: chegada }]}
-          acoes={acoes}
-        />
-      </Secao>
-      <Secao
-        titulo={t('movimentacao.esperados')}
-        total={esperadas.length}
-        vazio={t('movimentacao.nenhumEsperado')}
-      >
-        <Tabela
-          legenda={t('movimentacao.naviosEsperados')}
-          itens={esperadas}
-          chave={(e) => e.id}
-          colunas={[
-            navio,
-            carga,
-            {
-              nome: t('movimentacao.previsao'),
-              valor: (e) => e.chegada_prevista && momento(e.chegada_prevista),
-            },
-          ]}
-          acoes={acoes}
-        />
-      </Secao>
-
+    <>
+      <ListaPorSituacao
+        legenda={t('movimentacao.situacoes')}
+        nomeDoNavio={nomeDoNavio}
+        situacoes={[
+          {
+            id: 'atracados',
+            nome: t('movimentacao.atracados'),
+            itens: atracadas,
+            vazio: t('movimentacao.nenhumAtracado'),
+            tabela: (itens) => (
+              <Tabela
+                {...comum}
+                legenda={t('movimentacao.naviosAtracados')}
+                itens={itens}
+                colunas={[
+                  navio,
+                  {
+                    nome: t('geral.berco'),
+                    valor: (e) => e.atracacao?.berco_identificador,
+                    resumo: 'lado',
+                  },
+                  carga,
+                  { nome: t('geral.atracou'), valor: atracou },
+                  {
+                    nome: t('movimentacao.operacao'),
+                    valor: (e) => <Operacao escala={e} clima={painel.clima} />,
+                    resumo: 'lado',
+                  },
+                ]}
+              />
+            ),
+          },
+          {
+            id: 'fundeados',
+            nome: t('movimentacao.fundeados'),
+            itens: fila,
+            vazio: t('movimentacao.nenhumFundeado'),
+            tabela: (itens) => (
+              <Tabela
+                {...comum}
+                legenda={t('movimentacao.naviosFundeados')}
+                itens={itens}
+                colunas={[
+                  navio,
+                  carga,
+                  { nome: t('geral.chegou'), valor: chegada, resumo: 'lado' },
+                ]}
+              />
+            ),
+          },
+          {
+            id: 'esperados',
+            nome: t('movimentacao.esperados'),
+            itens: esperadas,
+            vazio: t('movimentacao.nenhumEsperado'),
+            tabela: (itens) => (
+              <Tabela
+                {...comum}
+                legenda={t('movimentacao.naviosEsperados')}
+                itens={itens}
+                colunas={[
+                  navio,
+                  carga,
+                  {
+                    nome: t('movimentacao.previsao'),
+                    valor: (e) => e.chegada_prevista && momento(e.chegada_prevista),
+                    resumo: 'lado',
+                  },
+                ]}
+              />
+            ),
+          },
+        ]}
+      />
       {janela && (
         <JanelaDaEscala janela={janela} painel={painel} aoFechar={() => setJanela(null)} />
       )}
-    </div>
-  )
-}
-
-function Secao({
-  titulo,
-  total,
-  vazio,
-  children,
-}: {
-  titulo: string
-  total: number
-  vazio: string
-  children: ReactNode
-}) {
-  return (
-    <section aria-label={titulo}>
-      <h2 className="mb-2">
-        {titulo} ({total})
-      </h2>
-      {total > 0 ? children : <Vazio>{vazio}</Vazio>}
-    </section>
+    </>
   )
 }
 

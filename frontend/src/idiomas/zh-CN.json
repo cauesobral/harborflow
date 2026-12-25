@@ -32,7 +32,8 @@
     "irAoInicio": "HarborFlow，返回首页",
     "idioma": "语言：{{nome}}",
     "idiomas": "语言",
-    "acoes": "操作"
+    "acoes": "操作",
+    "detalhesDe": "详情：{{nome}}"
   },
   "cargas": {
     "CONTEINERES": "集装箱",
@@ -147,9 +148,10 @@
     "soConsulta": "只读",
     "irAoPainel": "HarborFlow，前往总览",
     "avisos": {
-      "VISITANTE": "这是演示版：您可以查看所有内容，但不能修改。",
+      "VISITANTE": "演示版：您可以查看所有内容，但不能修改。",
       "CONSULTA": "您的账户为只读。如需操作港口，请向管理员申请操作员权限。"
-    }
+    },
+    "abrir": "菜单"
   },
   "formatos": {
     "menosDeUmaHora": "不到 1 小时",
@@ -176,7 +178,8 @@
     "paginas": "分页",
     "anterior": "上一页",
     "pagina": "第 {{numero}} 页",
-    "proxima": "下一页"
+    "proxima": "下一页",
+    "intervalo": "{{primeiro}} 至 {{ultimo}}，共 {{total}}"
   },
   "selecao": {
     "buscarEm": "搜索{{rotulo}}",
@@ -197,7 +200,17 @@
     "sugerida": "建议靠泊",
     "semCarga": "无作业货物",
     "caladoNaoInformado": "吃水未提供",
-    "calado": "吃水 {{calado}}"
+    "calado": "吃水 {{calado}}",
+    "visao": "码头显示方式",
+    "desenho": "示意图",
+    "grade": "网格",
+    "quais": "显示哪些泊位",
+    "todos": "全部泊位（{{total}}）",
+    "livres": "仅空闲（{{total}}）",
+    "nenhumLivre": "目前没有空闲泊位。",
+    "visiveis": "泊位 {{primeiro}} 至 {{ultimo}}，共 {{total}}",
+    "anteriores": "前面的泊位",
+    "proximos": "后面的泊位"
   },
   "condicoes": {
     "titulo": "港口条件",
@@ -293,7 +306,8 @@
     "abaixoDaMinima": "低于最低作业效率",
     "paradaDesde": "自 {{momento}} 起停工：{{motivo}}",
     "desde": "自 {{momento}} 起",
-    "terminarAte": "须于 {{momento}} 前完成"
+    "terminarAte": "须于 {{momento}} 前完成",
+    "situacoes": "船舶状态"
   },
   "diario": {
     "titulo": "{{navio}} 的日志",
@@ -358,25 +372,31 @@
   "navios": {
     "descricao": "队列中的船舶（顺序与总览一致）以及尚未到港的船舶。",
     "nenhum": "队列中没有船舶，也没有预报船舶。",
-    "legenda": "排队中及预计到港的船舶",
     "comprimento": "船长",
     "calado": "吃水",
-    "anuencias": "许可",
     "cancelar": "取消",
     "cancelarNavio": "取消 {{nome}}",
     "cancelarTitulo": "取消 {{nome}} 的靠港计划？",
     "cancelarEscala": "取消靠港计划",
     "cancelada": "{{nome}} 的靠港计划已取消。",
     "cancelarAviso": "该船将从列表中移除，且无法撤销。如再次来港，请重新添加。",
-    "faltam": "缺 {{total}} 项",
-    "completas": "齐全",
-    "separador": "。",
-    "faltaCapacidade": "缺少载货能力",
-    "faltaCalado": "缺少吃水",
-    "faltaComprimento": "缺少船长",
     "portoInforma": "港口提供：{{valor}}",
-    "destinoNoPorto": "港内目的泊位：{{berco}}",
-    "prevista": "预计 {{momento}}"
+    "prevista": "预计 {{momento}}",
+    "naFila": "排队中",
+    "situacoes": "船舶状态",
+    "nenhumNaFila": "队列中没有船舶。",
+    "nenhumEsperado": "没有预报船舶。",
+    "esperadosLegenda": "预计到港船舶",
+    "mercadoria": "具体货物",
+    "destinoNoPortoTitulo": "港内目的泊位",
+    "oQueFalta": "缺少内容",
+    "nada": "无",
+    "capacidade": "载货能力",
+    "faltamAnuencias": "{{todas}} 项许可中的 {{total}} 项",
+    "para": "前往 {{destino}}",
+    "imo": "IMO {{numero}}",
+    "semImo": "IMO 未提供",
+    "naFilaLegenda": "排队中的船舶"
   },
   "plano": {
     "previsto": "计划",
@@ -754,7 +774,7 @@
     "cookies": {
       "titulo": "Cookie",
       "uso": "HarborFlow 只使用一个 Cookie，使您最长保持登录 8 小时。reCAPTCHA 和 Google 按钮可能会在登录和注册页面使用各自的 Cookie。",
-      "navegador": "您已查看的铃铛警报和所选语言仅保存在您的浏览器中。"
+      "navegador": "您已查看的铃铛警报、所选语言和码头显示方式仅保存在您的浏览器中。"
     },
     "direitos": {
       "titulo": "查看、更正或删除您的数据",
@@ -762,5 +782,9 @@
       "prazo": "访问记录会在 90 天内清除，操作登记仍保留在港口历史中，但其代码不再指向任何人。",
       "contato": "如果无法登录或有其他问题，请写信至 <contato>{{email}}</contato>，并附上您的用户名，最好使用账户邮箱发送。处理前，我们会确认账户属于您。切勿发送密码。"
     }
+  },
+  "lista": {
+    "buscarNavio": "搜索船舶",
+    "nenhumComEsseNome": "没有该名称的船舶。"
   }
 }

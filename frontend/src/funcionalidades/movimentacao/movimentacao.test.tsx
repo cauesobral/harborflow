@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { expect, test } from 'vitest'
 import type { Berco, Escala, Painel } from '@/api/cliente'
@@ -34,6 +35,9 @@ function comNavios() {
   })
   servidor.use(http.get(`${PORTO}/painel`, () => HttpResponse.json(dados)))
 }
+
+const verAba = async (usuario: UserEvent, nome: string) =>
+  usuario.click(await screen.findByRole('button', { name: new RegExp(`^${nome} \\(`) }))
 
 const OPERANDO: Escala['atracacao'] = {
   berco_id: 'b1',
@@ -143,11 +147,14 @@ test('perder a vez exige um motivo', async () => {
 
 test('separa os navios pela situação e só oferece os próximos eventos', async () => {
   comNavios()
-  abrir('/portos/santos/movimentacao')
+  const usuario = abrir('/portos/santos/movimentacao')
 
-  const secao = async (nome: string) => within(await screen.findByRole('region', { name: nome }))
-  const botoes = async (nome: string) =>
-    (await secao(nome)).getAllByRole('button').map((botao) => botao.textContent)
+  const botoes = async (nome: string) => {
+    await verAba(usuario, nome)
+    const secao = within(screen.getByRole('region', { name: nome }))
+    // Os botões que abrem os detalhes no celular só têm um ícone
+    return secao.getAllByRole('button').flatMap((botao) => botao.textContent || [])
+  }
   expect(await botoes('Atracados')).toEqual(['Iniciar operação', 'Registrar saída', 'Diário'])
   expect(await botoes('Fundeados')).toEqual(['Atracar', 'Diário'])
   expect(await botoes('Esperados')).toEqual(['Registrar chegada', 'Diário'])
@@ -163,7 +170,8 @@ test('mostra a recusa de um horário impossível', async () => {
   )
   const usuario = abrir('/portos/santos/movimentacao')
 
-  await usuario.click(await screen.findByRole('button', { name: 'Registrar chegada: Cometa' }))
+  await verAba(usuario, 'Esperados')
+  await usuario.click(screen.getByRole('button', { name: 'Registrar chegada: Cometa' }))
   await usuario.click(screen.getByRole('button', { name: 'Registrar chegada' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(detail)
@@ -180,7 +188,8 @@ test('a correção exige um motivo', async () => {
   )
   const usuario = abrir('/portos/santos/movimentacao')
 
-  await usuario.click(await screen.findByRole('button', { name: 'Diário: Aurora' }))
+  await verAba(usuario, 'Fundeados')
+  await usuario.click(screen.getByRole('button', { name: 'Diário: Aurora' }))
   await usuario.click(screen.getByRole('button', { name: 'Corrigir Chegada' }))
   const salvar = screen.getByRole('button', { name: 'Salvar correção' })
   expect(salvar).toBeDisabled()
@@ -196,7 +205,8 @@ test('quem só consulta vê o diário, mas não registra', async () => {
   servidor.use(http.get(`${API}/sessao`, () => HttpResponse.json(visitante)))
   const usuario = abrir('/portos/santos/movimentacao')
 
-  await usuario.click(await screen.findByRole('button', { name: 'Diário: Aurora' }))
+  await verAba(usuario, 'Fundeados')
+  await usuario.click(screen.getByRole('button', { name: 'Diário: Aurora' }))
 
   expect(screen.queryByRole('button', { name: /Corrigir|Registrar|Atracar/ })).toBeNull()
 })
@@ -237,7 +247,34 @@ test('o que veio do porto aparece como informado por ele', async () => {
   const usuario = abrir('/portos/santos/movimentacao')
 
   expect(await screen.findByRole('cell', { name: /Não informada/ })).toBeVisible()
-  expect(screen.getAllByRole('cell', { name: /Não informado/ })).toHaveLength(2)
+  expect(screen.getByRole('cell', { name: /Não informado/ })).toBeVisible()
+  await verAba(usuario, 'Fundeados')
+  expect(screen.getByRole('cell', { name: /Não informado/ })).toBeVisible()
+  await verAba(usuario, 'Atracados')
   await usuario.click(screen.getByRole('button', { name: /Diário.*Boreal/ }))
   expect(await screen.findByText(/Informado pelo porto, lido em/)).toBeVisible()
+})
+
+test('procura o navio em todas as situações e mostra poucos por página', async () => {
+  const fila = Array.from({ length: 25 }, (_, i) => escala(`Navio ${i + 1}`))
+  const esperado = escala('São Luís', { situacao: 'ESPERADA', chegou_em: null })
+  servidor.use(
+    http.get(`${PORTO}/painel`, () =>
+      HttpResponse.json(painel({ fila, esperadas: [esperado], sugestao: null })),
+    ),
+  )
+  const usuario = abrir('/portos/santos/movimentacao')
+
+  expect(await screen.findByText('1 a 20 de 25')).toBeVisible()
+  expect(screen.queryByRole('cell', { name: 'Navio 21' })).toBeNull()
+  await usuario.click(screen.getByRole('button', { name: 'Próxima' }))
+  expect(screen.getByRole('cell', { name: 'Navio 21' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled()
+
+  const busca = screen.getByRole('searchbox', { name: 'Buscar navio' })
+  await usuario.type(busca, 'sao l')
+  expect(screen.getByRole('button', { name: 'Fundeados (0)' })).toBeVisible()
+  expect(screen.getByRole('cell', { name: 'São Luís' })).toBeVisible()
+  await usuario.type(busca, 'x')
+  expect(screen.getByText('Nenhum navio com esse nome.')).toBeVisible()
 })

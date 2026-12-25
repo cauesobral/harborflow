@@ -22,6 +22,7 @@
 @layer base {
   :root {
     color-scheme: only light;
+    --fundo-da-aba: var(--color-creme);
   }
   body {
     @apply bg-white font-sans text-tinta antialiased;

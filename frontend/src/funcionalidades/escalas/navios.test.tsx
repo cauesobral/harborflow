@@ -42,7 +42,7 @@ test('valida e inclui um navio na fila', async () => {
   await usuario.click(enviar)
 
   expect(await screen.findByText('Boreal entrou na fila.')).toBeVisible()
-  expect(await screen.findByRole('cell', { name: 'Boreal' })).toBeVisible()
+  expect(await screen.findByRole('cell', { name: /^Boreal/ })).toBeVisible()
   expect(enviado).toEqual({
     navio: {
       nome: 'Boreal',
@@ -123,9 +123,9 @@ test('mostra o que veio do porto, o que falta e o que ele informa de diferente',
   )
   abrir('/portos/santos/navios')
 
-  expect(await screen.findByRole('cell', { name: /^Boreal.*Falta a capacidade$/ })).toBeVisible()
+  expect(await screen.findByRole('cell', { name: 'Capacidade' })).toBeVisible()
   expect(screen.getByRole('cell', { name: /Milho a granel/ })).toBeVisible()
-  expect(screen.getByText('Destino no porto: Terminal XXXIX')).toBeVisible()
+  expect(screen.getByRole('cell', { name: 'Terminal XXXIX' })).toBeVisible()
   expect(screen.getByText('O porto informa 12,5 m')).toBeVisible()
   expect(
     screen.getByText(/^Navios esperados, fundeados e atracados publicados pelo Porto de Santos/),

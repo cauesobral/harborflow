@@ -32,7 +32,8 @@
     "irAoInicio": "HarborFlow, go to home page",
     "idioma": "Language: {{nome}}",
     "idiomas": "Languages",
-    "acoes": "Actions"
+    "acoes": "Actions",
+    "detalhesDe": "Details: {{nome}}"
   },
   "cargas": {
     "CONTEINERES": "Containers",
@@ -147,9 +148,10 @@
     "soConsulta": "Read-only",
     "irAoPainel": "HarborFlow, go to the dashboard",
     "avisos": {
-      "VISITANTE": "This is a demo: you can see everything but change nothing.",
+      "VISITANTE": "Demo: you can see everything but change nothing.",
       "CONSULTA": "Your account is read-only. To operate a port, ask an administrator for the operator profile."
-    }
+    },
+    "abrir": "Menu"
   },
   "formatos": {
     "menosDeUmaHora": "less than 1 h",
@@ -176,7 +178,8 @@
     "paginas": "Pages",
     "anterior": "Previous",
     "pagina": "Page {{numero}}",
-    "proxima": "Next"
+    "proxima": "Next",
+    "intervalo": "{{primeiro}} to {{ultimo}} of {{total}}"
   },
   "selecao": {
     "buscarEm": "Search {{rotulo}}",
@@ -198,7 +201,17 @@
     "sugerida": "suggested berthing",
     "semCarga": "no cargo to handle",
     "caladoNaoInformado": "draught not reported",
-    "calado": "draught {{calado}}"
+    "calado": "draught {{calado}}",
+    "visao": "How to view the quay",
+    "desenho": "Drawing",
+    "grade": "Grid",
+    "quais": "Which berths to show",
+    "todos": "All berths ({{total}})",
+    "livres": "Only free ones ({{total}})",
+    "nenhumLivre": "No free berths now.",
+    "visiveis": "Berths {{primeiro}} to {{ultimo}} of {{total}}",
+    "anteriores": "Previous berths",
+    "proximos": "Next berths"
   },
   "condicoes": {
     "titulo": "Port conditions",
@@ -295,7 +308,8 @@
     "abaixoDaMinima": "Below minimum productivity",
     "paradaDesde": "Stopped since {{momento}}: {{motivo}}",
     "desde": "Since {{momento}}",
-    "terminarAte": "Finish by {{momento}}"
+    "terminarAte": "Finish by {{momento}}",
+    "situacoes": "Vessel status"
   },
   "diario": {
     "titulo": "Log of {{navio}}",
@@ -360,25 +374,31 @@
   "navios": {
     "descricao": "Vessels in the queue, in the same order as the Dashboard, and those yet to arrive.",
     "nenhum": "No vessels in the queue or announced.",
-    "legenda": "Queued and expected vessels",
     "comprimento": "Length",
     "calado": "Draught",
-    "anuencias": "Clearances",
     "cancelar": "Cancel",
     "cancelarNavio": "Cancel {{nome}}",
     "cancelarTitulo": "Cancel the call of {{nome}}?",
     "cancelarEscala": "Cancel call",
     "cancelada": "Call of {{nome}} cancelled.",
     "cancelarAviso": "The vessel leaves the list, and this cannot be undone. If it returns to the port, add it again.",
-    "faltam": "{{total}} missing",
-    "completas": "Complete",
-    "separador": ".",
-    "faltaCapacidade": "Capacity missing",
-    "faltaCalado": "Draught missing",
-    "faltaComprimento": "Length missing",
     "portoInforma": "The port reports {{valor}}",
-    "destinoNoPorto": "Destination in port: {{berco}}",
-    "prevista": "Expected on {{momento}}"
+    "prevista": "Expected on {{momento}}",
+    "naFila": "In the queue",
+    "situacoes": "Vessel status",
+    "nenhumNaFila": "No vessels in the queue.",
+    "nenhumEsperado": "No vessels announced.",
+    "esperadosLegenda": "Expected vessels",
+    "mercadoria": "Goods",
+    "destinoNoPortoTitulo": "Destination in port",
+    "oQueFalta": "What is missing",
+    "nada": "Nothing",
+    "capacidade": "Capacity",
+    "faltamAnuencias": "{{total}} of {{todas}} clearances",
+    "para": "Bound for {{destino}}",
+    "imo": "IMO {{numero}}",
+    "semImo": "IMO not reported",
+    "naFilaLegenda": "Queued vessels"
   },
   "plano": {
     "previsto": "Planned",
@@ -761,7 +781,7 @@
     "cookies": {
       "titulo": "Cookies",
       "uso": "HarborFlow uses a single cookie, which keeps you signed in for up to 8 hours. reCAPTCHA and the Google button may use their own cookies on the sign-in and sign-up screens.",
-      "navegador": "The bell alerts you have already seen and your chosen language are stored only in your browser."
+      "navegador": "The bell alerts you have already seen, your chosen language and how you prefer to view the quay are stored only in your browser."
     },
     "direitos": {
       "titulo": "See, correct or delete your data",
@@ -769,5 +789,9 @@
       "prazo": "The access log disappears within 90 days, and operation records stay in the port's history, with a code that no longer leads to anyone.",
       "contato": "If you cannot sign in or have another question, write to <contato>{{email}}</contato> with your username, preferably from the account's email. Before helping, we will confirm that the account is yours. Never send your password."
     }
+  },
+  "lista": {
+    "buscarNavio": "Search vessel",
+    "nenhumComEsseNome": "No vessels with that name."
   }
 }

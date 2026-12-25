@@ -4,6 +4,7 @@ import type { Escala } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
+import { Detalhe } from '@/componentes/Detalhe'
 import { Confirmacao } from '@/componentes/Dialogo'
 import { Consulta, Vazio } from '@/componentes/Estados'
 import {
@@ -15,6 +16,7 @@ import {
   nomeDoTipoDeAtracacao,
   volume,
 } from '@/componentes/formatos'
+import { ListaPorSituacao } from '@/componentes/ListaPorSituacao'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { EstadoDaImportacao } from '@/funcionalidades/importacao/EstadoDaImportacao'
@@ -32,6 +34,57 @@ export function PaginaDeNavios() {
   const cancelar = useCancelarEscala(porto.id)
   const [janela, setJanela] = useState<Janela | null>(null)
 
+  const acoes = podeOperar
+    ? (escala: Escala) => (
+        <>
+          <Botao
+            variante="secundario"
+            tamanho="pequeno"
+            aria-label={t('geral.editarItem', { nome: escala.navio.nome })}
+            onClick={() => setJanela({ tipo: 'editar', escala })}
+          >
+            {t('geral.editar')}
+          </Botao>
+          <Botao
+            variante="secundario"
+            tamanho="pequeno"
+            aria-label={t('navios.cancelarNavio', { nome: escala.navio.nome })}
+            onClick={() => {
+              cancelar.reset()
+              setJanela({ tipo: 'cancelar', escala })
+            }}
+          >
+            {t('navios.cancelar')}
+          </Botao>
+        </>
+      )
+    : undefined
+
+  const tabela = (legenda: string, itens: Escala[]) => (
+    <Tabela
+      legenda={legenda}
+      itens={itens}
+      chave={(escala) => escala.id}
+      nomeDoItem={nomeDoNavio}
+      colunas={[
+        { nome: t('geral.navio'), valor: navio },
+        { nome: t('geral.carga'), valor: carga, resumo: 'linha' },
+        {
+          nome: t('navios.mercadoria'),
+          valor: (e) => e.anuncio?.mercadorias || t('geral.naoInformada'),
+        },
+        {
+          nome: t('navios.destinoNoPortoTitulo'),
+          valor: (e) => e.anuncio?.berco || t('geral.naoInformado'),
+        },
+        { nome: t('navios.calado'), valor: calado, resumo: 'lado' },
+        { nome: t('eventos.CHEGADA.nome'), valor: chegada, resumo: 'lado' },
+        { nome: t('navios.oQueFalta'), valor: oQueFalta },
+      ]}
+      acoes={acoes}
+    />
+  )
+
   return (
     <Pagina
       titulo={t('menu.navios')}
@@ -48,54 +101,25 @@ export function PaginaDeNavios() {
           fila.length + esperadas.length === 0 ? (
             <Vazio>{t('navios.nenhum')}</Vazio>
           ) : (
-            <Tabela
-              legenda={t('navios.legenda')}
-              itens={[...fila, ...esperadas]}
-              chave={(escala: Escala) => escala.id}
-              colunas={[
-                { nome: t('geral.navio'), valor: navio },
-                { nome: 'IMO', valor: (e) => e.navio.imo ?? t('geral.naoInformado') },
-                { nome: t('navios.comprimento'), valor: (e) => comprimento(e.navio.comprimento_m) },
-                { nome: t('navios.calado'), valor: calado },
-                { nome: t('geral.carga'), valor: carga },
+            <ListaPorSituacao
+              legenda={t('navios.situacoes')}
+              nomeDoNavio={nomeDoNavio}
+              situacoes={[
                 {
-                  nome: t('navio.destino'),
-                  valor: (e) => e.carga.destino || t('geral.naoInformado'),
+                  id: 'fila',
+                  nome: t('navios.naFila'),
+                  itens: fila as Escala[],
+                  vazio: t('navios.nenhumNaFila'),
+                  tabela: (itens) => tabela(t('navios.naFilaLegenda'), itens),
                 },
-                { nome: t('eventos.CHEGADA.nome'), valor: chegada },
                 {
-                  nome: t('eventos.ATRACACAO.nome'),
-                  valor: (e) => nomeDoTipoDeAtracacao(e.tipo_de_atracacao),
+                  id: 'esperados',
+                  nome: t('movimentacao.esperados'),
+                  itens: esperadas,
+                  vazio: t('navios.nenhumEsperado'),
+                  tabela: (itens) => tabela(t('navios.esperadosLegenda'), itens),
                 },
-                { nome: t('navios.anuencias'), valor: anuencias },
               ]}
-              acoes={
-                podeOperar
-                  ? (escala) => (
-                      <>
-                        <Botao
-                          variante="secundario"
-                          tamanho="pequeno"
-                          aria-label={t('geral.editarItem', { nome: escala.navio.nome })}
-                          onClick={() => setJanela({ tipo: 'editar', escala })}
-                        >
-                          {t('geral.editar')}
-                        </Botao>
-                        <Botao
-                          variante="secundario"
-                          tamanho="pequeno"
-                          aria-label={t('navios.cancelarNavio', { nome: escala.navio.nome })}
-                          onClick={() => {
-                            cancelar.reset()
-                            setJanela({ tipo: 'cancelar', escala })
-                          }}
-                        >
-                          {t('navios.cancelar')}
-                        </Botao>
-                      </>
-                    )
-                  : undefined
-              }
             />
           )
         }
@@ -131,21 +155,33 @@ export function PaginaDeNavios() {
   )
 }
 
-function anuencias({ anuencias }: Escala): string {
-  const faltam = ANUENTES.length - anuencias.length
-  return faltam > 0 ? t('navios.faltam', { total: faltam }) : t('navios.completas')
+const nomeDoNavio = (escala: Escala) => escala.navio.nome
+
+/** O que ainda impede o navio de atracar, por não ter sido informado ou liberado. */
+function oQueFalta({ navio, calado_m, a_completar, anuencias }: Escala): string {
+  const pendentes = ANUENTES.length - anuencias.length
+  const faltas = [
+    a_completar && !navio.capacidade && t('navios.capacidade'),
+    a_completar && calado_m === null && t('navios.calado'),
+    a_completar && navio.comprimento_m === null && t('navios.comprimento'),
+    pendentes > 0 && t('navios.faltamAnuencias', { total: pendentes, todas: ANUENTES.length }),
+  ].filter(Boolean)
+  return faltas.join(', ') || t('navios.nada')
 }
 
-const oQueFalta = (capacidade: number | null | undefined, calado: number | null) =>
-  [!capacidade && t('navios.faltaCapacidade'), calado === null && t('navios.faltaCalado')]
-    .filter(Boolean)
-    .join(`${t('navios.separador')} `) || t('navios.faltaComprimento')
-
-function navio({ navio, calado_m, a_completar }: Escala): ReactNode {
+function navio({ navio, tipo_de_atracacao }: Escala): ReactNode {
   return (
     <>
       {navio.nome}
-      {a_completar && <Detalhe>{oQueFalta(navio.capacidade, calado_m)}</Detalhe>}
+      <span className="block font-normal text-sm text-suave max-md:group-not-data-aberta/linha:hidden">
+        {navio.imo ? t('navios.imo', { numero: navio.imo }) : t('navios.semImo')},{' '}
+        {navio.comprimento_m === null
+          ? t('fila.semComprimento').toLowerCase()
+          : comprimento(navio.comprimento_m)}
+      </span>
+      {tipo_de_atracacao !== 'SEQUENCIAL' && (
+        <Detalhe>{nomeDoTipoDeAtracacao(tipo_de_atracacao)}</Detalhe>
+      )}
     </>
   )
 }
@@ -170,8 +206,7 @@ function carga({ carga, volume_estimado, anuncio }: Escala): ReactNode {
   return (
     <>
       {descrever(carga, volume_estimado)}
-      {anuncio && <Detalhe>{anuncio.mercadorias}</Detalhe>}
-      {anuncio?.berco && <Detalhe>{t('navios.destinoNoPorto', { berco: anuncio.berco })}</Detalhe>}
+      {carga.destino && <Detalhe>{t('navios.para', { destino: carga.destino })}</Detalhe>}
       {informada && (
         <Detalhe>
           {t('navios.portoInforma', { valor: descrever(informada, informada.volume_estimado) })}
@@ -193,8 +228,4 @@ function chegada({ situacao, chegou_em, chegada_prevista, anuncio }: Escala): Re
       {informada && <Detalhe>{t('navios.portoInforma', { valor: momento(informada) })}</Detalhe>}
     </>
   )
-}
-
-function Detalhe({ children }: { children: ReactNode }) {
-  return <span className="block font-normal text-sm text-suave">{children}</span>
 }

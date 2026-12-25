@@ -44,13 +44,13 @@ test.each(['navios', 'movimentacao'])(
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const porto = comPorto({ fila: [escala('Aurora')] })
     abrir(`/portos/santos/${tela}`)
-    expect(await screen.findByRole('cell', { name: 'Aurora' })).toBeVisible()
+    expect(await screen.findByRole('cell', { name: /^Aurora/ })).toBeVisible()
 
     porto.dados = painel({ fila: [escala('Boreal')] })
     await passarUmMinuto()
 
-    expect(await screen.findByRole('cell', { name: 'Boreal' })).toBeVisible()
-    expect(screen.queryByRole('cell', { name: 'Aurora' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: /^Boreal/ })).toBeVisible()
+    expect(screen.queryByRole('cell', { name: /^Aurora/ })).not.toBeInTheDocument()
   },
 )
 
@@ -79,13 +79,13 @@ test('voltar à aba atualiza os dados e o perfil de quem está conectado', async
   const porto = comPorto({ fila: [escala('Aurora')] })
   servidor.use(http.get(`${API}/sessao`, () => HttpResponse.json(usuario)))
   abrir('/portos/santos/navios')
-  expect(await screen.findByRole('cell', { name: 'Aurora' })).toBeVisible()
+  expect(await screen.findByRole('cell', { name: /^Aurora/ })).toBeVisible()
 
   usuario = { ...marina, perfil: 'CONSULTA' }
   porto.dados = painel({ fila: [escala('Boreal')] })
   await voltarAAba()
 
-  expect(await screen.findByRole('cell', { name: 'Boreal' })).toBeVisible()
+  expect(await screen.findByRole('cell', { name: /^Boreal/ })).toBeVisible()
   expect(await screen.findByText(/Sua conta é só para consulta/)).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Incluir navio' })).not.toBeInTheDocument()
 })

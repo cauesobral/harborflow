@@ -42,6 +42,7 @@ export function PaginaDeBercos() {
               legenda={t('bercos.legenda')}
               itens={bercos}
               chave={(berco) => berco.id}
+              nomeDoItem={(berco) => berco.identificador}
               colunas={[
                 { nome: t('geral.berco'), valor: (b) => b.identificador },
                 {
@@ -56,7 +57,7 @@ export function PaginaDeBercos() {
                   nome: t('bercos.cargas'),
                   valor: (b) => b.tipos_carga.map((tipo) => nomeDaCarga(tipo)).join(', '),
                 },
-                { nome: t('geral.situacao'), valor: situacao },
+                { nome: t('geral.situacao'), valor: situacao, resumo: 'linha' },
               ]}
               acoes={(berco) => (
                 <>
