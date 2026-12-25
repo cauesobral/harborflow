@@ -12,6 +12,7 @@ let inicios: string[]
 let recebidos: unknown[]
 // O site inicia o script uma só vez, então o retorno vale para todos os testes
 let escolherConta: (credencial: string) => void
+let clicarNoBotao: () => void
 
 /** Faz o papel do script do Google, que o jsdom não baixa. */
 beforeEach(() => {
@@ -26,7 +27,8 @@ beforeEach(() => {
           inicios.push(client_id)
           escolherConta = (credential) => callback({ credential })
         },
-        renderButton: () => {
+        renderButton: (_, { click_listener }) => {
+          clicarNoBotao = click_listener
           desenhos++
         },
       },
@@ -82,7 +84,10 @@ test('entra com a conta escolhida no Google', async () => {
   abrir('/login')
   await vi.waitFor(() => expect(desenhos).toBe(1))
 
+  act(() => clicarNoBotao())
+  expect(screen.getByText(/permita pop-ups/)).toBeVisible()
   act(() => escolherConta('credencial'))
+  expect(screen.queryByText(/permita pop-ups/)).not.toBeInTheDocument()
 
   expect(await screen.findByText(/Sua conta é só para consulta/)).toBeVisible()
   expect(recebidos).toEqual([{ credencial: 'credencial' }])

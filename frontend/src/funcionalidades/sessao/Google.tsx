@@ -16,7 +16,13 @@ type Identidade = {
   }) => void
   renderButton: (
     elemento: HTMLElement,
-    opcoes: { type: 'standard'; text: 'continue_with'; width: number; locale: string },
+    opcoes: {
+      type: 'standard'
+      text: 'continue_with'
+      width: number
+      locale: string
+      click_listener: () => void
+    },
   ) => void
 }
 
@@ -60,9 +66,11 @@ function carregar(clienteId: string): Promise<Identidade> {
 
 function BotaoDoGoogle({
   clienteId,
+  aoClicar,
   aoEntrar,
 }: {
   clienteId: string
+  aoClicar: () => void
   aoEntrar: (credencial: string) => void
 }) {
   const lugar = useRef<HTMLDivElement>(null)
@@ -88,6 +96,7 @@ function BotaoDoGoogle({
             text: 'continue_with',
             width: Math.min(elemento.clientWidth, LARGURA_MAXIMA),
             locale: 'pt-BR',
+            click_listener: aoClicar,
           })
         }
         redesenhar()
@@ -100,7 +109,7 @@ function BotaoDoGoogle({
       window.removeEventListener('resize', redesenhar)
       elemento.replaceChildren()
     }
-  }, [clienteId, aoEntrar])
+  }, [clienteId, aoClicar, aoEntrar])
 
   return (
     <>
@@ -122,12 +131,27 @@ function BotaoDoGoogle({
  */
 export function useGoogle(clienteId: string | null | undefined) {
   const { mutate, reset, error, variables, isPending } = useEntrarComGoogle()
-  const [aoEntrar] = useState(() => (credencial: string) => mutate({ credencial }))
+  // O Google não avisa quando a janela é bloqueada ou fechada: sem isto, o clique parece não
+  // fazer nada
+  const [clicou, setClicou] = useState(false)
+  const [aoClicar] = useState(() => () => {
+    reset()
+    setClicou(true)
+  })
+  const [aoEntrar] = useState(() => (credencial: string) => {
+    setClicou(false)
+    mutate({ credencial })
+  })
   const temConta = error instanceof ErroDaApi && error.status === 409
 
   const botao: ReactNode = clienteId && (
     <div className="grid gap-2" aria-busy={isPending}>
-      <BotaoDoGoogle clienteId={clienteId} aoEntrar={aoEntrar} />
+      <BotaoDoGoogle clienteId={clienteId} aoClicar={aoClicar} aoEntrar={aoEntrar} />
+      <p role="status" className="text-suave empty:hidden">
+        {isPending && 'Entrando…'}
+        {clicou &&
+          'Escolha a conta na janela do Google. Se ela não abriu, permita pop-ups para este site e clique de novo.'}
+      </p>
       <MensagemDeErro>{error?.message}</MensagemDeErro>
     </div>
   )
