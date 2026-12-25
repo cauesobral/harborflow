@@ -1,6 +1,7 @@
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from contextlib import contextmanager
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -15,15 +16,12 @@ from app.dominio.movimentacao import Evento, HorarioInvalido
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
 from app.repositorios.bercos import RepositorioDeBercos
-from app.repositorios.escalas import FiltroDoHistorico, RepositorioDeEscalas
-from app.repositorios.importacoes import RepositorioDeImportacoes
+from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.navios import RepositorioDeNavios
-from app.servicos.cobertura import cobertura_do_porto
 from app.servicos.conversao import (
     campos_do_evento,
     com_andamento,
     com_mudanca_na_chegada,
-    com_ocupantes,
     para_berco,
     para_condicoes,
     para_escala,
@@ -46,8 +44,41 @@ ANUENTES = {
 REGISTRO_TARDIO = timedelta(hours=1)
 
 
+@dataclass(frozen=True, slots=True)
+class PedidoDeRegistro:
+    """Um evento que já aconteceu. Sem horário, aconteceu agora."""
+
+    evento: Evento
+    ocorrido_em: datetime | None
+    motivo: str | None
+    usuario_id: ObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class PedidoDeCorrecao:
+    """O horário certo de um evento já registrado."""
+
+    evento: Evento
+    ocorrido_em: datetime
+    motivo: str
+    usuario_id: ObjectId
+
+
+@dataclass(frozen=True, slots=True)
+class PedidoDeBerco:
+    """Levar um navio a um berço, da fila ou de outro berço. Sem horário, aconteceu agora."""
+
+    berco_id: ObjectId
+    ocorrido_em: datetime | None
+    motivo: str | None
+    praticos: int | None
+    rebocadores: int | None
+    usuario_id: ObjectId
+    politica: NomeDaPolitica | None = None
+
+
 class ServicoDeOperacao:
-    """Fila, atracações e painel de um porto."""
+    """Tudo o que altera uma escala: cadastro, eventos, atracação e mudança de berço."""
 
     def __init__(
         self,
@@ -55,31 +86,11 @@ class ServicoDeOperacao:
         bercos: RepositorioDeBercos,
         previsoes: ServicoDePrevisao,
         navios: RepositorioDeNavios,
-        importacoes: RepositorioDeImportacoes,
     ) -> None:
         self._escalas = escalas
         self._bercos = bercos
         self._previsoes = previsoes
         self._navios = navios
-        self._importacoes = importacoes
-
-    def listar(
-        self, porto_id: str, situacao: SituacaoDaEscala, pular: int, limite: int
-    ) -> list[Documento]:
-        return _com_andamento(self._escalas.listar(porto_id, situacao, pular, limite))
-
-    def historico(
-        self, porto_id: str, filtro: FiltroDoHistorico, pular: int, limite: int
-    ) -> dict[str, Any]:
-        escalas, total = self._escalas.historico(porto_id, filtro, pular, limite)
-        return {"total": total, "escalas": _com_andamento(escalas)}
-
-    def opcoes_do_historico(self, porto_id: str) -> dict[str, Any]:
-        return {
-            "navios": self._escalas.navios_do_historico(porto_id),
-            "bercos": self._bercos.listar(porto_id),
-            "cobertura": cobertura_do_porto(porto_id, self._escalas, self._importacoes),
-        }
 
     def incluir(
         self, porto_id: str, dados: Documento, usuario_id: ObjectId, agora: datetime
@@ -125,32 +136,29 @@ class ServicoDeOperacao:
         self,
         porto_id: str,
         escala_id: ObjectId,
-        evento: Evento,
-        ocorrido_em: datetime | None,
-        motivo: str | None,
-        usuario_id: ObjectId,
+        pedido: PedidoDeRegistro,
         agora: datetime,
     ) -> Documento:
         """Registra um evento que já aconteceu, na hora em que aconteceu."""
         escala = self._buscar(porto_id, escala_id)
-        em = _ao_minuto(ocorrido_em or agora)
-        self._conferir_evento(escala, evento, em, agora)
-        registro = novo_registro(evento, em, agora, usuario_id=usuario_id, motivo=motivo)
-        return self._gravar(escala, _mudancas(escala, evento, em, motivo), registro)
+        em = _ao_minuto(pedido.ocorrido_em or agora)
+        self._conferir_evento(escala, pedido.evento, em, agora)
+        registro = novo_registro(
+            pedido.evento, em, agora, usuario_id=pedido.usuario_id, motivo=pedido.motivo
+        )
+        return self._gravar(escala, _mudancas(escala, pedido.evento, em, pedido.motivo), registro)
 
     def corrigir(
         self,
         porto_id: str,
         escala_id: ObjectId,
-        evento: Evento,
-        ocorrido_em: datetime,
-        motivo: str,
-        usuario_id: ObjectId,
+        pedido: PedidoDeCorrecao,
         agora: datetime,
     ) -> Documento:
         """Troca o horário de um evento. O anterior continua no diário da escala."""
         escala = self._buscar(porto_id, escala_id)
-        em = _ao_minuto(ocorrido_em)
+        evento = pedido.evento
+        em = _ao_minuto(pedido.ocorrido_em)
         with _horario_conferido():
             anterior = para_linha_do_tempo(escala).conferir_correcao(evento, em, agora)
         campos = dict.fromkeys(campos_do_evento(escala, evento), em)
@@ -164,7 +172,12 @@ class ServicoDeOperacao:
                     continue
                 self._conferir_ocupacao(escala_id, atracacao)
         registro = novo_registro(
-            evento, em, agora, usuario_id=usuario_id, corrige=anterior, motivo=motivo
+            evento,
+            em,
+            agora,
+            usuario_id=pedido.usuario_id,
+            corrige=anterior,
+            motivo=pedido.motivo,
         )
         return self._gravar(escala, campos, registro)
 
@@ -172,8 +185,7 @@ class ServicoDeOperacao:
         self,
         porto: Documento,
         escala_id: ObjectId,
-        pedido: Documento,
-        operador_id: ObjectId,
+        pedido: PedidoDeBerco,
         agora: datetime,
     ) -> Documento:
         documento = self._buscar(porto["_id"], escala_id)
@@ -187,13 +199,16 @@ class ServicoDeOperacao:
             raise Conflito(
                 "O navio ainda não tem todas as anuências. Faltam: {orgaos}.", orgaos=orgaos
             )
-        em = _ao_minuto(pedido["ocorrido_em"] or agora)
-        atracacao = self._ocupar(porto, documento, Evento.ATRACACAO, pedido, em, operador_id, agora)
+        atracacao = self._ocupar(porto, documento, Evento.ATRACACAO, pedido, agora)
         return self._gravar(
             documento,
             {"situacao": SituacaoDaEscala.ATRACADA, "atracacao": atracacao},
             novo_registro(
-                Evento.ATRACACAO, em, agora, usuario_id=operador_id, motivo=pedido["motivo"]
+                Evento.ATRACACAO,
+                atracacao["inicio"],
+                agora,
+                usuario_id=pedido.usuario_id,
+                motivo=pedido.motivo,
             ),
         )
 
@@ -201,18 +216,15 @@ class ServicoDeOperacao:
         self,
         porto: Documento,
         escala_id: ObjectId,
-        pedido: Documento,
-        operador_id: ObjectId,
+        pedido: PedidoDeBerco,
         agora: datetime,
     ) -> Documento:
         """Leva um navio atracado a outro berço, antes ou depois de operar."""
         documento = self._buscar(porto["_id"], escala_id)
-        if (documento.get("atracacao") or {}).get("berco_id") == pedido["berco_id"]:
+        if (documento.get("atracacao") or {}).get("berco_id") == pedido.berco_id:
             raise Conflito("O navio já está neste berço.")
-        em = _ao_minuto(pedido["ocorrido_em"] or agora)
-        nova = self._ocupar(
-            porto, documento, Evento.MUDANCA_DE_BERCO, pedido, em, operador_id, agora
-        )
+        nova = self._ocupar(porto, documento, Evento.MUDANCA_DE_BERCO, pedido, agora)
+        em = nova["inicio"]
         anteriores = documento.get("atracacoes_anteriores", [])
         return self._gravar(
             documento,
@@ -221,7 +233,11 @@ class ServicoDeOperacao:
                 "atracacao": nova,
             },
             novo_registro(
-                Evento.MUDANCA_DE_BERCO, em, agora, usuario_id=operador_id, motivo=pedido["motivo"]
+                Evento.MUDANCA_DE_BERCO,
+                em,
+                agora,
+                usuario_id=pedido.usuario_id,
+                motivo=pedido.motivo,
             ),
         )
 
@@ -230,104 +246,48 @@ class ServicoDeOperacao:
         porto: Documento,
         documento: Documento,
         evento: Evento,
-        pedido: Documento,
-        em: datetime,
-        operador_id: ObjectId,
+        pedido: PedidoDeBerco,
         agora: datetime,
     ) -> Documento:
         """Confere se o navio pode entrar no berço e devolve a atracação a gravar."""
-        berco = self._bercos.por_id(porto["_id"], pedido["berco_id"])
+        berco = self._bercos.por_id(porto["_id"], pedido.berco_id)
         if berco is None:
             raise NaoEncontrado("Berço não encontrado.")
         if berco["em_manutencao"]:
             raise Conflito("O berço está em manutenção.")
         if ocupante := berco.get("ocupado_por"):
             raise Conflito("O berço está ocupado por {navio}.", navio=ocupante)
+        em = _ao_minuto(pedido.ocorrido_em or agora)
         self._conferir_evento(documento, evento, em, agora)
         escala = para_escala(documento)
         if not para_berco(berco).aceita(escala):
             raise DadosInvalidos("O berço não aceita a carga, o comprimento ou o calado do navio.")
         minimo = manobra_minima(escala.navio).praticos
-        if pedido["praticos"] is not None and pedido["praticos"] < minimo:
+        if pedido.praticos is not None and pedido.praticos < minimo:
             raise DadosInvalidos(
                 "O mínimo para este navio é de {minimo} prático(s).", minimo=minimo
             )
         condicoes = CondicoesDoPorto(clima=None, mare=None)
         if agora - em < REGISTRO_TARDIO:
-            condicoes = self._condicoes(porto, agora)
+            condicoes = para_condicoes(porto, *self._previsoes.obter(porto, agora))
         if bloqueios := condicoes.bloqueios(escala):
             motivos = tuple(MOTIVOS[bloqueio.fonte] for bloqueio in bloqueios)
             raise Conflito(
                 "As condições do porto impedem esta atracação agora: {motivos}.", motivos=motivos
             )
-        if evento == Evento.ATRACACAO and not pedido["motivo"]:
+        if evento == Evento.ATRACACAO and not pedido.motivo:
             self._conferir_ordem(porto, escala, para_berco(berco), em, condicoes)
         atracacao = nova_atracacao(
             berco,
             escala.carga.tipo,
             em,
-            operador_id=operador_id,
-            politica=pedido.get("politica"),
-            praticos=pedido["praticos"],
-            rebocadores=pedido["rebocadores"],
+            operador_id=pedido.usuario_id,
+            politica=pedido.politica,
+            praticos=pedido.praticos,
+            rebocadores=pedido.rebocadores,
         )
         self._conferir_ocupacao(documento["_id"], atracacao)
         return atracacao
-
-    def fila(self, porto: Documento, politica: NomeDaPolitica, agora: datetime) -> list[Documento]:
-        """Fila na ordem da política, com o risco e o tempo estimado de cada navio."""
-        porto_id = porto["_id"]
-        fila = self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA)
-        atracadas = self._escalas.atracadas_por_berco(porto_id)
-        bercos = _para_bercos(self._bercos.listar(porto_id), atracadas)
-        return _ordenar(fila, politica, self._condicoes(porto, agora), bercos)
-
-    def painel(self, porto: Documento, agora: datetime) -> dict[str, Any]:
-        porto_id = porto["_id"]
-        politica = NomeDaPolitica(porto["politica_padrao"])
-        fila = self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA)
-        atracadas = self._escalas.atracadas_por_berco(porto_id)
-        bercos = self._bercos.listar(porto_id)
-        bercos_do_dominio = _para_bercos(bercos, atracadas)
-        clima, mare = self._previsoes.obter(porto, agora)
-        condicoes = para_condicoes(porto, clima, mare)
-        sugestao = POLITICAS[politica].sugerir(
-            [para_escala(escala) for escala in fila],
-            bercos_do_dominio,
-            condicoes,
-        )
-        return {
-            "porto": porto,
-            "clima": clima
-            and condicoes.clima
-            and {
-                "vento_ms": condicoes.clima.vento_ms,
-                "chuva_mm": condicoes.clima.chuva_mm,
-                "cargas_paradas": condicoes.clima.cargas_paradas,
-                "nivel": condicoes.clima.nivel.name,
-                "obtido_em": clima["obtido_em"],
-            },
-            "mare": mare
-            and condicoes.mare
-            and {
-                "altura_m": condicoes.mare.altura_m,
-                "profundidade_disponivel_m": condicoes.mare.profundidade_disponivel_m,
-                "calado_maximo_m": condicoes.mare.calado_maximo_m,
-                "nivel": condicoes.mare.nivel.name,
-                "obtido_em": mare["obtido_em"],
-            },
-            "fila": _ordenar(fila, politica, condicoes, bercos_do_dominio),
-            "esperadas": _com_andamento(self._escalas.listar(porto_id, SituacaoDaEscala.ESPERADA)),
-            "bercos": com_ocupantes(bercos, atracadas),
-            "sugestao": sugestao
-            and {
-                "escala_id": sugestao[0].id,
-                "navio": sugestao[0].navio.nome,
-                "berco_id": sugestao[1].id,
-                "berco": sugestao[1].identificador,
-                "politica": politica,
-            },
-        }
 
     def _conferir_evento(
         self, escala: Documento, evento: Evento, em: datetime, agora: datetime
@@ -374,18 +334,11 @@ class ServicoDeOperacao:
             raise Conflito("O navio mudou enquanto você registrava. Atualize a tela.")
         return com_andamento(alterada)
 
-    def _condicoes(self, porto: Documento, agora: datetime) -> CondicoesDoPorto:
-        return para_condicoes(porto, *self._previsoes.obter(porto, agora))
-
     def _buscar(self, porto_id: str, escala_id: ObjectId) -> Documento:
         escala = self._escalas.por_id(porto_id, escala_id)
         if escala is None:
             raise NaoEncontrado("Escala não encontrada.")
         return escala
-
-
-def _com_andamento(escalas: list[Documento]) -> list[Documento]:
-    return [com_andamento(escala) for escala in escalas]
 
 
 def _ao_minuto(em: datetime) -> datetime:
@@ -433,35 +386,3 @@ def _horario_conferido() -> Iterator[None]:
         yield
     except HorarioInvalido as erro:
         raise DadosInvalidos(str(erro)) from erro
-
-
-def _para_bercos(bercos: list[Documento], atracadas: Mapping[ObjectId, Documento]) -> list[Berco]:
-    return [para_berco(berco, ocupado=berco["_id"] in atracadas) for berco in bercos]
-
-
-def _ordenar(
-    fila: list[Documento],
-    politica: NomeDaPolitica,
-    condicoes: CondicoesDoPorto,
-    bercos: list[Berco],
-) -> list[Documento]:
-    documentos = {str(escala["_id"]): escala for escala in fila}
-    escalas = [para_escala(escala) for escala in fila]
-    regra = POLITICAS[politica]
-    return [
-        {
-            **com_andamento(documentos[escala.id]),
-            "risco": condicoes.status(escala),
-            "bloqueios": [evento.fonte for evento in condicoes.bloqueios(escala)],
-            "cabe_no_porto": any(berco.comporta(escala) for berco in bercos),
-            "bercos_livres": [berco.id for berco in bercos if berco.aceita(escala)],
-            "anuencias_pendentes": escala.anuencias_pendentes,
-            "exige_motivo_em": [
-                berco.id
-                for berco in bercos
-                if berco.aceita(escala) and regra.preteridos(escala, berco, escalas, condicoes)
-            ],
-            "tempo_estimado_h": escala.tempo_estimado_h,
-        }
-        for escala in regra.ordenar(escalas)
-    ]

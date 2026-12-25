@@ -3,7 +3,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
 
-from app.dependencias import Operacao, Planos, PortoPermitido, UsuarioAtual
+from app.dependencias import Consultas, Operacao, Planos, PortoPermitido, UsuarioAtual
 from app.dominio.demurrage import Contrato
 from app.dominio.escala import SituacaoDaEscala
 from app.dominio.movimentacao import Evento
@@ -25,15 +25,16 @@ from app.esquemas.movimentacao import (
 from app.esquemas.painel import PainelSaida
 from app.esquemas.plano import ConsultaDaSimulacao, PlanoSaida, SimulacaoSaida
 from app.repositorios.escalas import FiltroDoHistorico
+from app.servicos.operacao import PedidoDeBerco, PedidoDeCorrecao, PedidoDeRegistro
 from app.servicos.plano import PedidoDeSimulacao
 
 rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
 
 
 @rotas.get("/painel", response_model=PainelSaida)
-def ver_painel(porto: PortoPermitido, operacao: Operacao) -> Any:
+def ver_painel(porto: PortoPermitido, consultas: Consultas) -> Any:
     """Condições do porto, navios esperados, fila, berços e próxima atracação sugerida."""
-    return operacao.painel(porto, datetime.now(UTC))
+    return consultas.painel(porto, datetime.now(UTC))
 
 
 @rotas.get("/plano", response_model=PlanoSaida)
@@ -60,22 +61,22 @@ def simular_atraso(
 
 @rotas.get("/fila", response_model=list[EscalaNaFila])
 def ver_fila(
-    porto: PortoPermitido, operacao: Operacao, politica: NomeDaPolitica | None = None
+    porto: PortoPermitido, consultas: Consultas, politica: NomeDaPolitica | None = None
 ) -> Any:
     """Prévia da fila com outra política, sem mudar a configuração do porto."""
     politica = politica or NomeDaPolitica(porto["politica_padrao"])
-    return operacao.fila(porto, politica, datetime.now(UTC))
+    return consultas.fila(porto, politica, datetime.now(UTC))
 
 
 @rotas.get("/escalas", response_model=list[EscalaDoHistorico])
 def listar_escalas(
     porto: PortoPermitido,
-    operacao: Operacao,
+    consultas: Consultas,
     situacao: SituacaoDaEscala = SituacaoDaEscala.NA_FILA,
     pagina: Pagina = 1,
     limite: Limite = 50,
 ) -> Any:
-    return operacao.listar(porto["_id"], situacao, (pagina - 1) * limite, limite)
+    return consultas.listar(porto["_id"], situacao, (pagina - 1) * limite, limite)
 
 
 @rotas.post("/escalas", response_model=EscalaSaida, status_code=status.HTTP_201_CREATED)
@@ -108,15 +109,13 @@ def registrar_evento(
     Responde 409 se o evento não couber na situação atual e 422 se o horário for futuro ou
     anterior ao do último evento.
     """
-    return operacao.registrar(
-        porto["_id"],
-        escala_id,
+    pedido = PedidoDeRegistro(
         entrada.evento,
         entrada.ocorrido_em,
         entrada.motivo_da_parada or entrada.motivo,
         usuario["_id"],
-        datetime.now(UTC),
     )
+    return operacao.registrar(porto["_id"], escala_id, pedido, datetime.now(UTC))
 
 
 @rotas.patch("/escalas/{escala_id}/eventos/{evento}", response_model=EscalaSaida)
@@ -129,15 +128,8 @@ def corrigir_evento(
     operacao: Operacao,
 ) -> Any:
     """Corrige o horário de um evento. O valor anterior continua em `registros`."""
-    return operacao.corrigir(
-        porto["_id"],
-        escala_id,
-        evento,
-        entrada.ocorrido_em,
-        entrada.motivo,
-        usuario["_id"],
-        datetime.now(UTC),
-    )
+    pedido = PedidoDeCorrecao(evento, entrada.ocorrido_em, entrada.motivo, usuario["_id"])
+    return operacao.corrigir(porto["_id"], escala_id, pedido, datetime.now(UTC))
 
 
 @rotas.post("/escalas/{escala_id}/mudanca-de-berco", response_model=EscalaSaida)
@@ -149,9 +141,15 @@ def mudar_de_berco(
     operacao: Operacao,
 ) -> Any:
     """Leva o navio atracado a outro berço, antes ou depois de operar."""
-    return operacao.mudar_de_berco(
-        porto, escala_id, dict(entrada), usuario["_id"], datetime.now(UTC)
+    pedido = PedidoDeBerco(
+        berco_id=entrada.berco_id,
+        ocorrido_em=entrada.ocorrido_em,
+        motivo=entrada.motivo,
+        praticos=entrada.praticos,
+        rebocadores=entrada.rebocadores,
+        usuario_id=usuario["_id"],
     )
+    return operacao.mudar_de_berco(porto, escala_id, pedido, datetime.now(UTC))
 
 
 @rotas.post("/atracacoes", response_model=EscalaSaida, status_code=status.HTTP_201_CREATED)
@@ -163,14 +161,21 @@ def atracar(
     Responde 409 se o berço estiver ocupado, se faltar uma anuência, se o vento ou a maré
     impedirem ou se o navio passar à frente de outro sem um motivo.
     """
-    return operacao.atracar(
-        porto, entrada.escala_id, dict(entrada), usuario["_id"], datetime.now(UTC)
+    pedido = PedidoDeBerco(
+        berco_id=entrada.berco_id,
+        ocorrido_em=entrada.ocorrido_em,
+        motivo=entrada.motivo,
+        praticos=entrada.praticos,
+        rebocadores=entrada.rebocadores,
+        usuario_id=usuario["_id"],
+        politica=entrada.politica,
     )
+    return operacao.atracar(porto, entrada.escala_id, pedido, datetime.now(UTC))
 
 
 @rotas.get("/historico", response_model=HistoricoSaida)
 def ver_historico(
-    porto: PortoPermitido, operacao: Operacao, consulta: Annotated[ConsultaDoHistorico, Query()]
+    porto: PortoPermitido, consultas: Consultas, consulta: Annotated[ConsultaDoHistorico, Query()]
 ) -> Any:
     """Navios que já chegaram ao porto, estejam onde estiverem, da chegada mais recente à mais
     antiga."""
@@ -183,10 +188,10 @@ def ver_historico(
         ate=consulta.ate,
     )
     pular = (consulta.pagina - 1) * consulta.limite
-    return operacao.historico(porto["_id"], filtro, pular, consulta.limite)
+    return consultas.historico(porto["_id"], filtro, pular, consulta.limite)
 
 
 @rotas.get("/historico/opcoes", response_model=OpcoesDoHistorico)
-def ver_opcoes_do_historico(porto: PortoPermitido, operacao: Operacao) -> Any:
+def ver_opcoes_do_historico(porto: PortoPermitido, consultas: Consultas) -> Any:
     """Navios e berços que podem ser escolhidos nos filtros do histórico."""
-    return operacao.opcoes_do_historico(porto["_id"])
+    return consultas.opcoes_do_historico(porto["_id"])

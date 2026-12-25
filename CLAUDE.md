@@ -117,6 +117,7 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 `rotas/` (HTTP) → `servicos/` (caso de uso) → `dominio/` (regras puras, sem banco nem HTTP), `repositorios/` (MongoDB) e `integracoes/` (Open-Meteo). `esquemas/` valida entrada e saída com Pydantic. O serviço busca os dados, entrega ao domínio para decidir e grava pelo repositório.
 
+- `ServicoDeConsultas` monta o que as telas de um porto mostram e não altera nenhuma escala; `ServicoDeOperacao` só altera. Quem muda uma escala recebe um pedido (`PedidoDeRegistro`, `PedidoDeCorrecao`, `PedidoDeBerco`), montado pela rota, no lugar de uma lista longa de parâmetros.
 - PyMongo **síncrono**, com rotas `def` comuns. Consultas escritas à mão, sem ODM como o Beanie, para que fiquem explícitas. Não use Motor, que foi descontinuado.
 - Classe abstrata só quando há mais de uma implementação. No domínio novo, atributos no lugar de getters e setters.
 - Rotas sob `/api/v1`.
