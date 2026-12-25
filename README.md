@@ -14,13 +14,13 @@
 
 **[Abrir a demonstração](https://harborflow-seven.vercel.app)**: clique em **Ver demonstração** na tela de login. Não pede cadastro nem senha.
 
-![Plano de berços do Porto de Santos: navios atracados e previsão dos próximos em cada berço, de 24 de dezembro a 1º de janeiro](docs/plano.png)
+![Plano de berços do Porto de Santos: navios atracados e previsão dos próximos em cada berço, a partir de 25 de dezembro](docs/plano.png)
 
 O HarborFlow reúne os navios esperados, na fila e atracados que os portos de Santos e Paranaguá publicam, a previsão de clima e maré e as regras de atracação. Com isso, sugere a próxima atracação, prevê a ocupação dos berços e mostra o efeito de um atraso antes que ele aconteça.
 
 > Projeto aplicável apenas a portos que mantêm um itinerário oficial de chegada de navios.
 
-Os navios das imagens são reais, lidos das listas do Porto de Santos em 24 de dezembro de 2026. O que o porto não publica aparece como "não informado", e o que o sistema calcula, como "estimado".
+Os navios das imagens são reais, lidos das listas do Porto de Santos em 25 de dezembro de 2026. O que o porto não publica aparece como "não informado", e o que o sistema calcula, como "estimado".
 
 ## O que ele faz
 
@@ -38,7 +38,11 @@ Os navios das imagens são reais, lidos das listas do Porto de Santos em 24 de d
 - **Controla o acesso por perfil**: administrador, operador de um porto, consulta e visitante. Dá para entrar com senha ou com o Google.
 - **Funciona em português, inglês, espanhol, chinês e árabe**, com a troca pela bandeira no canto superior direito ou no fim da tela de login.
 
-![Simulador: um atraso de 24 horas no HYUNDAI FAITH atrasaria outros quatro navios, 96 horas no total; com o plano ajustado, nenhum outro navio atrasa](docs/simulador.png)
+![Simulador: um atraso de 24 horas no RI GUAN FENG atrasaria outros três navios; com o plano ajustado, nenhum outro navio atrasa](docs/simulador.png)
+
+Em árabe, a página inteira se inverte, para ser lida da direita para a esquerda:
+
+![Painel do Porto de Santos em árabe, com o menu e os berços da direita para a esquerda](docs/painel-em-arabe.png)
 
 ## Arquitetura
 
@@ -66,7 +70,7 @@ A API é dividida em camadas: as rotas recebem o HTTP, os serviços conduzem cad
 | Segurança | JWT em cookie `HttpOnly`, Argon2, reCAPTCHA, entrada com o Google | [Acesso](backend/README.md#acesso) |
 | Monitoramento | Prometheus, Grafana, [página de status](https://harborflow-seven.vercel.app/status) | [Monitoramento](backend/README.md#monitoramento) |
 | Testes | pytest, Vitest, Playwright, axe | Rodam no GitHub Actions a cada push |
-| Qualidade | Ruff, Biome, SonarQube Cloud | [Análise do projeto](https://sonarcloud.io/project/overview?id=cauesobral_harborflow) |
+| Qualidade | Ruff, mypy, Biome, SonarQube Cloud | [Análise do projeto](https://sonarcloud.io/project/overview?id=cauesobral_harborflow) |
 | Publicação | Docker, Vercel e MongoDB Atlas | [`docs/publicacao.md`](docs/publicacao.md) |
 
 ## Decisões técnicas
