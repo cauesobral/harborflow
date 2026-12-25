@@ -44,7 +44,7 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
         {/* No celular, o nome fica só para leitores de tela */}
         <span className="sr-only sm:not-sr-only">
           <span className="sr-only">Conta de</span>{' '}
-          <span className="block max-w-40 truncate">{conta.nome_usuario}</span>
+          <span className="block max-w-40 truncate xl:max-2xl:max-w-16">{conta.nome_usuario}</span>
         </span>
         <svg
           aria-hidden="true"

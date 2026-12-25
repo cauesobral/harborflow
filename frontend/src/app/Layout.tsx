@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import type { Conta, Perfil, Porto } from '@/api/cliente'
 import { Consulta } from '@/componentes/Estados'
@@ -60,27 +61,39 @@ function Cabecalho({ porto, portos, usuario }: { porto: Porto; portos: Porto[]; 
   useImportacao(porto.id)
   const pagina = useLocation().pathname.split('/').slice(3).join('/')
   const administrador = usuario.perfil === 'ADMINISTRADOR'
+  const paginas = PAGINAS.filter((p) => administrador || !p.soAdministrador)
+  // Os links se espalham até este limite. Em telas médias ele encolhe, para que fiquem no meio:
+  // 59rem é o que o porto, o sino, a conta e o idioma ocupam, contado dos dois lados
+  const n = paginas.length
+  const largura = {
+    '--largura-do-menu': `clamp(${n * 6}rem, 100vw - 59rem, ${n * 7.5}rem)`,
+  } as CSSProperties
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5">
-      <Link to="painel">
-        <img src="/logo.svg" alt="HarborFlow, ir ao painel" className="h-12 sm:h-16" />
+    <header
+      style={largura}
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 xl:grid xl:grid-cols-[1fr_minmax(auto,var(--largura-do-menu))_1fr]"
+    >
+      <Link to="painel" className="xl:justify-self-start">
+        <img src="/logo.svg" alt="HarborFlow, ir ao painel" className="h-12 max-w-none sm:h-16" />
       </Link>
       <nav
         aria-label="Principal"
-        className="order-last flex w-full gap-1 overflow-x-auto p-1 xl:order-none xl:w-auto xl:flex-1"
+        className="order-last w-full overflow-x-auto p-1 xl:order-none xl:overflow-visible"
       >
-        {PAGINAS.filter((p) => administrador || !p.soAdministrador).map(({ caminho, nome }) => (
-          <NavLink
-            key={caminho}
-            to={caminho}
-            className="rounded-md px-3 py-2.5 font-medium md:max-2xl:px-2 hover:bg-creme aria-[current=page]:bg-creme aria-[current=page]:shadow-[inset_0_-3px_var(--color-laranja)]"
-          >
-            {nome}
-          </NavLink>
-        ))}
+        <div className="mx-auto flex max-w-(--largura-do-menu) justify-between gap-1">
+          {paginas.map(({ caminho, nome }) => (
+            <NavLink
+              key={caminho}
+              to={caminho}
+              className="rounded-md px-3 py-2.5 font-medium md:max-2xl:px-2 hover:bg-creme aria-[current=page]:bg-creme aria-[current=page]:shadow-[inset_0_-3px_var(--color-laranja)]"
+            >
+              {nome}
+            </NavLink>
+          ))}
+        </div>
       </nav>
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-1 text-suave sm:gap-3">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-1 text-suave sm:gap-3 xl:flex-nowrap xl:max-2xl:gap-1.5">
         {portos.length > 1 ? (
           <select
             aria-label="Porto"
