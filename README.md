@@ -14,19 +14,21 @@
 
 **[Abrir a demonstração](https://harborflow-seven.vercel.app)**: clique em **Ver demonstração** na tela de login. Não pede cadastro nem senha.
 
-![Plano de berços do Porto de Santos: previsão de quais navios ocupam cada um dos nove berços, de 25 de dezembro a 1º de janeiro](docs/plano.png)
+![Plano de berços do Porto de Santos: navios atracados e previsão dos próximos em cada berço, de 24 de dezembro a 1º de janeiro](docs/plano.png)
 
-O HarborFlow reúne os navios anunciados pelos portos de Santos e Paranaguá, a previsão de clima e maré e as regras de atracação. Com isso, sugere a próxima atracação, prevê a ocupação dos berços e mostra o efeito de um atraso antes que ele aconteça.
+O HarborFlow reúne os navios esperados, na fila e atracados que os portos de Santos e Paranaguá publicam, a previsão de clima e maré e as regras de atracação. Com isso, sugere a próxima atracação, prevê a ocupação dos berços e mostra o efeito de um atraso antes que ele aconteça.
 
 > Projeto aplicável apenas a portos que mantêm um itinerário oficial de chegada de navios.
 
-Os navios das imagens são os que os dois portos anunciaram em 25 de dezembro de 2026.
+Os navios das imagens são reais, lidos das listas do Porto de Santos em 24 de dezembro de 2026. O que o porto não publica aparece como "não informado", e o que o sistema calcula, como "estimado".
 
 ## O que ele faz
 
+![Painel do Porto de Santos: berços com os navios atracados, maré, vento e chuva](docs/painel.png)
+
 - **Sugere a próxima atracação** pelo tipo de atracação e pela ordem de chegada. Passar um navio à frente de outro exige um motivo, que fica registrado.
 - **Impede atracações inseguras ou irregulares**: vento acima do limite do porto, pouca água sob a quilha, berço incompatível ou falta de uma das seis anuências.
-- **Importa os navios esperados** das listas públicas dos portos, sem desfazer o que o operador corrigiu.
+- **Importa os navios esperados, fundeados e atracados** das listas públicas dos portos, sem desfazer o que o operador registrou.
 - **Registra cada etapa com a hora real**, da chegada à saída, com paradas, mudança de berço e produtividade. As correções ficam em um diário que não pode ser editado.
 - **Prevê a ocupação dos berços** nos próximos dias.
 - **Simula atrasos**: mostra quais navios são afetados, sugere outra ordem ou outro berço e estima a demurrage, o custo de passar do tempo contratado.
@@ -34,7 +36,7 @@ Os navios das imagens são os que os dois portos anunciaram em 25 de dezembro de
 - **Gera planilhas do histórico** em segundo plano e avisa quando ficam prontas.
 - **Controla o acesso por perfil**: administrador, operador de um porto, consulta e visitante. Dá para entrar com senha ou com o Google.
 
-![Simulador: um atraso de 48 horas no BAO NING LING atrasaria outros sete navios, 384 horas no total; com o plano ajustado, nenhum outro navio atrasa](docs/simulador.png)
+![Simulador: um atraso de 24 horas no HYUNDAI FAITH atrasaria outros quatro navios, 96 horas no total; com o plano ajustado, nenhum outro navio atrasa](docs/simulador.png)
 
 ## Arquitetura
 
@@ -46,7 +48,7 @@ flowchart LR
     fila --> consumidor["Consumidores<br/>geram as planilhas"]
     consumidor --> banco
     api --> meteo["Open-Meteo<br/>clima e maré"]
-    api --> portos["Santos e Paranaguá<br/>navios esperados"]
+    api --> portos["Santos e Paranaguá<br/>navios e berços"]
     prometheus["Prometheus"] -->|coleta métricas| api
     grafana["Grafana"] --> prometheus
 ```
@@ -83,7 +85,7 @@ docker compose up --build -d
 docker compose exec api python -m scripts.criar_admin admin   # escolha a senha
 ```
 
-Abra http://localhost:8080 e entre como `admin`. Os dois portos já vêm com berços de demonstração, e os navios são lidos das listas oficiais quando o site abre.
+Abra http://localhost:8080 e entre como `admin`. Os dois portos já vêm com os berços oficiais, e os navios são lidos das listas públicas quando o site abre.
 
 | Endereço | O que é |
 |---|---|
@@ -97,6 +99,8 @@ Para ver também os gráficos do Grafana, em http://localhost:3000, sem senha:
 ```bash
 docker compose --profile monitoramento up -d
 ```
+
+![Painel do Grafana: situação de cada parte do sistema, navios na fila e berços ocupados por porto, idade da lista de navios e acessos](docs/monitoramento.png)
 
 Para desenvolver e rodar os testes, veja os guias da [API](backend/README.md#desenvolver) e do [site](frontend/README.md#desenvolver).
 
@@ -115,9 +119,9 @@ Para desenvolver e rodar os testes, veja os guias da [API](backend/README.md#des
 
 ## Limitações
 
-- Os berços são de demonstração, e a profundidade dos canais é aproximada. O sistema não serve para navegação.
+- A profundidade dos canais é aproximada, e a previsão de maré é um modelo. O sistema não serve para navegação.
 - Santos e Paranaguá não oferecem uma API oficial, então os navios são lidos das páginas públicas. Se uma página mudar de formato, ficam os últimos navios importados até o leitor ser ajustado.
-- As listas não trazem todos os dados. Um navio sem capacidade informada só atraca depois que o operador a preenche.
+- As listas não trazem todos os dados. Santos, por exemplo, não publica a hora em que cada navio atracou ou saiu. Um navio na fila sem capacidade ou medidas só pode ser atracado pelo sistema depois que o operador as preenche.
 
 ## Melhorias futuras
 
