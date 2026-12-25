@@ -27,5 +27,5 @@ class Contrato:
         return max(excedente / timedelta(days=1), 0.0) * self.valor_por_dia
 
 
-def tem_estadia(carga: TipoCarga) -> bool:
+def tem_estadia(carga: TipoCarga | None) -> bool:
     return carga not in SEM_ESTADIA

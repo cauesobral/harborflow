@@ -11,7 +11,7 @@ class Berco:
     calado_max_m: float | None = None  # no nível de redução, sem contar com a maré
     ocupado: bool = False
     em_manutencao: bool = False
-    id: str | None = None
+    id: str = ""  # vazio só fora do banco, como nos testes
 
     @property
     def disponivel(self) -> bool:

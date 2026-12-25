@@ -16,6 +16,7 @@ from itertools import groupby
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from bson import ObjectId
 from pymongo import DeleteOne, InsertOne, ReplaceOne
 from pymongo.database import Database
 
@@ -57,8 +58,8 @@ def importar(banco: Database[Documento], pasta: Path = PASTA) -> tuple[int, int]
     cadastro = RepositorioDeNavios(banco).por_imos(
         list({linhas[0]["imo"] for linhas in estadias if linhas[0]["imo"]})
     )
-    importadas = {}
-    acompanhadas = {}
+    importadas: dict[tuple[str, str], ObjectId] = {}
+    acompanhadas: dict[tuple[str, str], ObjectId] = {}
     chegadas: dict[tuple[str, str], list[datetime]] = {}
     for escala in banco["escalas"].find():
         importacao = escala.get("importacao", {})

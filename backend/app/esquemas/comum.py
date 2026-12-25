@@ -3,17 +3,17 @@ from typing import Annotated
 from bson import ObjectId
 from fastapi import Query
 from pydantic import (
-    AfterValidator,
     BaseModel,
     BeforeValidator,
     ConfigDict,
     Field,
+    PlainValidator,
     WithJsonSchema,
 )
 
 
-def _ler_id(valor: str) -> ObjectId:
-    if not ObjectId.is_valid(valor):
+def _ler_id(valor: object) -> ObjectId:
+    if not isinstance(valor, str) or not ObjectId.is_valid(valor):
         raise ValueError("identificador inválido")
     return ObjectId(valor)
 
@@ -23,7 +23,7 @@ IdDoBanco = Annotated[
 ]
 """ObjectId na saída, escrito como texto no JSON."""
 
-IdRecebido = Annotated[str, AfterValidator(_ler_id), WithJsonSchema({"type": "string"})]
+IdRecebido = Annotated[ObjectId, PlainValidator(_ler_id), WithJsonSchema({"type": "string"})]
 """Texto recebido na URL, convertido em ObjectId."""
 
 Texto = Annotated[str, Field(min_length=1, max_length=100)]

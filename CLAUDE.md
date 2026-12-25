@@ -44,6 +44,7 @@ uv run python -m app.consumidor             # em outro terminal, para gerar os r
 # verificações, as mesmas do CI
 uv run ruff check .
 uv run ruff format --check .
+uv run mypy                          # confere os tipos
 uv run pytest                        # precisa do banco no ar; sem o RabbitMQ, pula a fila
 uv run pytest tests/dominio          # só as regras, sem precisar do banco
 ```
@@ -276,7 +277,7 @@ Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no me
 
 - Back-end em FastAPI, em camadas, com MongoDB (Atlas gratuito em produção) e PyMongo.
 - SonarQube Cloud, no plano gratuito, para qualidade e cobertura.
-- pytest, Ruff e GitHub Actions no back-end; os testes de `desktop/` continuam em `unittest`.
+- pytest, Ruff, mypy e GitHub Actions no back-end; os testes de `desktop/` continuam em `unittest`.
 - JWT + Argon2 para autenticação.
 - RabbitMQ com `pika` para os relatórios: Docker em desenvolvimento, CloudAMQP gratuito em produção.
 - Front-end separado do back-end, em React + TypeScript.

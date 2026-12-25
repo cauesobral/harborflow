@@ -38,5 +38,5 @@ def _entrada_invalida(_: Request, erro: RequestValidationError) -> JSONResponse:
 
 
 def registrar_erros(app: FastAPI) -> None:
-    app.add_exception_handler(ErroDeNegocio, _erro_de_negocio)
-    app.add_exception_handler(RequestValidationError, _entrada_invalida)
+    app.exception_handler(ErroDeNegocio)(_erro_de_negocio)
+    app.exception_handler(RequestValidationError)(_entrada_invalida)

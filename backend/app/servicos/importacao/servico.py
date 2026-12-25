@@ -88,15 +88,15 @@ class ServicoDeImportacao:
         com_imo = [anuncio for anuncio, _ in viagens if anuncio.imo]
         if com_imo:
             self._navios.completar(com_imo, agora)
-        cadastro = self._navios.por_imos([anuncio.imo for anuncio in com_imo])
+        cadastro = self._navios.por_imos([anuncio.imo for anuncio in com_imo if anuncio.imo])
         bercos = self._bercos_do_porto(porto_id, [anuncio for anuncio, _ in viagens], leitura)
 
         # Quem saiu libera o berço antes de o seguinte ocupá-lo
-        for escala in conhecidas:
-            if escala["_id"] not in reconhecidas:
-                self._sumiu(escala, agora)
+        for conhecida in conhecidas:
+            if conhecida["_id"] not in reconhecidas:
+                self._sumiu(conhecida, agora)
         for anuncio, escala in sorted(viagens, key=lambda viagem: _continua_no_berco(*viagem)):
-            navio = cadastro.get(anuncio.imo) or dados_do_navio(anuncio)
+            navio = cadastro.get(anuncio.imo or "") or dados_do_navio(anuncio)
             berco = bercos.get(anuncio.berco) if anuncio.berco else None
             try:
                 if escala is None:

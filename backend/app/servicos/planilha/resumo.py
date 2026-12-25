@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from math import ceil
 from pathlib import Path
+from typing import Any
 
 from xlsxwriter.chart import Chart
 from xlsxwriter.format import Format
@@ -147,7 +148,7 @@ class _Escritor:
     def cabecalho(self, periodo: Periodo) -> None:
         novo = self._estilo.novo
         fundo = {"bg_color": Cor.CREME}
-        linhas = (
+        linhas: tuple[tuple[str, dict[str, Any], int], ...] = (
             ("", {}, 12),
             ("Relatório de navios", {"font_size": 22, "bold": True, "font_color": Cor.MARROM}, 32),
             (periodo.porto, {"font_size": 14, "bold": True}, 22),

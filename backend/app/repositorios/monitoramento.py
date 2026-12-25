@@ -26,7 +26,7 @@ class RepositorioDeMonitoramento:
         """Por porto e situação."""
         return self._contar("escalas", {"situacao": {"$in": list(ATIVAS)}}, "porto_id", "situacao")
 
-    def bercos(self) -> Counter[tuple[str, str]]:
+    def bercos(self) -> Counter[tuple[str, bool]]:
         """Por porto e se está em manutenção."""
         return self._contar("bercos", {}, "porto_id", "em_manutencao")
 

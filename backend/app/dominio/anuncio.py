@@ -144,7 +144,11 @@ def _mesma_viagem(uma: Anuncio, outra: Anuncio) -> bool:
     # Um navio só pode estar em um lugar do porto
     if uma.no_porto and outra.no_porto:
         return True
-    return bool(uma.data and outra.data) and abs(uma.data - outra.data) <= MESMA_VIAGEM
+    return (
+        uma.data is not None
+        and outra.data is not None
+        and abs(uma.data - outra.data) <= MESMA_VIAGEM
+    )
 
 
 def _juntar(anterior: Anuncio, anuncio: Anuncio) -> Anuncio:

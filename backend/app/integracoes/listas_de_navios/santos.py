@@ -139,7 +139,7 @@ class ListaDeSantos(ListaDeNavios):
                     chaves=chaves,
                     imo=imo,
                     nome=nome,
-                    comprimento_m=medidas and medidas.comprimento_m,
+                    comprimento_m=medidas.comprimento_m if medidas else None,
                     # O calado é de cada viagem
                     calado_m=medidas.calado_m
                     if medidas and set(chaves) & set(medidas.chaves)
@@ -174,7 +174,7 @@ def _lote_de_santos(mercadoria: str, peso: str, parcela: str) -> Lote | None:
     tipo = tipo_da_mercadoria(mercadoria)
     if tipo == TipoCarga.CONTEINERES:
         volume = float(max(round(volume / TONELADAS_POR_CONTEINER), 1))
-    return tipo and Lote(descricao(mercadoria), tipo, volume, parcela)
+    return Lote(descricao(mercadoria), tipo, volume, parcela) if tipo else None
 
 
 def _peso(texto: str) -> float:

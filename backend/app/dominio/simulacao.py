@@ -87,7 +87,7 @@ class Cenario:
         """Quanto menor, melhor: primeiro o custo, se há contrato, e depois as horas."""
         return self.demurrage or 0.0, self.atraso_total_h
 
-    def respeita(self, limites: Mapping[str | None, datetime]) -> bool:
+    def respeita(self, limites: Mapping[str, datetime]) -> bool:
         return all(
             i.depois.fim <= limites.get(i.depois.escala.id, i.depois.fim) for i in self.impactos
         )
@@ -159,7 +159,7 @@ def simular(
     return Simulacao(mantido, None if ajustado is mantido else ajustado, nova_chegada)
 
 
-def arrastados(situacao: Situacao, escala_id: str | None, de: datetime, para: datetime) -> int:
+def arrastados(situacao: Situacao, escala_id: str, de: datetime, para: datetime) -> int:
     """Quantos outros navios saem mais tarde se a chegada de um esperado passa de `de` a `para`.
 
     Compara com o plano de antes da mudança, com os berços e a ordem mantidos.
@@ -178,7 +178,7 @@ def arrastados(situacao: Situacao, escala_id: str | None, de: datetime, para: da
         antes.bercos,
         antes.livre_em,
         antes.agora,
-        {str(escala_id): max(para, situacao.agora)},
+        {escala_id: max(para, situacao.agora)},
     )
     return sum(o.fim > fim[o.escala.id] and o.escala.id != escala_id for o in depois)
 
@@ -206,7 +206,7 @@ def _trocas(ordem: Ordem, cenario: Cenario, bercos: Sequence[Berco]) -> Iterator
 
 
 def _comparar(
-    antes: Mapping[str | None, Ocupacao],
+    antes: Mapping[str, Ocupacao],
     depois: Iterable[Ocupacao],
     atrasado_id: str,
     nova_chegada: datetime | None,

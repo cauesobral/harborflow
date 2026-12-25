@@ -96,7 +96,7 @@ class Escala:
     na_fila_desde: datetime | None = None
     # Falso quando `chegou_em` é só uma aproximação, porque o porto não informou a hora
     chegada_conhecida: bool = True
-    id: str | None = None
+    id: str = ""  # vazio só fora do banco, como nos testes
 
     @property
     def posicao_na_fila(self) -> datetime:
@@ -114,4 +114,6 @@ class Escala:
 
     @property
     def tempo_estimado_h(self) -> float:
+        if self.carga.tipo is None or self.carga.volume is None:
+            raise ValueError("sem a carga, não há como estimar o tempo de operação")
         return self.carga.volume / TAXA_POR_HORA[self.carga.tipo]

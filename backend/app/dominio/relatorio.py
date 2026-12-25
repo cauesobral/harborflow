@@ -1,6 +1,6 @@
 """Situação de um relatório pedido e os números do período que ele cobre."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
@@ -73,7 +73,9 @@ class Resumo:
     por_situacao: Counter[SituacaoDaEscala] = field(default_factory=Counter)
     sem_carga: int = 0  # navios cuja carga ninguém publicou
     navios_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
-    volume_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
+    volume_por_carga: defaultdict[TipoCarga, float] = field(
+        default_factory=lambda: defaultdict(float)
+    )
     saidas_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
     chegadas: Counter[date] = field(default_factory=Counter)
     tem_estimativa: bool = False

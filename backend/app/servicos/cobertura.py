@@ -12,9 +12,12 @@ def cobertura_do_porto(
     """De que dias há todas as chegadas: os do histórico e os do acompanhamento das listas."""
     desde = escalas.acompanhado_desde(porto_id)
     importacao = importacoes.por_porto(porto_id) or {}
-    historico = {
-        campo: date.fromisoformat(importacao[campo])
-        for campo in ("historico_de", "historico_ate")
-        if importacao.get(campo)
-    }
-    return Cobertura(acompanhado_desde=desde and desde.astimezone(FUSO).date(), **historico)
+    return Cobertura(
+        acompanhado_desde=desde.astimezone(FUSO).date() if desde else None,
+        historico_de=_dia(importacao.get("historico_de")),
+        historico_ate=_dia(importacao.get("historico_ate")),
+    )
+
+
+def _dia(texto: str | None) -> date | None:
+    return date.fromisoformat(texto) if texto else None

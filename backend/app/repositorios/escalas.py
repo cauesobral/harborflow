@@ -97,7 +97,7 @@ class RepositorioDeEscalas:
             {"importacao.visto_desde": 1},
             sort=[("importacao.visto_desde", ASCENDING)],
         )
-        return primeira and primeira["importacao"]["visto_desde"]
+        return primeira["importacao"]["visto_desde"] if primeira else None
 
     def contar_sem_chegada(self, porto_id: str, de: datetime, ate: datetime) -> int:
         """Navios que estiveram no porto no período, mas sem a data de chegada publicada."""

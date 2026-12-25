@@ -78,7 +78,7 @@ def programar(
 
 def _disponibilidade(
     bercos: Sequence[Berco], livre_em: Mapping[str, datetime], agora: datetime
-) -> dict[str | None, datetime]:
+) -> dict[str, datetime]:
     return {
         berco.id: max(livre_em[berco.id] + INTERVALO_ENTRE_NAVIOS, agora)
         if berco.id in livre_em

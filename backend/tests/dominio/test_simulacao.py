@@ -32,7 +32,7 @@ def horas(numero: float) -> timedelta:
     return timedelta(hours=numero)
 
 
-def atrasos(cenario: Cenario) -> dict[str | None, float]:
+def atrasos(cenario: Cenario) -> dict[str, float]:
     return {i.depois.escala.id: i.atraso_h for i in cenario.impactos}
 
 

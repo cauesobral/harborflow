@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from datetime import datetime
+from functools import partial
 
 from app.dominio.anuncio import Anuncio, Leitura, Lote, juntar_viagens, tipo_da_mercadoria
 from app.dominio.escala import SituacaoDaEscala, TipoCarga, imo_valido
@@ -50,7 +51,7 @@ class ListaDeParanagua(ListaDeNavios):
                 # Sem acentos: a mesma coluna tem dois nomes, "Desatracação" e "Desatracacao"
                 nomes = [sem_acentos(coluna) for coluna in colunas]
                 tabela = [dict(zip(nomes, linha, strict=False)) for linha in linhas]
-                lidos = ler_todas(tabela, lambda linha, s=situacao: self._ler(linha, s))
+                lidos = ler_todas(tabela, partial(self._ler, situacao=situacao))
                 anuncios += lidos
                 if situacao == SituacaoDaEscala.ATRACADA:
                     com_carga = {anuncio.berco for anuncio in lidos}

@@ -28,16 +28,21 @@ class CargaDoHistorico(BaseModel):
 
 
 class AtracacaoDoHistorico(AtracacaoSaida):
-    berco_id: IdDoBanco | None = Field(description="Nulo se o berço não está no cadastro")
-    berco_identificador: str | None = Field(description="Nulo se nenhuma fonte o informou")
+    # Os `ignore` são porque a classe-mãe não aceita nulos nestes campos
+    berco_id: IdDoBanco | None = Field(  # type: ignore[assignment]
+        description="Nulo se o berço não está no cadastro"
+    )
+    berco_identificador: str | None = Field(  # type: ignore[assignment]
+        description="Nulo se nenhuma fonte o informou"
+    )
 
 
 class EscalaDoHistorico(EscalaSaida):
     """Como as outras, mas os navios importados dos dados abertos podem não ter carga e berço."""
 
-    carga: CargaDoHistorico
+    carga: CargaDoHistorico  # type: ignore[assignment]
     atracacao: AtracacaoDoHistorico | None = None
-    atracacoes_anteriores: list[AtracacaoDoHistorico] = Field([])
+    atracacoes_anteriores: list[AtracacaoDoHistorico] = Field([])  # type: ignore[assignment]
     do_historico: bool = Field(description="Se veio dos dados abertos, e não do acompanhamento")
 
 

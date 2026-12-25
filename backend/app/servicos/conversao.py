@@ -72,14 +72,15 @@ def _atracacoes(documento: Documento) -> list[tuple[str, Documento]]:
 
 def _horarios(documento: Documento) -> list[tuple[Marco, tuple[str, ...]]]:
     """Os eventos da escala, em ordem, e os campos em que o horário de cada um está gravado."""
-    horarios = [
+    horarios: list[tuple[Evento, datetime | None, tuple[str, ...]]] = [
         (Evento.CHEGADA, documento.get("chegou_em"), ("chegou_em",)),
         (Evento.PERDA_DA_VEZ, documento.get("na_fila_desde"), ("na_fila_desde",)),
     ]
     saida_anterior: tuple[str, ...] = ()
     saiu_em = None
     for caminho, atracacao in _atracacoes(documento):
-        entrada, campos = Evento.ATRACACAO, (f"{caminho}.inicio",)
+        entrada = Evento.ATRACACAO
+        campos: tuple[str, ...] = (f"{caminho}.inicio",)
         if saida_anterior and saiu_em == atracacao["inicio"]:
             # Na mudança, a hora de sair de um berço é a de entrar no outro
             entrada, campos = Evento.MUDANCA_DE_BERCO, (*campos, *saida_anterior)
@@ -263,6 +264,6 @@ def para_condicoes(
 ) -> CondicoesDoPorto:
     limites = LimitesDeAlerta(**porto["limites"])
     return CondicoesDoPorto(
-        clima=clima and CondicaoClimatica(clima["vento_ms"], clima["chuva_mm"], limites),
-        mare=mare and para_mare(porto, mare),
+        clima=CondicaoClimatica(clima["vento_ms"], clima["chuva_mm"], limites) if clima else None,
+        mare=para_mare(porto, mare) if mare else None,
     )

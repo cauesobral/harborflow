@@ -58,6 +58,7 @@ Verificações, as mesmas do CI:
 ```bash
 uv run ruff check .
 uv run ruff format --check .
+uv run mypy                          # confere os tipos
 uv run pytest                  # precisa do banco no ar; sem o RabbitMQ, pula os testes da fila
 uv run pytest tests/dominio    # só as regras, sem banco
 uv run pytest --cov            # com a cobertura de testes

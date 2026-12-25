@@ -292,7 +292,8 @@ class ServicoDeOperacao:
         )
         return {
             "porto": porto,
-            "clima": condicoes.clima
+            "clima": clima
+            and condicoes.clima
             and {
                 "vento_ms": condicoes.clima.vento_ms,
                 "chuva_mm": condicoes.clima.chuva_mm,
@@ -300,7 +301,8 @@ class ServicoDeOperacao:
                 "nivel": condicoes.clima.nivel.name,
                 "obtido_em": clima["obtido_em"],
             },
-            "mare": condicoes.mare
+            "mare": mare
+            and condicoes.mare
             and {
                 "altura_m": condicoes.mare.altura_m,
                 "profundidade_disponivel_m": condicoes.mare.profundidade_disponivel_m,

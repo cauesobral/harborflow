@@ -1,9 +1,9 @@
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 
 import pytest
 
 from app.dominio.berco import Berco
-from app.dominio.escala import Anuente, TipoCarga
+from app.dominio.escala import Anuente, Carga, TipoCarga
 from tests.dominio.fabricas import escala
 
 
@@ -17,6 +17,12 @@ from tests.dominio.fabricas import escala
 )
 def test_tempo_estimado_de_operacao(tipo: TipoCarga, volume: float, horas: float) -> None:
     assert escala(tipo=tipo, volume=volume).tempo_estimado_h == horas
+
+
+def test_sem_a_carga_nao_ha_tempo_a_estimar() -> None:
+    sem_carga = replace(escala(), carga=Carga(None, None, "", ""))
+    with pytest.raises(ValueError, match="sem a carga"):
+        _ = sem_carga.tempo_estimado_h
 
 
 def test_escala_e_imutavel() -> None:

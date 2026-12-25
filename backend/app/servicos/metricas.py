@@ -95,8 +95,8 @@ class ColetorDoSistema:
         relatorios = GaugeMetricFamily(
             "harborflow_relatorios", "Relatórios dos últimos 7 dias", labels=["situacao"]
         )
-        for situacao in SituacaoDoRelatorio:
-            relatorios.add_metric([situacao], por_situacao[(situacao,)])
+        for etapa in SituacaoDoRelatorio:
+            relatorios.add_metric([etapa], por_situacao[(etapa,)])
 
         por_evento = self._monitoramento.acessos(self._agora - timedelta(days=1))
         acessos = GaugeMetricFamily(
