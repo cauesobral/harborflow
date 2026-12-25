@@ -222,6 +222,7 @@ class ManobraSaida(BaseModel):
 class CargaAnunciada(BaseModel):
     tipo: TipoCarga
     volume: float
+    volume_estimado: bool
 
 
 class DiferencasSaida(BaseModel):
@@ -251,6 +252,9 @@ class EscalaSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
     navio: NavioSaida
     carga: Carga
+    volume_estimado: bool = Field(
+        description="Se a quantidade de contêineres foi calculada pelo peso que o porto informa"
+    )
     calado_m: float | None = Field(description="Nulo se o porto não informou")
     tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
     anuencias: list[Anuente]

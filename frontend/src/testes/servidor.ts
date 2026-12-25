@@ -71,6 +71,7 @@ export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): Escala
     registros: [],
     proximos_eventos: ['ATRACACAO'],
     tempos: SEM_TEMPOS,
+    volume_estimado: false,
     a_completar: false,
     anuncio: null,
     risco: 'NORMAL',

@@ -45,7 +45,8 @@ function Listas({ painel }: { painel: Painel }) {
   const navio = { nome: 'Navio', valor: (e: Escala) => e.navio.nome }
   const carga = {
     nome: 'Carga',
-    valor: (e: Escala) => `${CARGAS[e.carga.tipo]}, ${volume(e.carga.volume, e.carga.tipo)}`,
+    valor: (e: Escala) =>
+      `${CARGAS[e.carga.tipo]}, ${volume(e.carga.volume, e.carga.tipo, e.volume_estimado)}`,
   }
 
   // O aviso no alto da página já diz que não há leitura do porto

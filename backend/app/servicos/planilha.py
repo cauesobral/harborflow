@@ -14,7 +14,7 @@ from app.banco import Documento
 from app.dominio.escala import SituacaoDaEscala, TipoCarga, TipoDeAtracacao
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.relatorio import Media, Resumo
-from app.servicos.conversao import para_escala, para_linha_do_tempo
+from app.servicos.conversao import para_escala, para_linha_do_tempo, volume_estimado
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 
@@ -48,7 +48,7 @@ COLUNAS = (
     ("Status", 11),
     ("Carga", 15),
     ("Volume", 11),
-    ("Unidade", 10),
+    ("Unidade", 20),
     ("Origem", 18),
     ("Destino", 18),
     ("Comprimento (m)", 16),
@@ -110,7 +110,9 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
     escala = para_escala(documento)
     situacao = SituacaoDaEscala(documento["situacao"])
     tempos = para_linha_do_tempo(documento).tempos()
-    resumo.incluir(situacao, escala.carga, tempos)
+    estimado = volume_estimado(documento)
+    resumo.incluir(situacao, escala.carga, tempos, estimado)
+    unidade = "unidades" if escala.carga.tipo == TipoCarga.CONTEINERES else "t"
     atual = documento.get("atracacao")
     atracacoes = [*documento.get("atracacoes_anteriores", []), *([atual] if atual else [])]
     inicios = [a["operacao_inicio"] for a in atracacoes if a.get("operacao_inicio")]
@@ -121,7 +123,7 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
         SITUACOES[situacao],
         CARGAS[escala.carga.tipo],
         float(escala.carga.volume),
-        "unidades" if escala.carga.tipo == TipoCarga.CONTEINERES else "t",
+        f"{unidade} (estimado)" if estimado else unidade,
         escala.carga.origem,
         escala.carga.destino,
         _numero(escala.navio.comprimento_m),
@@ -175,7 +177,11 @@ def _escrever_resumo(
         (),
         ("Carga", "Navios", "Volume dos que já saíram"),
         *(
-            (nome, resumo.navios_por_carga[tipo], resumo.volume_por_carga[tipo])
+            (
+                f"{nome} (volume estimado)" if tipo in resumo.com_estimativa else nome,
+                resumo.navios_por_carga[tipo],
+                resumo.volume_por_carga[tipo],
+            )
             for tipo, nome in CARGAS.items()
         ),
     ]

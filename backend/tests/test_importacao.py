@@ -10,8 +10,10 @@ from pymongo.database import Database
 from app.banco import Documento
 from app.dominio.anuncio import Anuncio, Leitura, Lote
 from app.dominio.escala import SituacaoDaEscala, TipoCarga
+from app.dominio.relatorio import Resumo
 from app.integracoes.listas_de_navios import ListaIndisponivel
 from app.main import app
+from app.servicos.planilha import _linha
 from tests.operacao import SANTOS, TODAS_AS_ANUENCIAS, atracar, ha, incluir, registrar
 
 Importar = Callable[..., list[Documento]]
@@ -498,3 +500,24 @@ def test_berco_ocupado_por_navio_sem_carga(
     importar(NA_FILA)
     assert no_berco(operador)["ocupado_por"] is None
     assert painel(operador)["sugestao"]["navio"] == "AURORA"
+
+
+def test_conteineres_de_santos_sao_estimados_ate_alguem_corrigir(
+    operador: TestClient, importar: Importar, pronto: Database[Documento]
+) -> None:
+    lotes = (Lote("Contêineres cheios", TipoCarga.CONTEINERES, 700.0, "a"),)
+    [escala] = importar(replace(AURORA, lotes=lotes))
+    assert escala["volume_estimado"]
+    na_fila = {**(pronto["escalas"].find_one({}) or {}), "situacao": "NA_FILA"}
+    assert "unidades (estimado)" in _linha(na_fila, Resumo())
+
+    corrigida = alterar(operador, escala, carga={**escala["carga"], "volume": 720.0})
+
+    assert not corrigida["volume_estimado"]
+    assert corrigida["anuncio"]["diferencas"]["carga"]["volume_estimado"]
+
+
+def test_so_a_quantidade_de_conteineres_e_estimada(importar: Importar) -> None:
+    [escala] = importar(AURORA)
+
+    assert not escala["volume_estimado"]

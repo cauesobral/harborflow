@@ -211,7 +211,7 @@ Em Santos e em Paranaguá, os navios esperados, fundeados e atracados vêm das l
 - **Falha.** Se a página sair do ar ou mudar de formato, ficam os últimos navios, com a hora deles, e a API tenta de novo depois de 10 minutos.
 - **Berços.** São os oficiais de cada porto, em `scripts/bercos_oficiais.py`, com a fonte. Quem ocupa um berço sem carga a operar, como uma draga, aparece nele, mas não entra na fila nem no histórico.
 - **Saída.** Santos não publica a hora da saída. Quando o navio deixa a lista de atracados, a passagem é concluída com a saída não informada.
-- **Contêineres em Santos.** O porto informa o peso, que nas listas consultadas é quase sempre múltiplo de 18 toneladas. A API divide por 18 para estimar as unidades.
+- **Contêineres em Santos.** O porto informa o peso, que nas listas consultadas é quase sempre múltiplo de 18 toneladas. A API divide por 18 para estimar as unidades, e `volume_estimado` avisa quem a consome. O tempo de operação também é uma estimativa, pelo tipo e pela quantidade da carga.
 
 ## Monitoramento
 

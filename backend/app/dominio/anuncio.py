@@ -11,6 +11,9 @@ from app.dominio.escala import TAXA_POR_HORA, SituacaoDaEscala, TipoCarga
 # Datas mais próximas que isto são da mesma viagem: ninguém volta ao porto tão depressa
 MESMA_VIAGEM = timedelta(days=3)
 
+# Informam só o peso dos contêineres, e a quantidade é calculada a partir dele
+ESTIMAM_CONTEINERES = frozenset({"santos"})
+
 # A ordem importa: "automóveis de passageiros" é carga geral, e "óleo de milho" é líquido
 MERCADORIAS = {
     TipoCarga.CONTEINERES: r"CONTEINER|CONTENTOR",

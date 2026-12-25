@@ -22,7 +22,8 @@ from app.dominio.escala import SituacaoDaEscala, TipoCarga, imo_valido
 
 BRASILIA = ZoneInfo("America/Sao_Paulo")
 TIMEOUT_S = 30.0
-# Santos informa o peso dos contêineres, sempre múltiplo de 18: é o que o porto conta por unidade
+# Santos só informa o peso dos contêineres, quase sempre múltiplo de 18. A quantidade é uma
+# estimativa nossa, e as telas dizem isso (`ESTIMAM_CONTEINERES`)
 TONELADAS_POR_CONTEINER = 18
 
 Linha = dict[str, str]

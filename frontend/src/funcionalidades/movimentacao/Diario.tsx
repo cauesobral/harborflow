@@ -91,12 +91,12 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
   )
 }
 
-function Produtividade({ escala: { produtividade, carga } }: { escala: Escala }) {
+function Produtividade({ escala: { produtividade, carga, volume_estimado } }: { escala: Escala }) {
   if (!produtividade?.realizada_por_dia) return null
   const { realizada_por_dia, minima_por_dia, abaixo_da_minima } = produtividade
   return (
     <p className={`mb-3 ${abaixo_da_minima ? 'font-semibold text-erro' : ''}`}>
-      Produtividade de {volume(realizada_por_dia, carga.tipo)} por dia,{' '}
+      Produtividade de {volume(realizada_por_dia, carga.tipo, volume_estimado)} por dia,{' '}
       {abaixo_da_minima ? 'abaixo' : 'dentro'} da mínima de {volume(minima_por_dia, carga.tipo)}.
     </p>
   )

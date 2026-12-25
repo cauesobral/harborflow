@@ -15,7 +15,7 @@ export function PaginaDeSimulacao() {
   return (
     <Pagina
       titulo="Simular atraso"
-      descricao="Veja o que um atraso causa nos outros navios e se vale ajustar o plano de berços. Simular não altera nada no porto."
+      descricao="Veja o que um atraso causa nos outros navios e se vale ajustar o plano de berços. Os horários são estimados pelo tipo e pela quantidade da carga. Simular não altera nada no porto."
       acao={
         <Link to=".." relative="path" className={estiloDeBotao('secundario')}>
           Voltar ao plano

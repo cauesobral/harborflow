@@ -43,16 +43,25 @@ class Resumo:
     por_situacao: Counter[SituacaoDaEscala] = field(default_factory=Counter)
     navios_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
     volume_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
+    com_estimativa: set[TipoCarga] = field(default_factory=set)
     espera_para_atracar_h: Media = field(default_factory=Media)
     atracado_h: Media = field(default_factory=Media)
     estadia_h: Media = field(default_factory=Media)
 
-    def incluir(self, situacao: SituacaoDaEscala, carga: Carga, tempos: Tempos) -> None:
+    def incluir(
+        self,
+        situacao: SituacaoDaEscala,
+        carga: Carga,
+        tempos: Tempos,
+        volume_estimado: bool = False,
+    ) -> None:
         self.navios += 1
         self.por_situacao[situacao] += 1
         self.navios_por_carga[carga.tipo] += 1
         if situacao == SituacaoDaEscala.CONCLUIDA:
             self.volume_por_carga[carga.tipo] += carga.volume
+            if volume_estimado:
+                self.com_estimativa.add(carga.tipo)
         self.espera_para_atracar_h.incluir(tempos.espera_para_atracar_h)
         self.atracado_h.incluir(tempos.atracado_h)
         self.estadia_h.incluir(tempos.estadia_h)

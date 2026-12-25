@@ -147,3 +147,16 @@ test('com a lista do porto fora do ar, avisa de quando são os dados', async () 
 
   expect(await screen.findByText(/^As listas do porto estão fora do ar/)).toBeVisible()
 })
+
+test('marca a quantidade de contêineres que o sistema estimou', async () => {
+  const navio = escala('Boreal', {
+    carga: { tipo: 'CONTEINERES', volume: 700, origem: '', destino: '' },
+    volume_estimado: true,
+  })
+  servidor.use(http.get(`${PORTO}/painel`, () => HttpResponse.json(painel({ fila: [navio] }))))
+  abrir('/portos/santos/navios')
+
+  expect(
+    await screen.findByRole('cell', { name: /Contêineres, 700 unidades \(estimado\)/ }),
+  ).toBeVisible()
+})

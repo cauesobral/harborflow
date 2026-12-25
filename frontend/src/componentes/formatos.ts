@@ -88,8 +88,9 @@ export const MOTIVOS_DE_PARADA: Record<MotivoDaParada, string> = {
 
 export const TIPOS_DE_CARGA = Object.keys(CARGAS) as [TipoCarga, ...TipoCarga[]]
 
-export const volume = (valor: number, tipo: TipoCarga) =>
-  `${inteiro.format(valor)} ${tipo === 'CONTEINERES' ? 'unidades' : 't'}`
+/** `estimado` marca a quantidade que o sistema calculou, e não o porto. */
+export const volume = (valor: number, tipo: TipoCarga, estimado = false) =>
+  `${inteiro.format(valor)} ${tipo === 'CONTEINERES' ? 'unidades' : 't'}${estimado ? ' (estimado)' : ''}`
 
 /** Da maior para a menor prioridade. */
 export const TIPOS_DE_ATRACACAO: Record<TipoDeAtracacao, string> = {

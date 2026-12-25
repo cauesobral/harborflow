@@ -92,12 +92,15 @@ function Linha({
       </div>
       <div className="col-start-2 lg:col-start-auto">
         {CARGAS[carga.tipo]}
-        <span className="block text-sm text-suave">{volume(carga.volume, carga.tipo)}</span>
+        <span className="block text-sm text-suave">
+          {volume(carga.volume, carga.tipo, escala.volume_estimado)}
+        </span>
       </div>
       <Calado valor={calado_m} total={escalaMaxima} maximo={caladoMaximo} />
       <span className="col-start-2 lg:col-start-auto">
-        <span className="sr-only">Operação estimada: </span>
+        <span className="sr-only">Operação: </span>
         {horas(escala.tempo_estimado_h)}
+        <span className="text-sm text-suave"> (estimado)</span>
       </span>
       <div className="col-start-3 row-start-1 justify-self-end text-right lg:col-start-6 lg:justify-self-start lg:text-left">
         {motivo ? (

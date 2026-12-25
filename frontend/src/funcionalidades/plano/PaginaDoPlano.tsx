@@ -15,7 +15,7 @@ export function PaginaDoPlano() {
   return (
     <Pagina
       titulo="Plano de berços"
-      descricao="Previsão de quem ocupa cada berço, pela ordem da fila e pelo tempo estimado de operação. Não conta com vento, chuva, maré nem anuências pendentes."
+      descricao="Previsão do HarborFlow, e não do porto, de quem ocupa cada berço. Segue a ordem da fila e um tempo de operação estimado pelo tipo e pela quantidade da carga. Não conta com vento, chuva, maré nem anuências pendentes."
       acao={
         <Link to="simulacao" className={estiloDeBotao()}>
           Simular atraso
@@ -56,8 +56,12 @@ function Previsao({ plano }: { plano: Plano }) {
           colunas={[
             { nome: 'Navio', valor: (o) => o.navio },
             { nome: 'Berço', valor: (o) => o.berco },
-            { nome: 'Entrada', valor: (o) => momentoOuNada(o.inicio) },
-            { nome: 'Saída prevista', valor: (o) => momento(o.fim) },
+            {
+              nome: 'Entrada',
+              valor: (o) =>
+                o.atracado ? momentoOuNada(o.inicio) : `${momentoOuNada(o.inicio)} (estimado)`,
+            },
+            { nome: 'Saída estimada', valor: (o) => momento(o.fim) },
             { nome: 'Situação', valor: (o) => (o.atracado ? 'Atracado' : 'Previsto') },
           ]}
         />

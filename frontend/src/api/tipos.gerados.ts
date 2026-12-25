@@ -1086,6 +1086,8 @@ export interface components {
             tipo: components["schemas"]["TipoCarga"];
             /** Volume */
             volume: number;
+            /** Volume Estimado */
+            volume_estimado: boolean;
         };
         /** CenarioSaida */
         CenarioSaida: {
@@ -1340,6 +1342,11 @@ export interface components {
             navio: components["schemas"]["NavioSaida"];
             carga: components["schemas"]["Carga"];
             /**
+             * Volume Estimado
+             * @description Se a quantidade de contêineres foi calculada pelo peso que o porto informa
+             */
+            volume_estimado: boolean;
+            /**
              * Calado M
              * @description Nulo se o porto não informou
              */
@@ -1420,6 +1427,11 @@ export interface components {
             id: string;
             navio: components["schemas"]["NavioSaida"];
             carga: components["schemas"]["Carga"];
+            /**
+             * Volume Estimado
+             * @description Se a quantidade de contêineres foi calculada pelo peso que o porto informa
+             */
+            volume_estimado: boolean;
             /**
              * Calado M
              * @description Nulo se o porto não informou
@@ -1502,6 +1514,11 @@ export interface components {
             id: string;
             navio: components["schemas"]["NavioSaida"];
             carga: components["schemas"]["Carga"];
+            /**
+             * Volume Estimado
+             * @description Se a quantidade de contêineres foi calculada pelo peso que o porto informa
+             */
+            volume_estimado: boolean;
             /**
              * Calado M
              * @description Nulo se o porto não informou

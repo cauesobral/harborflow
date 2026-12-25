@@ -136,8 +136,8 @@ function Mudancas({ cenario, comCusto }: { cenario: Cenario; comCusto: boolean }
         colunas={[
           { nome: 'Navio', valor: (i) => i.navio },
           { nome: 'Berço', valor: (i) => i.berco_depois },
-          { nome: 'Entrada antes', valor: (i) => momentoOuNada(i.entrada_antes) },
-          { nome: 'Entrada agora', valor: (i) => momentoOuNada(i.entrada_depois) },
+          { nome: 'Entrada estimada antes', valor: (i) => momentoOuNada(i.entrada_antes) },
+          { nome: 'Entrada estimada agora', valor: (i) => momentoOuNada(i.entrada_depois) },
           {
             nome: 'Diferença na saída',
             valor: (i) => (i.atraso_h === 0 ? 'Igual' : diferenca(i.atraso_h)),

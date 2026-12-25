@@ -197,8 +197,10 @@ function Grade({ escalas, aoAbrir }: { escalas: Escala[]; aoAbrir: (escala: Esca
         { nome: 'Status', valor: (e) => <Status situacao={e.situacao as SituacaoNoHistorico} /> },
         {
           nome: 'Carga',
-          valor: ({ carga }) => (
-            <ComDetalhe detalhe={volume(carga.volume, carga.tipo)}>{CARGAS[carga.tipo]}</ComDetalhe>
+          valor: ({ carga, volume_estimado }) => (
+            <ComDetalhe detalhe={volume(carga.volume, carga.tipo, volume_estimado)}>
+              {CARGAS[carga.tipo]}
+            </ComDetalhe>
           ),
         },
         {

@@ -8,6 +8,7 @@ from bson import ObjectId
 
 from app.banco import Documento
 from app.dominio.alertas import PrevisaoAnterior, previsao_anterior
+from app.dominio.anuncio import ESTIMAM_CONTEINERES
 from app.dominio.berco import Berco
 from app.dominio.escala import (
     Anuente,
@@ -145,6 +146,26 @@ def diferencas_do_anuncio(documento: Documento) -> Documento:
     }
 
 
+def volume_estimado(documento: Documento) -> bool:
+    """Se a quantidade da carga é a calculada na importação, e não uma informada por alguém."""
+    carga = dados_da_viagem(documento)["carga"]
+    return (
+        documento["porto_id"] in ESTIMAM_CONTEINERES
+        and carga["tipo"] == TipoCarga.CONTEINERES
+        and documento.get("importacao", {}).get("recebido", {}).get("carga") == carga
+    )
+
+
+def _diferencas(documento: Documento) -> Documento:
+    diferencas = diferencas_do_anuncio(documento)
+    if carga := diferencas.get("carga"):
+        estimado = (
+            documento["porto_id"] in ESTIMAM_CONTEINERES and carga["tipo"] == TipoCarga.CONTEINERES
+        )
+        return {**diferencas, "carga": {**carga, "volume_estimado": estimado}}
+    return diferencas
+
+
 def com_andamento(documento: Documento) -> Documento:
     """Acrescenta à escala o que pode ser registrado em seguida e o que já dá para medir."""
     linha = para_linha_do_tempo(documento)
@@ -164,8 +185,9 @@ def com_andamento(documento: Documento) -> Documento:
         and {
             **documento["importacao"],
             "berco": documento["importacao"]["recebido"].get("berco"),
-            "diferencas": diferencas_do_anuncio(documento),
+            "diferencas": _diferencas(documento),
         },
+        "volume_estimado": volume_estimado(documento),
     }
 
 

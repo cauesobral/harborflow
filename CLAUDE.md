@@ -174,6 +174,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `navios` é o cadastro por IMO, comum aos portos. A escala continua com a própria cópia dos dados. O que o operador salva em uma escala com IMO corrige o cadastro; o anúncio só preenche o que falta.
 - `escalas.importacao.recebido` é o que o porto informou por último. Um campo igual a ele segue o porto; um campo diferente foi alterado pelo operador e fica como está. Não crie outra marca de edição.
 - A importação só avança a escala: esperada, na fila, atracada e concluída. A exceção é voltar à fila quem o próprio porto tinha atracado. O que o operador registrou prevalece. Seus registros têm `usuario_id` nulo e aparecem como "Informado pelo porto".
+- Decisão de Cauê: o que o sistema estima aparece como "estimado". São a quantidade de contêineres de Santos, que só publica o peso (`volume_estimado`, na API), e todo horário calculado com `TAXA_POR_HORA`. A quantidade que o operador altera deixa de ser estimativa.
 - Quem some da lista de atracados vira `CONCLUIDA` com `fim` nulo, porque Santos não publica a saída. Quem some da fila só sai depois de 6 horas.
 - Um berço que aparece ocupado e não está no cadastro é criado sem limites. Navio sem carga a operar não vira escala: fica em `bercos.ocupado_por`, e o berço não é sugerido.
 - Quem foi anunciado, não teve nada alterado e está 2 dias atrasado é excluído, para a lista não crescer sem fim.

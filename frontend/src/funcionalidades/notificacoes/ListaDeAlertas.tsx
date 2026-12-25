@@ -29,8 +29,8 @@ export function ListaDeAlertas({ alertas, porto, aoNavegar }: Props) {
         itens={conflitos}
         descrever={(c) => (
           <>
-            Chega ao {c.berco} em {momento(c.chegada)}, mas {c.ocupante} só sai em{' '}
-            {momento(c.ocupante_sai_em)}. Espera prevista: {horas(c.espera_h)}.
+            Chega ao {c.berco} em {momento(c.chegada)}, mas a saída do {c.ocupante} é estimada para{' '}
+            {momento(c.ocupante_sai_em)}. Espera estimada: {horas(c.espera_h)}.
           </>
         )}
         link={ver('plano', 'Abrir o plano de berços')}

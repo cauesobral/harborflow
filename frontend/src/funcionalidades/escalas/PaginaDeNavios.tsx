@@ -152,17 +152,21 @@ function calado({ calado_m, anuncio }: Escala): ReactNode {
   )
 }
 
-const descrever = ({ tipo, volume: total }: Pick<Escala['carga'], 'tipo' | 'volume'>) =>
-  `${CARGAS[tipo]}, ${volume(total, tipo)}`
+const descrever = (
+  { tipo, volume: total }: Pick<Escala['carga'], 'tipo' | 'volume'>,
+  estimado: boolean,
+) => `${CARGAS[tipo]}, ${volume(total, tipo, estimado)}`
 
-function carga({ carga, anuncio }: Escala): ReactNode {
+function carga({ carga, volume_estimado, anuncio }: Escala): ReactNode {
   const informada = anuncio?.diferencas.carga
   return (
     <>
-      {descrever(carga)}
+      {descrever(carga, volume_estimado)}
       {anuncio && <Detalhe>{anuncio.mercadorias}</Detalhe>}
       {anuncio?.berco && <Detalhe>Destino no porto: {anuncio.berco}</Detalhe>}
-      {informada && <Detalhe>O porto informa {descrever(informada)}</Detalhe>}
+      {informada && (
+        <Detalhe>O porto informa {descrever(informada, informada.volume_estimado)}</Detalhe>
+      )}
     </>
   )
 }

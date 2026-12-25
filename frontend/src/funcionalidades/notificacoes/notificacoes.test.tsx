@@ -54,7 +54,7 @@ test('mostra os alertas mesmo sem os relatórios e lembra o que já foi visto', 
   await usuario.click(await screen.findByRole('button', { name: 'Notificações, 3 novas' }))
   const lista = screen.getByRole('region', { name: 'Notificações' })
   expect(lista).toHaveTextContent(
-    `Chega ao B1 em ${momento(CHEGADA)}, mas Aurora só sai em ${momento(SAIDA)}. Espera prevista: 24 h.`,
+    `Chega ao B1 em ${momento(CHEGADA)}, mas a saída do Aurora é estimada para ${momento(SAIDA)}. Espera estimada: 24 h.`,
   )
   expect(lista).toHaveTextContent(`o canal permite até 13,6 m. Passa a partir de ${momento(SAIDA)}`)
   expect(lista).toHaveTextContent(
