@@ -746,9 +746,9 @@
     "status": "Estado del sitio"
   },
   "google": {
-    "naoCarregou": "El botón de Google no se cargó. Compruebe la conexión o el bloqueador de anuncios y recargue la página.",
+    "continuar": "Continuar con Google",
     "entrando": "Entrando…",
-    "escolha": "Elija la cuenta en la ventana de Google. Si no se abrió, permita las ventanas emergentes para este sitio y haga clic de nuevo.",
+    "naoConcluiu": "No se completó el inicio de sesión con Google. Inténtelo de nuevo.",
     "ligar": "Vincular con Google",
     "ligarEEntrar": "Vincular y entrar"
   },
@@ -785,7 +785,7 @@
     },
     "cookies": {
       "titulo": "Cookies",
-      "uso": "HarborFlow usa una sola cookie, que mantiene su sesión abierta hasta 8 horas. reCAPTCHA y el botón de Google pueden usar cookies propias en las pantallas de inicio de sesión y de registro.",
+      "uso": "HarborFlow usa una sola cookie, que mantiene su sesión abierta hasta 8 horas. reCAPTCHA puede usar cookies propias en las pantallas de inicio de sesión y de registro, y Google usa las suyas cuando usted entra desde su página.",
       "navegador": "Las alertas de la campana que ya vio, el idioma y la forma elegida de ver los muelles se guardan solo en su navegador."
     },
     "direitos": {

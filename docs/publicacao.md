@@ -97,7 +97,7 @@ Enquanto `GOOGLE_CLIENTE_ID` não existir, o botão **Continuar com o Google** n
 
 1. **Atualize o banco primeiro.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele aceita contas sem senha e cria o índice que impede duas contas para a mesma pessoa. Sem isso, o banco recusa quem entra pela primeira vez.
 2. **Aplicativo.** Em [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview), escolha ou crie um projeto e clique em **Get started**. Informe o nome `HarborFlow`, seu e-mail e o público **External**.
-3. **ID do cliente.** Em [**Clients**](https://console.cloud.google.com/auth/clients), crie um cliente do tipo **Web application**. Em **Authorized JavaScript origins**, inclua `https://harborflow-seven.vercel.app` e, para desenvolvimento, `http://localhost` e `http://localhost:5173`. Deixe **Authorized redirect URIs** vazio.
+3. **ID do cliente.** Em [**Clients**](https://console.cloud.google.com/auth/clients), crie um cliente do tipo **Web application**. Em **Authorized redirect URIs**, inclua `https://harborflow-seven.vercel.app/login` e, para desenvolvimento, `http://localhost:8080/login` e `http://localhost:5173/login`. O endereço precisa ser exatamente esse: sem ele, o Google mostra o erro `redirect_uri_mismatch`. Deixe **Authorized JavaScript origins** vazio.
 4. **Marca.** Em [**Branding**](https://console.cloud.google.com/auth/branding), preencha os campos abaixo e salve. Não envie uma logo: ela exige a verificação da marca pelo Google.
 
    | Campo | Valor |

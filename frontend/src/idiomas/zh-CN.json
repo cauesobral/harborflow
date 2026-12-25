@@ -739,9 +739,9 @@
     "status": "网站状态"
   },
   "google": {
-    "naoCarregou": "Google 按钮未能加载。请检查网络连接或广告拦截器，然后刷新页面。",
+    "continuar": "使用 Google 账户继续",
     "entrando": "正在登录…",
-    "escolha": "请在 Google 窗口中选择账户。如果窗口未打开，请允许本网站弹出窗口后再次点击。",
+    "naoConcluiu": "未能完成 Google 登录。请重试。",
     "ligar": "关联 Google",
     "ligarEEntrar": "关联并登录"
   },
@@ -778,7 +778,7 @@
     },
     "cookies": {
       "titulo": "Cookie",
-      "uso": "HarborFlow 只使用一个 Cookie，使您最长保持登录 8 小时。reCAPTCHA 和 Google 按钮可能会在登录和注册页面使用各自的 Cookie。",
+      "uso": "HarborFlow 只使用一个 Cookie，使您最长保持登录 8 小时。reCAPTCHA 可能会在登录和注册页面使用自己的 Cookie；您在 Google 页面登录时，Google 也会使用其自己的 Cookie。",
       "navegador": "您已查看的铃铛警报、所选语言和码头显示方式仅保存在您的浏览器中。"
     },
     "direitos": {

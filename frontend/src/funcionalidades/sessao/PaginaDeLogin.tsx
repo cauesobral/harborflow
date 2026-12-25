@@ -21,8 +21,8 @@ export function PaginaDeLogin() {
   const entrar = useEntrar()
   const opcoes = useOpcoesDeAcesso()
   const recaptcha = useRecaptcha(opcoes.data?.recaptcha_chave)
-  const google = useGoogle(opcoes.data?.google_cliente_id)
   const destino = useLocation().state as { de?: string } | null
+  const google = useGoogle(opcoes.data?.google_cliente_id, destino?.de)
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(esquema),
     defaultValues: { nome_usuario: '', senha: '' },

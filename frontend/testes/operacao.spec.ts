@@ -18,31 +18,24 @@ const RECAPTCHA_FALSO = `
     },
   }`
 
-/** No lugar do botão do Google: a API de teste aceita o próprio e-mail como credencial. */
-const GOOGLE_FALSO = `
-  let receber
-  window.google = {
-    accounts: {
-      id: {
-        initialize: (opcoes) => { receber = opcoes.callback },
-        renderButton: (elemento, opcoes) => {
-          const botao = document.createElement('button')
-          Object.assign(botao, { type: 'button', textContent: 'Continuar com o Google' })
-          botao.style.width = opcoes.width + 'px'
-          botao.onclick = () => receber({ credential: window.contaDoGoogle })
-          elemento.append(botao)
-        },
-      },
-    },
-  }`
+/** No lugar da página do Google: a API de teste aceita o próprio e-mail como credencial. */
+let contaDoGoogle: string
 
 test.beforeEach(async ({ page }) => {
-  for (const [endereco, body] of [
-    ['https://www.google.com/recaptcha/**', RECAPTCHA_FALSO],
-    ['https://accounts.google.com/gsi/**', GOOGLE_FALSO],
-  ] as const) {
-    await page.route(endereco, (rota) => rota.fulfill({ contentType: 'text/javascript', body }))
-  }
+  await page.route('https://www.google.com/recaptcha/**', (rota) =>
+    rota.fulfill({ contentType: 'text/javascript', body: RECAPTCHA_FALSO }),
+  )
+  await page.route('https://accounts.google.com/o/oauth2/**', (rota) => {
+    const pedido = new URL(rota.request().url()).searchParams
+    const retorno = new URLSearchParams({
+      state: pedido.get('state') ?? '',
+      id_token: contaDoGoogle,
+    })
+    return rota.fulfill({
+      status: 302,
+      headers: { location: `${pedido.get('redirect_uri')}#${retorno}` },
+    })
+  })
 })
 
 async function entrar(page: Page, { nome, senha }: typeof ADMIN) {
@@ -226,14 +219,14 @@ test('quem se cadastra só consulta até o administrador liberar a operação', 
 })
 
 test('entra com o Google e liga a conta que já tem o mesmo e-mail', async ({ page }) => {
-  const continuar = page.getByRole('button', { name: 'Continuar com o Google' })
-  await page.addInitScript("window.contaDoGoogle = 'rita@example.com'")
+  const continuar = page.getByRole('link', { name: 'Continuar com o Google' })
+  contaDoGoogle = 'rita@example.com'
   await page.goto('/login')
   await continuar.click()
   await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
   await sair(page)
 
-  await page.addInitScript("window.contaDoGoogle = 'admin@example.com'")
+  contaDoGoogle = 'admin@example.com'
   await page.goto('/login')
   await continuar.click()
   await expect(page.getByRole('heading', { name: 'Ligar ao Google' })).toBeVisible()

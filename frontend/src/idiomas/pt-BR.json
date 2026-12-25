@@ -746,9 +746,9 @@
     "status": "Status do site"
   },
   "google": {
-    "naoCarregou": "O botão do Google não carregou. Confira a conexão ou o bloqueador de anúncios e recarregue a página.",
+    "continuar": "Continuar com o Google",
     "entrando": "Entrando…",
-    "escolha": "Escolha a conta na janela do Google. Se ela não abriu, permita pop-ups para este site e clique de novo.",
+    "naoConcluiu": "A entrada com o Google não foi concluída. Tente de novo.",
     "ligar": "Ligar ao Google",
     "ligarEEntrar": "Ligar e entrar"
   },
@@ -785,7 +785,7 @@
     },
     "cookies": {
       "titulo": "Cookies",
-      "uso": "O HarborFlow usa um só cookie, que mantém você conectado por até 8 horas. O reCAPTCHA e o botão do Google podem usar cookies próprios nas telas de entrada e de cadastro.",
+      "uso": "O HarborFlow usa um só cookie, que mantém você conectado por até 8 horas. O reCAPTCHA pode usar cookies próprios nas telas de entrada e de cadastro, e o Google usa os dele quando você entra pela página dele.",
       "navegador": "Os alertas do sino que você já viu, o idioma e o jeito escolhido de ver o cais ficam anotados só no seu navegador."
     },
     "direitos": {

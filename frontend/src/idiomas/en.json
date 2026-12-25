@@ -746,9 +746,9 @@
     "status": "Site status"
   },
   "google": {
-    "naoCarregou": "The Google button did not load. Check your connection or ad blocker and reload the page.",
+    "continuar": "Continue with Google",
     "entrando": "Signing in…",
-    "escolha": "Choose the account in the Google window. If it did not open, allow pop-ups for this site and click again.",
+    "naoConcluiu": "Signing in with Google was not completed. Try again.",
     "ligar": "Link to Google",
     "ligarEEntrar": "Link and sign in"
   },
@@ -785,7 +785,7 @@
     },
     "cookies": {
       "titulo": "Cookies",
-      "uso": "HarborFlow uses a single cookie, which keeps you signed in for up to 8 hours. reCAPTCHA and the Google button may use their own cookies on the sign-in and sign-up screens.",
+      "uso": "HarborFlow uses a single cookie, which keeps you signed in for up to 8 hours. reCAPTCHA may use its own cookies on the sign-in and sign-up screens, and Google uses its own when you sign in on its page.",
       "navegador": "The bell alerts you have already seen, your chosen language and how you prefer to view the quay are stored only in your browser."
     },
     "direitos": {
