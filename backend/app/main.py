@@ -8,10 +8,21 @@ from app.config import Config
 from app.integracoes.correio import criar_correio
 from app.integracoes.fila import criar_fila
 from app.integracoes.google import criar_google
+from app.integracoes.listas_de_navios import criar_listas
 from app.integracoes.open_meteo import OpenMeteo, criar_cliente_http
 from app.integracoes.recaptcha import criar_recaptcha
 from app.repositorios.previsoes import RepositorioDePrevisoes
-from app.rotas import bercos, contas, operacao, portos, relatorios, saude, sessao, usuarios
+from app.rotas import (
+    bercos,
+    contas,
+    importacao,
+    operacao,
+    portos,
+    relatorios,
+    saude,
+    sessao,
+    usuarios,
+)
 from app.rotas.erros import registrar_erros
 from app.servicos.previsao import ServicoDePrevisao
 
@@ -24,6 +35,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         app.state.config = config
         app.state.banco = banco
         app.state.previsoes = ServicoDePrevisao(RepositorioDePrevisoes(banco), OpenMeteo(http))
+        app.state.listas = criar_listas(http)
         app.state.recaptcha = criar_recaptcha(config, http)
         app.state.google = criar_google(config)
         app.state.correio = criar_correio(config)
@@ -33,5 +45,5 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="HarborFlow", version="0.1.0", lifespan=ciclo_de_vida)
 registrar_erros(app)
-for modulo in (saude, sessao, contas, usuarios, portos, bercos, operacao, relatorios):
+for modulo in (saude, sessao, contas, usuarios, portos, bercos, operacao, importacao, relatorios):
     app.include_router(modulo.rotas, prefix="/api/v1")

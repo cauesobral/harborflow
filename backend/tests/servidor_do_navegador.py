@@ -61,6 +61,7 @@ def main() -> None:
         return servico.responder(pedido)
 
     api.criar_cliente_http = lambda: httpx2.Client(transport=httpx2.MockTransport(responder))
+    api.criar_listas = lambda _: {}
     api.criar_google = lambda _: BotaoDoGoogleFalso()
     api.criar_fila = lambda _: FilaFalsa()
     api.criar_correio = lambda _: CorreioFalso()

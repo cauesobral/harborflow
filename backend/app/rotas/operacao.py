@@ -73,7 +73,7 @@ def alterar_escala(
 ) -> Any:
     """Altera ou cancela um navio que ainda não atracou."""
     return operacao.alterar_antes_de_atracar(
-        porto["_id"], escala_id, entrada.model_dump(exclude_none=True)
+        porto["_id"], escala_id, entrada.model_dump(exclude_none=True), datetime.now(UTC)
     )
 
 

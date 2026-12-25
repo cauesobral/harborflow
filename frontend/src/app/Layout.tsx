@@ -3,6 +3,7 @@ import type { Perfil, Porto, Usuario } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Consulta } from '@/componentes/Estados'
+import { useImportacao } from '@/funcionalidades/importacao/consultas'
 import { Sino } from '@/funcionalidades/relatorios/Sino'
 import { useSair } from '@/funcionalidades/sessao/sessao'
 import { type ContextoDoPorto, podePedirRelatorio, usePortos } from './porto'
@@ -67,6 +68,8 @@ function Cabecalho({
   const navegar = useNavigate()
   const avisar = useAvisar()
   const sair = useSair()
+  // Em qualquer página: abrir o site é o que mantém os navios anunciados em dia
+  useImportacao(porto.id)
   const pagina = useLocation().pathname.split('/').slice(3).join('/')
   const administrador = usuario.perfil === 'ADMINISTRADOR'
 

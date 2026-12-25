@@ -120,6 +120,25 @@ class RepositorioDeEscalas:
         }
         return self._escalas.find_one(filtro, {"_id": 1}) is not None
 
+    def das_viagens(
+        self, porto_id: str, chaves: Sequence[str], imos: Sequence[str], desde: datetime
+    ) -> list[Documento]:
+        """Escalas que já têm o número de uma das viagens ou são recentes e de um dos navios."""
+        recente = [{"chegou_em": {"$gte": desde}}, {"chegada_prevista": {"$gte": desde}}]
+        return self._escalas.find(
+            {
+                "porto_id": porto_id,
+                "$or": [
+                    {"importacao.chaves": {"$in": chaves}},
+                    {"navio.imo": {"$in": imos}, "$or": recente},
+                ],
+            }
+        ).to_list()
+
+    def excluir(self, lida: Documento) -> None:
+        """Exclui a escala se ela não mudou desde a leitura."""
+        self._escalas.delete_one({campo: lida.get(campo) for campo in CAMPOS_CONFERIDOS})
+
     def inserir(self, escala: Documento) -> Documento:
         self._escalas.insert_one(escala)
         return escala

@@ -536,6 +536,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portos/{porto_id}/importacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Atualizar Navios
+         * @description Busca os navios esperados na lista do porto, no máximo uma vez por hora.
+         *
+         *     O site chama ao ser aberto, porque a Vercel não mantém uma tarefa de hora em hora de graça.
+         *     Quem só consulta também pode chamar: os dados vêm do porto, não de quem pede.
+         */
+        post: operations["atualizar_navios_api_v1_portos__porto_id__importacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/relatorios": {
         parameters: {
             query?: never;
@@ -662,6 +685,15 @@ export interface components {
          * @enum {string}
          */
         Anuente: "ANVISA" | "AUTORIDADE_PORTUARIA" | "MARINHA" | "POLICIA_FEDERAL" | "RECEITA_FEDERAL" | "VIGIAGRO";
+        /**
+         * AnuncioSaida
+         * @description O que veio da lista de navios esperados do porto.
+         */
+        AnuncioSaida: {
+            /** Mercadorias */
+            mercadorias: string;
+            diferencas: components["schemas"]["DiferencasSaida"];
+        };
         /** AtracacaoEntrada */
         AtracacaoEntrada: {
             /** Berco Id */
@@ -845,6 +877,12 @@ export interface components {
              */
             destino: string;
         };
+        /** CargaAnunciada */
+        CargaAnunciada: {
+            tipo: components["schemas"]["TipoCarga"];
+            /** Volume */
+            volume: number;
+        };
         /** ClimaSaida */
         ClimaSaida: {
             /** Vento Ms */
@@ -921,6 +959,17 @@ export interface components {
             recaptcha?: string | null;
         };
         /**
+         * DiferencasSaida
+         * @description O que o porto informa de diferente do que está na escala. Nulo se for igual.
+         */
+        DiferencasSaida: {
+            /** Chegada Prevista */
+            chegada_prevista?: string | null;
+            /** Calado M */
+            calado_m?: number | null;
+            carga?: components["schemas"]["CargaAnunciada"] | null;
+        };
+        /**
          * EscalaAlteracao
          * @description Só os campos informados mudam. `navio` e `carga` são substituídos por inteiro.
          */
@@ -980,6 +1029,13 @@ export interface components {
             /** @description Nula sem operação ou sem prancha */
             produtividade: components["schemas"]["ProdutividadeSaida"] | null;
             manobra_minima: components["schemas"]["ManobraSaida"];
+            /**
+             * A Completar
+             * @description Se faltam dados do navio, sem os quais ele não atraca
+             */
+            a_completar: boolean;
+            /** @description Nulo em quem foi incluído à mão */
+            anuncio: components["schemas"]["AnuncioSaida"] | null;
             /**
              * Bercos Livres
              * @description Berços livres para onde poderia mudar
@@ -1051,6 +1107,13 @@ export interface components {
             /** @description Nula sem operação ou sem prancha */
             produtividade: components["schemas"]["ProdutividadeSaida"] | null;
             manobra_minima: components["schemas"]["ManobraSaida"];
+            /**
+             * A Completar
+             * @description Se faltam dados do navio, sem os quais ele não atraca
+             */
+            a_completar: boolean;
+            /** @description Nulo em quem foi incluído à mão */
+            anuncio: components["schemas"]["AnuncioSaida"] | null;
             risco: components["schemas"]["StatusDeRisco"];
             /**
              * Bloqueios
@@ -1123,6 +1186,13 @@ export interface components {
             /** @description Nula sem operação ou sem prancha */
             produtividade: components["schemas"]["ProdutividadeSaida"] | null;
             manobra_minima: components["schemas"]["ManobraSaida"];
+            /**
+             * A Completar
+             * @description Se faltam dados do navio, sem os quais ele não atraca
+             */
+            a_completar: boolean;
+            /** @description Nulo em quem foi incluído à mão */
+            anuncio: components["schemas"]["AnuncioSaida"] | null;
         };
         /**
          * Evento
@@ -1190,6 +1260,29 @@ export interface components {
             total: number;
             /** Escalas */
             escalas: components["schemas"]["EscalaSaida"][];
+        };
+        /** ImportacaoSaida */
+        ImportacaoSaida: {
+            /**
+             * Disponivel
+             * @description Se o porto publica uma lista que a API sabe ler
+             */
+            disponivel: boolean;
+            /**
+             * Atualizada Em
+             * @description Nula se ainda não deu certo
+             */
+            atualizada_em: string | null;
+            /**
+             * Importou
+             * @description Se este pedido trouxe dados novos
+             */
+            importou: boolean;
+            /**
+             * Falhou
+             * @description Se a última tentativa falhou e os dados são os anteriores
+             */
+            falhou: boolean;
         };
         /** Limites */
         Limites: {
@@ -1268,8 +1361,11 @@ export interface components {
             nome: string;
             /** Comprimento M */
             comprimento_m: number;
-            /** Capacidade */
-            capacidade: number;
+            /**
+             * Capacidade
+             * @description Sem ela, o navio pode esperar e chegar, mas não atracar
+             */
+            capacidade?: number | null;
             /**
              * Imo
              * @description Sete dígitos que identificam o casco, mesmo que o navio mude de nome
@@ -2702,6 +2798,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpcoesDoHistorico"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    atualizar_navios_api_v1_portos__porto_id__importacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportacaoSaida"];
                 };
             };
             /** @description Validation Error */

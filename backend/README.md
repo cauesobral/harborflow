@@ -125,6 +125,7 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `GET /plano` | Previsão de quem ocupa cada berço e quando |
 | `GET /fila?politica=` | Prévia da fila com outra política |
 | `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios que ainda não atracaram |
+| `POST /importacao` | Buscar os navios anunciados pelo porto, no máximo uma vez por hora |
 | `POST /atracacoes` | Atracar; responde `409` se o berço estiver ocupado, se faltar uma anuência, se o vento ou a maré impedirem ou se o navio passar à frente de outro sem motivo |
 | `POST /escalas/{id}/eventos` | Registrar chegada, perda da vez, início, parada, retomada e fim da operação ou saída, com a hora em que aconteceu |
 | `PATCH /escalas/{id}/eventos/{evento}` | Corrigir um horário, com o motivo |
@@ -177,6 +178,17 @@ A previsão vem da [Open-Meteo](https://open-meteo.com/), sem chave, com as coor
 - Se a consulta falhar, a API usa a última previsão por até 6 horas e só tenta de novo depois de 5 minutos. Sem previsão, o painel traz `clima` ou `mare` nulo e o risco aparece como `NAO_AVALIADO`, sem impedir a atracação.
 - O plano gratuito é para uso não comercial e tem limite diário por IP. Em servidores com IP compartilhado, o limite pode já ter sido gasto por outros.
 - Os dados são da Open-Meteo, sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), e não servem para navegação.
+
+## Navios anunciados
+
+Em Santos e em Paranaguá, os navios esperados vêm das listas que as autoridades portuárias publicam: [Santos](https://www.portodesantos.com.br/informacoes-operacionais/operacoes-portuarias/navegacao-e-movimento-de-navios/navios-esperados-carga/) e [Paranaguá](https://www.appaweb.appa.pr.gov.br/appaweb/pesquisa.aspx?WCI=relLineUpRetroativo). São páginas HTML, porque não há API oficial. Rio e Suape não informam o comprimento nem o calado, e lá a inclusão continua à mão.
+
+- **Quando.** O site chama `POST /importacao` ao ser aberto, e a API consulta o porto no máximo uma vez por hora. Entram as chegadas dos próximos 7 dias.
+- **Navio e viagem.** A coleção `navios` guarda os dados de cada navio pelo número IMO. Se ele já existe, só entram os dados da viagem: carga, calado e previsão de chegada.
+- **Dado faltando.** Santos não informa a capacidade, e nenhum dos dois a informa em contêineres. O navio entra mesmo assim, mas não atraca até alguém completá-lo. O valor fica guardado para as próximas viagens.
+- **Conflito.** O que o operador alterou prevalece, e a tela mostra o que o porto informa de diferente. Depois da chegada, a importação não mexe mais na escala.
+- **Falha.** Se a página sair do ar ou mudar de formato, ficam os últimos navios, com a hora deles, e a API tenta de novo depois de 10 minutos.
+- **Contêineres em Santos.** O porto informa o peso, que nas listas consultadas é quase sempre múltiplo de 18 toneladas. A API divide por 18 para estimar as unidades.
 
 ## Camadas
 

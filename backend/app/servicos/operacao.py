@@ -17,6 +17,7 @@ from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import FiltroDoHistorico, RepositorioDeEscalas
+from app.repositorios.navios import RepositorioDeNavios
 from app.servicos.conversao import (
     campos_do_evento,
     com_andamento,
@@ -51,10 +52,12 @@ class ServicoDeOperacao:
         escalas: RepositorioDeEscalas,
         bercos: RepositorioDeBercos,
         previsoes: ServicoDePrevisao,
+        navios: RepositorioDeNavios,
     ) -> None:
         self._escalas = escalas
         self._bercos = bercos
         self._previsoes = previsoes
+        self._navios = navios
 
     def listar(
         self, porto_id: str, situacao: SituacaoDaEscala, pular: int, limite: int
@@ -88,10 +91,12 @@ class ServicoDeOperacao:
                 "chegou_em": chegou_em,
                 "registros": [_registro(Evento.CHEGADA, chegou_em, usuario_id, agora)],
             }
-        return com_andamento(self._escalas.inserir(escala))
+        incluida = self._escalas.inserir(escala)
+        self._cadastrar(dados["navio"], agora)
+        return com_andamento(incluida)
 
     def alterar_antes_de_atracar(
-        self, porto_id: str, escala_id: ObjectId, campos: Documento
+        self, porto_id: str, escala_id: ObjectId, campos: Documento, agora: datetime
     ) -> Documento:
         """Altera ou cancela uma escala que ainda não atracou."""
         escala = self._buscar(porto_id, escala_id)
@@ -99,7 +104,15 @@ class ServicoDeOperacao:
             return com_andamento(escala)
         if escala["situacao"] not in (SituacaoDaEscala.ESPERADA, SituacaoDaEscala.NA_FILA):
             raise Conflito("O navio não está mais na fila.")
-        return self._gravar(escala, campos)
+        alterada = self._gravar(escala, campos)
+        if "navio" in campos:
+            self._cadastrar(campos["navio"], agora)
+        return alterada
+
+    def _cadastrar(self, navio: Documento, agora: datetime) -> None:
+        """Guarda os dados do navio para as próximas viagens dele."""
+        if navio.get("imo"):
+            self._navios.corrigir(navio, agora)
 
     def registrar(
         self,
@@ -153,6 +166,8 @@ class ServicoDeOperacao:
         if documento["situacao"] != SituacaoDaEscala.NA_FILA:
             raise Conflito("O navio não está na fila.")
         escala = para_escala(documento)
+        if escala.a_completar:
+            raise Conflito("Falta informar a capacidade do navio.")
         if pendentes := escala.anuencias_pendentes:
             orgaos = ", ".join(ANUENTES[anuente] for anuente in pendentes)
             raise Conflito(f"O navio ainda não tem todas as anuências. Faltam: {orgaos}.")

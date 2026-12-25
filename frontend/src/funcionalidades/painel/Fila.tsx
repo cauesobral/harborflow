@@ -154,6 +154,7 @@ export function impedimento(
     return { texto: 'Vento impede atracar', passageiro: false }
   }
   if (escala.bloqueios.includes('MARE')) return { texto: 'Calado alto demais', passageiro: false }
+  if (escala.a_completar) return { texto: 'Falta informar a capacidade', passageiro: true }
   if (escala.anuencias_pendentes.length > 0) {
     const orgaos = escala.anuencias_pendentes.map((orgao) => ANUENTES[orgao])
     const texto = orgaos.length > 2 ? `${orgaos.length} anuências` : orgaos.join(' e ')

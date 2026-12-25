@@ -7,7 +7,9 @@ from app.main import app
 from scripts import criar_visitante
 from tests.conftest import entrar
 
-# Os relatórios são a exceção, conferida em test_relatorios.py
+# Exceções, conferidas em test_relatorios.py e test_importacao.py. A importação só traz o que o
+# próprio porto publica
+EXCECOES = ("/relatorios", "/importacao")
 PUBLICAS = ("/api/v1/sessao", "/api/v1/contas")  # não dependem de quem está conectado
 
 
@@ -26,7 +28,9 @@ def test_visitante_nao_altera_nada(visitante: TestClient) -> None:
         (metodo.upper(), rota)
         for rota, metodos in app.openapi()["paths"].items()
         for metodo in metodos
-        if metodo != "get" and not rota.startswith(PUBLICAS) and "/relatorios" not in rota
+        if metodo != "get"
+        and not rota.startswith(PUBLICAS)
+        and not any(excecao in rota for excecao in EXCECOES)
     ]
     assert len(rotas) >= 10
 

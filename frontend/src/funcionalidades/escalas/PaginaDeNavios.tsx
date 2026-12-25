@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import type { Escala } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
@@ -16,6 +16,7 @@ import {
 } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
+import { EstadoDaImportacao } from '@/funcionalidades/importacao/EstadoDaImportacao'
 import { useCancelarEscala, useEsperadas, useFila } from './consultas'
 import { FormularioDeNavio } from './FormularioDeNavio'
 
@@ -38,6 +39,7 @@ export function PaginaDeNavios() {
         podeOperar && <Botao onClick={() => setJanela({ tipo: 'incluir' })}>Incluir navio</Botao>
       }
     >
+      <EstadoDaImportacao porto={porto} />
       <Consulta consulta={fila}>
         {(navios) =>
           navios.length + (esperadas.data?.length ?? 0) === 0 ? (
@@ -48,14 +50,11 @@ export function PaginaDeNavios() {
               itens={[...navios, ...(esperadas.data ?? [])]}
               chave={(escala: Escala) => escala.id}
               colunas={[
-                { nome: 'Navio', valor: (e) => e.navio.nome },
+                { nome: 'Navio', valor: navio },
                 { nome: 'IMO', valor: (e) => e.navio.imo ?? 'Não informado' },
                 { nome: 'Comprimento', valor: (e) => comprimento(e.navio.comprimento_m) },
-                { nome: 'Calado', valor: (e) => metros(e.calado_m) },
-                {
-                  nome: 'Carga',
-                  valor: (e) => `${CARGAS[e.carga.tipo]}, ${volume(e.carga.volume, e.carga.tipo)}`,
-                },
+                { nome: 'Calado', valor: calado },
+                { nome: 'Carga', valor: carga },
                 { nome: 'Destino', valor: (e) => e.carga.destino || 'Não informado' },
                 { nome: 'Chegada', valor: chegada },
                 { nome: 'Atracação', valor: (e) => TIPOS_DE_ATRACACAO[e.tipo_de_atracacao] },
@@ -129,7 +128,50 @@ function anuencias({ anuencias }: Escala): string {
   return faltam > 0 ? `Faltam ${faltam}` : 'Completas'
 }
 
-function chegada({ chegou_em, chegada_prevista }: Escala): string {
+function navio({ navio, a_completar }: Escala): ReactNode {
+  return (
+    <>
+      {navio.nome}
+      {a_completar && <Detalhe>Falta a capacidade</Detalhe>}
+    </>
+  )
+}
+
+function calado({ calado_m, anuncio }: Escala): ReactNode {
+  const informado = anuncio?.diferencas.calado_m
+  return (
+    <>
+      {metros(calado_m)}
+      {informado && <Detalhe>O porto informa {metros(informado)}</Detalhe>}
+    </>
+  )
+}
+
+const descrever = ({ tipo, volume: total }: Pick<Escala['carga'], 'tipo' | 'volume'>) =>
+  `${CARGAS[tipo]}, ${volume(total, tipo)}`
+
+function carga({ carga, anuncio }: Escala): ReactNode {
+  const informada = anuncio?.diferencas.carga
+  return (
+    <>
+      {descrever(carga)}
+      {anuncio && <Detalhe>{anuncio.mercadorias}</Detalhe>}
+      {informada && <Detalhe>O porto informa {descrever(informada)}</Detalhe>}
+    </>
+  )
+}
+
+function chegada({ chegou_em, chegada_prevista, anuncio }: Escala): ReactNode {
   if (chegou_em) return momento(chegou_em)
-  return chegada_prevista ? `Prevista para ${momento(chegada_prevista)}` : 'Não informada'
+  const informada = anuncio?.diferencas.chegada_prevista
+  return (
+    <>
+      {chegada_prevista ? `Prevista para ${momento(chegada_prevista)}` : 'Não informada'}
+      {informada && <Detalhe>O porto informa {momento(informada)}</Detalhe>}
+    </>
+  )
+}
+
+function Detalhe({ children }: { children: ReactNode }) {
+  return <span className="block font-normal text-sm text-suave">{children}</span>
 }

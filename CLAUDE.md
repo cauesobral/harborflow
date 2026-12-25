@@ -136,7 +136,7 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 
 ### Dados no MongoDB
 
-Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `relatorios` (pedidos e planilhas, apagados após 7 dias), `previsoes` e `recuperacoes` (links de troca de senha, apagados após 1 hora).
+Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `acessos` (histórico de logins, apagado após 90 dias), `relatorios` (pedidos e planilhas, apagados após 7 dias), `previsoes`, `navios` (cadastro pelo IMO), `importacoes` (última importação de cada porto) e `recuperacoes` (links de troca de senha, apagados após 1 hora).
 
 - A **escala** é a passagem de um navio por um porto e embute navio, carga e atracação. Sua `situacao` vai de `ESPERADA` (anunciado, ainda não chegou) ou `NA_FILA` a `ATRACADA` e `CONCLUIDA`, ou termina em `CANCELADA`.
 - O **histórico** traz toda escala com `chegou_em`, em qualquer situação: quem só foi anunciado, ou foi cancelado antes de chegar, fica de fora. O período filtra pela chegada.
@@ -157,6 +157,17 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `ServicoDePrevisao` tem uma instância por processo, criada em `main.py`, porque guarda travas e a espera após falhas. O cache de 1 hora fica em `previsoes`.
 - Falha da Open-Meteo nunca derruba uma rota: usa a previsão de até 6 horas atrás ou devolve None.
 - Os testes trocam a Open-Meteo pela `OpenMeteoFalsa` de `tests/conftest.py`; nenhum teste usa a rede.
+
+### Navios anunciados
+
+- `integracoes/listas_de_navios.py` lê as páginas HTML de Santos e Paranaguá, porque não há API oficial. Escolha de Cauê: só esses dois portos por enquanto. Os trechos em `tests/listas/` são das páginas reais; se uma página mudar, atualize-os junto com o leitor.
+- `navios` é o cadastro por IMO, comum aos portos. A escala continua com a própria cópia dos dados. O que o operador salva em uma escala com IMO corrige o cadastro; o anúncio só preenche o que falta.
+- `escalas.importacao.recebido` é o que o porto informou por último. Um campo igual a ele segue o porto; um campo diferente foi alterado pelo operador e fica como está. Não crie outra marca de edição.
+- A importação só mexe em `ESPERADA`. Quem foi anunciado, não teve nada alterado e está 2 dias atrasado é excluído, para a lista não crescer sem fim.
+- Uma viagem é reconhecida pelas `chaves` (DUV em Santos, número da programação em Paranaguá), com índice único, ou pelo IMO com até 3 dias de diferença.
+- `POST /portos/{id}/importacao` é chamado pelo site ao abrir, também pelo visitante, e consulta o porto no máximo uma vez por hora. O agendador gratuito da Vercel só roda uma vez por dia.
+- Sem `navio.capacidade`, a escala está `a_completar` e não atraca. O porte em toneladas não serve como capacidade de porta-contêineres.
+- Nos testes, `app.state.listas` começa vazio; `tests/test_importacao.py` usa a `ListaFalsa`.
 
 ### Relatórios
 
@@ -263,5 +274,7 @@ Pedido seguinte de Cauê (F5), em duas partes:
 2. ~~Relatório entre datas por mensageria (RabbitMQ), com aviso no sino do cabeçalho e download.~~ Concluída e ligada em produção.
 
 F7, entrar com o Google: ~~API e site~~ concluídos; falta criar o ID do cliente e ligar em produção (`docs/publicacao.md`, seção 7).
+
+Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Concluída; falta atualizar o banco de produção.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

@@ -66,7 +66,7 @@ class PoliticaDeAtracacao(ABC):
 
 
 def pode_atracar(escala: Escala, condicoes: CondicoesDoPorto) -> bool:
-    return not escala.anuencias_pendentes and not condicoes.bloqueios(escala)
+    return not (escala.a_completar or escala.anuencias_pendentes or condicoes.bloqueios(escala))
 
 
 class PorTipoDeAtracacao(PoliticaDeAtracacao):

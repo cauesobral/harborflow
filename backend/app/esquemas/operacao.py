@@ -48,7 +48,9 @@ def _conferir_imo(imo: str) -> str:
 class Navio(EntradaDeCadastro):
     nome: Texto
     comprimento_m: Positivo
-    capacidade: Positivo
+    capacidade: Positivo | None = Field(
+        None, description="Sem ela, o navio pode esperar e chegar, mas não atracar"
+    )
     imo: Annotated[str, AfterValidator(_conferir_imo)] | None = Field(
         None, description="Sete dígitos que identificam o casco, mesmo que o navio mude de nome"
     )
@@ -205,6 +207,33 @@ class ManobraSaida(BaseModel):
     rebocadores: int | None = Field(description="Nulo sem a arqueação bruta do navio")
 
 
+class CargaAnunciada(BaseModel):
+    tipo: TipoCarga
+    volume: float
+
+
+class DiferencasSaida(BaseModel):
+    """O que o porto informa de diferente do que está na escala. Nulo se for igual."""
+
+    chegada_prevista: datetime | None = None
+    calado_m: float | None = None
+    carga: CargaAnunciada | None = None
+
+
+class AnuncioSaida(BaseModel):
+    """O que veio da lista de navios esperados do porto."""
+
+    mercadorias: str
+    diferencas: DiferencasSaida
+
+
+class ImportacaoSaida(BaseModel):
+    disponivel: bool = Field(description="Se o porto publica uma lista que a API sabe ler")
+    atualizada_em: datetime | None = Field(description="Nula se ainda não deu certo")
+    importou: bool = Field(description="Se este pedido trouxe dados novos")
+    falhou: bool = Field(description="Se a última tentativa falhou e os dados são os anteriores")
+
+
 class EscalaSaida(BaseModel):
     id: IdDoBanco = Field(validation_alias="_id")
     navio: Navio
@@ -225,6 +254,8 @@ class EscalaSaida(BaseModel):
     tempos: TemposSaida
     produtividade: ProdutividadeSaida | None = Field(description="Nula sem operação ou sem prancha")
     manobra_minima: ManobraSaida
+    a_completar: bool = Field(description="Se faltam dados do navio, sem os quais ele não atraca")
+    anuncio: AnuncioSaida | None = Field(description="Nulo em quem foi incluído à mão")
 
 
 class ConsultaDoHistorico(Entrada):

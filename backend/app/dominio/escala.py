@@ -58,7 +58,7 @@ TAXA_POR_HORA = {
 class Navio:
     nome: str
     comprimento_m: float
-    capacidade: float
+    capacidade: float | None = None
     imo: str | None = None
     boca_m: float | None = None
     arqueacao_bruta: float | None = None
@@ -102,6 +102,11 @@ class Escala:
     def anuencias_pendentes(self) -> list[Anuente]:
         """Quem ainda não liberou o navio. Sem todas as anuências, ele não atraca."""
         return [anuente for anuente in Anuente if anuente not in self.anuencias]
+
+    @property
+    def a_completar(self) -> bool:
+        """Se faltam dados do navio, o que acontece com os importados. Assim, ele não atraca."""
+        return self.navio.capacidade is None
 
     @property
     def tempo_estimado_h(self) -> float:

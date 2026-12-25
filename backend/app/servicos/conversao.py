@@ -106,6 +106,25 @@ def para_operacoes(documento: Documento) -> list[Operacao]:
     ]
 
 
+def dados_da_viagem(documento: Documento) -> Documento:
+    """O que o porto também informa na lista de navios esperados, no mesmo formato."""
+    carga = documento["carga"]
+    return {
+        "chegada_prevista": documento.get("chegada_prevista"),
+        "calado_m": documento["calado_m"],
+        "carga": {"tipo": carga["tipo"], "volume": carga["volume"]},
+    }
+
+
+def diferencas_do_anuncio(documento: Documento) -> Documento:
+    """O que o porto informa de diferente da escala, enquanto o navio não chega."""
+    if "importacao" not in documento or documento["situacao"] != SituacaoDaEscala.ESPERADA:
+        return {}
+    atual = dados_da_viagem(documento)
+    recebido = documento["importacao"]["recebido"]
+    return {campo: valor for campo, valor in recebido.items() if valor != atual[campo]}
+
+
 def com_andamento(documento: Documento) -> Documento:
     """Acrescenta à escala o que pode ser registrado em seguida e o que já dá para medir."""
     linha = para_linha_do_tempo(documento)
@@ -116,6 +135,9 @@ def com_andamento(documento: Documento) -> Documento:
         "tempos": linha.tempos(),
         "produtividade": _produtividade(documento),
         "manobra_minima": manobra_minima(Navio(**documento["navio"])),
+        "a_completar": para_escala(documento).a_completar,
+        "anuncio": documento.get("importacao")
+        and {**documento["importacao"], "diferencas": diferencas_do_anuncio(documento)},
     }
 
 

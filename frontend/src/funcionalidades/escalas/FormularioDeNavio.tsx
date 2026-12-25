@@ -32,7 +32,7 @@ const esquema = z.object({
   navio: z.object({
     nome: texto,
     comprimento_m: positivo,
-    capacidade: positivo,
+    capacidade: positivoOpcional,
     imo: z
       .string()
       .trim()
@@ -156,9 +156,10 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
         />
         <Campo
           rotulo={`Capacidade (${unidade})`}
+          dica="Pode ficar para depois, mas sem ela o navio não atraca."
           erro={navio?.capacidade?.message}
           {...medida}
-          {...register('navio.capacidade', { valueAsNumber: true })}
+          {...register('navio.capacidade', { setValueAs: numeroOpcional })}
         />
         <Campo
           rotulo="Arqueação bruta"

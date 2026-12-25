@@ -12,6 +12,8 @@ from app.integracoes.fila import FilaDeRelatorios
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import RepositorioDeEscalas
+from app.repositorios.importacoes import RepositorioDeImportacoes
+from app.repositorios.navios import RepositorioDeNavios
 from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
 from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
@@ -20,6 +22,7 @@ from app.servicos.bercos import ServicoDeBercos
 from app.servicos.contas import ServicoDeContas
 from app.servicos.erros import NaoEncontrado, SemPermissao
 from app.servicos.google import ServicoDoGoogle
+from app.servicos.importacao import ServicoDeImportacao
 from app.servicos.operacao import ServicoDeOperacao
 from app.servicos.relatorios import ServicoDeRelatorios
 from app.servicos.robos import ProtecaoContraRobos
@@ -69,7 +72,19 @@ def obter_portos(banco: Banco) -> RepositorioDePortos:
 
 def obter_servico_de_operacao(banco: Banco, request: Request) -> ServicoDeOperacao:
     return ServicoDeOperacao(
-        RepositorioDeEscalas(banco), RepositorioDeBercos(banco), request.app.state.previsoes
+        RepositorioDeEscalas(banco),
+        RepositorioDeBercos(banco),
+        request.app.state.previsoes,
+        RepositorioDeNavios(banco),
+    )
+
+
+def obter_servico_de_importacao(banco: Banco, request: Request) -> ServicoDeImportacao:
+    return ServicoDeImportacao(
+        RepositorioDeImportacoes(banco),
+        RepositorioDeEscalas(banco),
+        RepositorioDeNavios(banco),
+        request.app.state.listas,
     )
 
 
@@ -79,6 +94,7 @@ def obter_servico_de_bercos(banco: Banco) -> ServicoDeBercos:
 
 Portos = Annotated[RepositorioDePortos, Depends(obter_portos)]
 Operacao = Annotated[ServicoDeOperacao, Depends(obter_servico_de_operacao)]
+Importacoes = Annotated[ServicoDeImportacao, Depends(obter_servico_de_importacao)]
 Bercos = Annotated[ServicoDeBercos, Depends(obter_servico_de_bercos)]
 Sessoes = Annotated[ServicoDeSessao, Depends(obter_servico_de_sessao)]
 Usuarios = Annotated[ServicoDeUsuarios, Depends(obter_servico_de_usuarios)]

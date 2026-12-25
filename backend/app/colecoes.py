@@ -128,6 +128,21 @@ REGISTRO = objeto(
     }
 )
 
+# O que o porto informou por último; o que for diferente disso na escala, o operador alterou
+IMPORTACAO = objeto(
+    {
+        "chaves": {"bsonType": "array", "minItems": 1, "items": TEXTO},
+        "recebido": objeto(
+            {
+                "chegada_prevista": DATA,
+                "calado_m": POSITIVO,
+                "carga": objeto({"tipo": TIPO_CARGA, "volume": POSITIVO}),
+            }
+        ),
+        "mercadorias": TEXTO,
+    }
+)
+
 ESCALA = objeto(
     {
         "porto_id": TEXTO,
@@ -135,12 +150,12 @@ ESCALA = objeto(
             {
                 "nome": TEXTO,
                 "comprimento_m": POSITIVO,
-                "capacidade": POSITIVO,
+                "capacidade": ou_nulo(POSITIVO),
                 "imo": ou_nulo({"bsonType": "string", "pattern": "^[0-9]{7}$"}),
                 "boca_m": ou_nulo(POSITIVO),
                 "arqueacao_bruta": ou_nulo(POSITIVO),
             },
-            opcionais=("imo", "boca_m", "arqueacao_bruta"),
+            opcionais=("capacidade", "imo", "boca_m", "arqueacao_bruta"),
         ),
         "calado_m": POSITIVO,
         "carga": objeto(
@@ -161,6 +176,7 @@ ESCALA = objeto(
         # Berços por onde o navio já passou nesta escala
         "atracacoes_anteriores": {"bsonType": "array", "items": ATRACACAO},
         "registros": {"bsonType": "array", "items": REGISTRO},
+        "importacao": IMPORTACAO,
     },
     opcionais=(
         "tipo_de_atracacao",
@@ -171,6 +187,7 @@ ESCALA = objeto(
         "atracacao",
         "atracacoes_anteriores",
         "registros",
+        "importacao",
     ),
 ) | {
     # A situação e a atracação precisam contar a mesma história
@@ -208,6 +225,26 @@ ESCALA = objeto(
         },
     ]
 }
+
+# O `_id` é o número IMO, que acompanha o casco mesmo se o navio mudar de nome
+NAVIO = objeto(
+    {
+        "_id": {"bsonType": "string", "pattern": "^[0-9]{7}$"},
+        "nome": TEXTO,
+        "comprimento_m": POSITIVO,
+        "capacidade": ou_nulo(POSITIVO),
+        "boca_m": ou_nulo(POSITIVO),
+        "arqueacao_bruta": ou_nulo(POSITIVO),
+        "bandeira": ou_nulo(TEXTO),
+        "cadastrado_em": DATA,
+    },
+    opcionais=("capacidade", "boca_m", "arqueacao_bruta", "bandeira"),
+)
+
+IMPORTACAO_DO_PORTO = objeto(
+    {"_id": TEXTO, "proxima_em": DATA, "atualizada_em": DATA, "falhou_em": DATA},
+    opcionais=("atualizada_em", "falhou_em"),
+)
 
 USUARIO = objeto(
     {
@@ -304,8 +341,17 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
                 [("porto_id", ASCENDING), ("chegou_em", DESCENDING), ("_id", DESCENDING)],
                 name="chegadas_do_porto",
             ),
+            # Uma viagem anunciada nunca vira duas escalas
+            IndexModel(
+                [("porto_id", ASCENDING), ("importacao.chaves", ASCENDING)],
+                name="viagem_unica_no_porto",
+                unique=True,
+                partialFilterExpression={"importacao": {"$exists": True}},
+            ),
         ],
     ),
+    "navios": (NAVIO, []),
+    "importacoes": (IMPORTACAO_DO_PORTO, []),
     "usuarios": (
         USUARIO,
         [

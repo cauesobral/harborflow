@@ -94,6 +94,7 @@ def cliente(pronto: Database[Documento], open_meteo: OpenMeteoFalsa) -> Iterator
     # https: o cookie da sessão é Secure
     with TestClient(app, base_url="https://testserver") as cliente:
         app.state.previsoes = open_meteo.servico(pronto)
+        app.state.listas = {}
         # O .env do desenvolvedor pode ligar todos
         app.state.recaptcha = app.state.google = app.state.correio = app.state.fila = None
         yield cliente

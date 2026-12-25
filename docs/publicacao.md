@@ -103,6 +103,12 @@ Enquanto `GOOGLE_CLIENTE_ID` não existir, o botão **Continuar com o Google** n
 
 Não tem custo nem exige conta de cobrança. Sem a [verificação da marca](https://developers.google.com/identity/verification/authentication-verification), o Google pode mostrar o endereço do site no lugar do nome.
 
+## 8. Navios anunciados
+
+Não há chave nem conta: a API lê as páginas públicas dos portos de Santos e de Paranaguá.
+
+**Atualize o banco.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele aceita navios sem capacidade e cria as coleções `navios` e `importacoes`. Sem isso, o banco recusa os navios anunciados, e a tela Navios avisa que não conseguiu ler a lista.
+
 ## Testar a configuração localmente
 
 Com o banco do Docker no ar e as variáveis do `backend/.env.example` definidas no terminal, na raiz:

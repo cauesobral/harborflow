@@ -22,15 +22,28 @@ export function useFila(portoId: string, politica: Politica) {
   })
 }
 
+const POR_PEDIDO = 100
+
+/** Todos os esperados: a lista do porto pode passar do limite de um pedido. */
 export function useEsperadas(portoId: string) {
   return useQuery({
     queryKey: [...chaveDoPorto(portoId), 'esperadas'],
-    queryFn: () =>
-      ler(
-        api.GET('/api/v1/portos/{porto_id}/escalas', {
-          params: { path: { porto_id: portoId }, query: { situacao: 'ESPERADA', limite: 100 } },
-        }),
-      ),
+    queryFn: async () => {
+      const todas: Escala[] = []
+      for (let pagina = 1; todas.length === (pagina - 1) * POR_PEDIDO; pagina++) {
+        const escalas = await ler(
+          api.GET('/api/v1/portos/{porto_id}/escalas', {
+            params: {
+              path: { porto_id: portoId },
+              query: { situacao: 'ESPERADA', limite: POR_PEDIDO, pagina },
+            },
+          }),
+        )
+        if (escalas.length === 0) break
+        todas.push(...escalas)
+      }
+      return todas
+    },
   })
 }
 

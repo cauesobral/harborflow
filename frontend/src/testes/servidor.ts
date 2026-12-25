@@ -69,6 +69,8 @@ export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): Escala
     registros: [],
     proximos_eventos: ['ATRACACAO'],
     tempos: SEM_TEMPOS,
+    a_completar: false,
+    anuncio: null,
     risco: 'NORMAL',
     bloqueios: [],
     cabe_no_porto: true,
@@ -132,6 +134,9 @@ export const servidor = setupServer(
   ),
   http.get(`${API}/portos`, () => HttpResponse.json([santos])),
   http.get(`${API}/relatorios`, () => HttpResponse.json({ disponivel: false, relatorios: [] })),
+  http.post(`${API}/portos/santos/importacao`, () =>
+    HttpResponse.json({ disponivel: false, atualizada_em: null, importou: false, falhou: false }),
+  ),
   http.get(`${API}/portos/santos/escalas`, () => HttpResponse.json([])),
   http.get(`${API}/portos/santos/painel`, () => HttpResponse.json(painel())),
 )
