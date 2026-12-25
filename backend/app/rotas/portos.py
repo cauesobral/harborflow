@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from app.dependencias import PortoPermitido, Portos, UsuarioAtual, administrador_atual
 from app.dominio.usuario import Perfil
-from app.esquemas.operacao import ConfiguracaoEntrada, PortoSaida
+from app.esquemas.portos import ConfiguracaoEntrada, PortoSaida
 
 rotas = APIRouter(prefix="/portos", tags=["portos"])
 

@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter
 
 from app.dependencias import Importacoes, PortoVisivel
-from app.esquemas.operacao import ImportacaoSaida
+from app.esquemas.importacao import ImportacaoSaida
 
 rotas = APIRouter(prefix="/portos/{porto_id}/importacao", tags=["importação"])
 

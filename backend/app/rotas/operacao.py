@@ -9,24 +9,21 @@ from app.dominio.escala import SituacaoDaEscala
 from app.dominio.movimentacao import Evento
 from app.dominio.politicas import NomeDaPolitica
 from app.esquemas.comum import IdRecebido, Limite, Pagina
-from app.esquemas.operacao import (
-    AtracacaoEntrada,
-    ConsultaDaSimulacao,
+from app.esquemas.escalas import EscalaAlteracao, EscalaEntrada, EscalaNaFila, EscalaSaida
+from app.esquemas.historico import (
     ConsultaDoHistorico,
-    CorrecaoEntrada,
-    EscalaAlteracao,
     EscalaDoHistorico,
-    EscalaEntrada,
-    EscalaNaFila,
-    EscalaSaida,
-    EventoEntrada,
     HistoricoSaida,
-    MudancaEntrada,
     OpcoesDoHistorico,
-    PainelSaida,
-    PlanoSaida,
-    SimulacaoSaida,
 )
+from app.esquemas.movimentacao import (
+    AtracacaoEntrada,
+    CorrecaoEntrada,
+    EventoEntrada,
+    MudancaEntrada,
+)
+from app.esquemas.painel import PainelSaida
+from app.esquemas.plano import ConsultaDaSimulacao, PlanoSaida, SimulacaoSaida
 from app.repositorios.escalas import FiltroDoHistorico
 from app.servicos.plano import PedidoDeSimulacao
 

@@ -3,8 +3,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, status
 
 from app.dependencias import Bercos, PortoPermitido, administrador_atual
+from app.esquemas.bercos import BercoAlteracao, BercoComEscala, BercoEntrada, BercoSaida
 from app.esquemas.comum import IdRecebido
-from app.esquemas.operacao import BercoAlteracao, BercoComEscala, BercoEntrada, BercoSaida
 
 rotas = APIRouter(prefix="/portos/{porto_id}/bercos", tags=["berços"])
 so_administrador = [Depends(administrador_atual)]
