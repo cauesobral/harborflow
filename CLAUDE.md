@@ -189,6 +189,9 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - No Docker, `app/consumidor.py` fica ligado, com duas réplicas. Na Vercel (`VERCEL=1`), quem consome é a API, em `POST /relatorios/processar`, que o site chama enquanto houver pedido pendente. Decisão de Cauê: a Vercel não mantém um consumidor ligado de graça o mês todo.
 - Sem `RABBITMQ_URL`, o botão some e o sino mostra só os alertas, que todos os perfis veem. O perfil `CONSULTA` não vê relatórios.
 - O visitante pode pedir relatórios, decisão de Cauê: até 3 por visita e 30 por dia, somando todas. Como a conta é a mesma, o token traz a `visita`, que separa os relatórios de cada um (`Solicitante`). Essas rotas usam `PortoVisivel` e `SolicitanteAtual`, não `PortoPermitido`.
+- A planilha fica em `servicos/planilha/`, um arquivo por aba, com as cores do site em `estilo.py`. O resumo é escrito por último, de cima para baixo: no modo de pouca memória do XlsxWriter, não dá para voltar a uma linha.
+- O relatório nunca deixa a falta de dados parecer um porto parado. `Cobertura` (`dominio/relatorio.py`) parte da primeira leitura das listas do porto, e a planilha avisa quando o período começa antes dela, quando não há navios e quando o porto não publicou a chegada de alguns. Dia sem acompanhamento é "Sem registro", não zero.
+- Célula vazia é etapa que ainda não aconteceu; "Não informado", o que o porto não publicou. Atracado e estadia só contam depois da saída.
 - A planilha usa a hora de Brasília e nunca trata texto como fórmula. É enviada em partes, porque a Vercel recusa respostas inteiras acima de 4,5 MB.
 - Os testes usam a `FilaFalsa` de `tests/conftest.py`; só `tests/test_fila.py` usa o RabbitMQ de verdade.
 - Não use `rabbitmq-diagnostics` para saber se o contêiner subiu: antes da hora, ele cria um arquivo que impede a partida.

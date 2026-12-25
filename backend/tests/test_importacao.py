@@ -13,7 +13,7 @@ from app.dominio.escala import SituacaoDaEscala, TipoCarga
 from app.dominio.relatorio import Resumo
 from app.integracoes.listas_de_navios import ListaIndisponivel
 from app.main import app
-from app.servicos.planilha import _linha
+from app.servicos.planilha.navios import _linha
 from tests.operacao import SANTOS, TODAS_AS_ANUENCIAS, atracar, ha, incluir, registrar
 
 Importar = Callable[..., list[Documento]]

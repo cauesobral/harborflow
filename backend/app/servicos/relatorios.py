@@ -4,9 +4,10 @@ from datetime import UTC, date, datetime, time, timedelta
 from bson import Binary, ObjectId
 
 from app.banco import Documento
-from app.dominio.relatorio import SituacaoDoRelatorio
+from app.dominio.relatorio import Cobertura, SituacaoDoRelatorio
 from app.integracoes.fila import FalhaNaFila, FilaDeRelatorios
 from app.repositorios.escalas import RepositorioDeEscalas
+from app.repositorios.importacoes import RepositorioDeImportacoes
 from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
 from app.servicos.erros import Indisponivel, MuitasTentativas, NaoEncontrado
 from app.servicos.planilha import FUSO, montar_planilha
@@ -35,10 +36,12 @@ class ServicoDeRelatorios:
         self,
         relatorios: RepositorioDeRelatorios,
         escalas: RepositorioDeEscalas,
+        importacoes: RepositorioDeImportacoes,
         fila: FilaDeRelatorios | None,
     ) -> None:
         self._relatorios = relatorios
         self._escalas = escalas
+        self._importacoes = importacoes
         self._fila = fila
 
     @property
@@ -160,8 +163,29 @@ class ServicoDeRelatorios:
         de, ate = (date.fromisoformat(relatorio[campo]) for campo in ("de", "ate"))
         inicio = datetime.combine(de, time.min, FUSO)
         fim = datetime.combine(ate + timedelta(days=1), time.min, FUSO)
-        escalas = self._escalas.chegadas(relatorio["porto_id"], inicio, fim)
-        return montar_planilha(relatorio["porto_nome"], de, ate, escalas, datetime.now(UTC))
+        porto_id = relatorio["porto_id"]
+        return montar_planilha(
+            relatorio["porto_nome"],
+            de,
+            ate,
+            self._escalas.chegadas(porto_id, inicio, fim),
+            datetime.now(UTC),
+            self._cobertura(porto_id, inicio, fim),
+        )
+
+    def _cobertura(self, porto_id: str, de: datetime, ate: datetime) -> Cobertura:
+        desde = self._escalas.acompanhado_desde(porto_id)
+        importacao = self._importacoes.por_porto(porto_id) or {}
+        historico = {
+            campo: date.fromisoformat(importacao[campo])
+            for campo in ("historico_de", "historico_ate")
+            if importacao.get(campo)
+        }
+        return Cobertura(
+            acompanhado_desde=desde and desde.astimezone(FUSO).date(),
+            sem_chegada=self._escalas.contar_sem_chegada(porto_id, de, ate),
+            **historico,
+        )
 
     def _falhar(self, relatorio_id: ObjectId, motivo: str) -> None:
         self._relatorios.concluir(

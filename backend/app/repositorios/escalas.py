@@ -90,6 +90,32 @@ class RepositorioDeEscalas:
         ) as cursor:
             yield from cursor
 
+    def acompanhado_desde(self, porto_id: str) -> datetime | None:
+        """A primeira vez em que as listas do porto foram lidas."""
+        primeira = self._escalas.find_one(
+            {"porto_id": porto_id, "importacao.visto_desde": {"$type": "date"}},
+            {"importacao.visto_desde": 1},
+            sort=[("importacao.visto_desde", ASCENDING)],
+        )
+        return primeira and primeira["importacao"]["visto_desde"]
+
+    def contar_sem_chegada(self, porto_id: str, de: datetime, ate: datetime) -> int:
+        """Navios que estiveram no porto no período, mas sem a data de chegada publicada."""
+        no_periodo = {"$gte": de, "$lt": ate}
+        return self._escalas.count_documents(
+            {
+                "porto_id": porto_id,
+                "chegou_em": None,
+                "situacao": {
+                    "$nin": [SituacaoDaEscala.ESPERADA, SituacaoDaEscala.CANCELADA],
+                },
+                "$or": [
+                    {"atracacao.inicio": no_periodo},
+                    {"atracacao.inicio": None, "importacao.visto_desde": no_periodo},
+                ],
+            }
+        )
+
     def navios_do_historico(self, porto_id: str) -> list[str]:
         consulta = _consulta_do_historico(porto_id, FiltroDoHistorico())
         return sorted(self._escalas.distinct("navio.nome", consulta), key=str.casefold)

@@ -47,6 +47,10 @@ def linhas(cliente: TestClient, relatorio_id: str, aba: str) -> list[tuple[Any, 
     return list(load_workbook(BytesIO(resposta.content))[aba].iter_rows(values_only=True))
 
 
+def textos(planilha: list[tuple[Any, ...]]) -> str:
+    return "\n".join(valor for linha in planilha for valor in linha if isinstance(valor, str))
+
+
 def chegada(pronto: Database[Documento], nome: str, em: datetime) -> None:
     pronto["escalas"].update_one({"navio.nome": nome}, {"$set": {"chegou_em": em}})
 
@@ -73,10 +77,13 @@ def test_do_pedido_ao_download(
     assert (aurora["Espera (h)"], aurora["Operação (h)"], aurora["Atracado (h)"]) == (2, 4, 6)
     assert isinstance(aurora["Saída"], datetime)
     assert segunda[0] == '=HYPERLINK("http://exemplo.com")'
-    resumo = {linha[0]: linha[1:] for linha in linhas(operador, relatorio_id, "Resumo")}
-    assert resumo["Porto"][0] == "Porto de Santos"
-    assert (resumo["Navios"][0], resumo["Saiu"][0], resumo["Na fila"][0]) == (2, 1, 1)
-    assert resumo["Granel sólido"] == (2, 4000)
+    resumo = linhas(operador, relatorio_id, "Resumo")
+    assert "Porto de Santos" in textos(resumo)
+    rotulos = next(i for i, linha in enumerate(resumo) if "Já saíram" in linha)
+    indicadores = dict(zip(resumo[rotulos], resumo[rotulos + 1], strict=True))
+    assert (indicadores["Navios"], indicadores["Já saíram"], indicadores["Na fila"]) == (2, 1, 1)
+    granel = next(linha for linha in resumo if "Granel sólido" in linha)
+    assert [valor for valor in granel if valor is not None][1:] == [2, 1, 1, 4000]
 
 
 def test_nome_de_navio_nunca_vira_formula(
@@ -109,10 +116,74 @@ def test_periodo_vai_ate_o_fim_do_ultimo_dia_em_brasilia(
     assert navios == ["Navio", "Primeiro", "Último"]
 
 
-def test_periodo_sem_navios_gera_planilha_vazia(operador: TestClient, fila: FilaFalsa) -> None:
+def test_periodo_sem_navios_diz_que_faltam_dados(operador: TestClient, fila: FilaFalsa) -> None:
     relatorio_id = pedir(operador, ate="2026-01-01")
     assert processar(operador)["navios"] == 0
-    assert len(linhas(operador, relatorio_id, "Navios")) == 1
+    resumo = linhas(operador, relatorio_id, "Resumo")
+    assert "Sem dados deste período" in textos(resumo)
+    assert not any(isinstance(valor, int | float) for linha in resumo for valor in linha)
+    assert "Nenhum navio registrado" in textos(linhas(operador, relatorio_id, "Navios"))
+
+
+def test_avisa_o_que_falta_nos_dados(
+    operador: TestClient, fila: FilaFalsa, pronto: Database[Documento]
+) -> None:
+    for nome in ("Antigo", "Sem chegada"):
+        incluir(operador, nome)
+    chegada(pronto, "Antigo", datetime(2026, 3, 10, 12, tzinfo=UTC))
+    importacao = {
+        "chaves": ["1"],
+        "recebido": {"carga": {"tipo": "GRANEL_SOLIDO", "volume": 4000.0}},
+        "mercadorias": "Soja",
+        "visto_desde": datetime(2026, 5, 1, 12, tzinfo=UTC),
+    }
+    pronto["escalas"].update_one(
+        {"navio.nome": "Sem chegada"},
+        {"$unset": {"chegou_em": ""}, "$set": {"importacao": importacao}},
+    )
+
+    relatorio_id = pedir(operador, ate="2026-05-31")
+    assert processar(operador)["navios"] == 1
+
+    resumo = textos(linhas(operador, relatorio_id, "Resumo"))
+    assert "Dados incompletos" in resumo
+    assert "começou em 01/05/2026" in resumo
+    assert "1 navio esteve no porto neste período" in resumo
+    chegadas = dict(linhas(operador, relatorio_id, "Chegadas")[1:])
+    assert chegadas == {
+        "jan/2026": "Sem registro",
+        "fev/2026": "Sem registro",
+        "mar/2026": 1,
+        "abr/2026": "Sem registro",
+        "mai/2026": 0,
+    }
+
+
+def test_o_que_o_porto_nao_publicou_vem_escrito(
+    operador: TestClient, fila: FilaFalsa, bercos: list[str], pronto: Database[Documento]
+) -> None:
+    aurora = incluir(operador, "Aurora", chegou_em=ha(10))
+    assert atracar(operador, aurora, bercos[0], ocorrido_em=ha(8)) == 201
+    pronto["escalas"].update_one(
+        {},
+        {
+            "$set": {
+                "navio.comprimento_m": None,
+                "atracacao.inicio": None,
+                "atracacao.politica": None,
+                "atracacao.operador_id": None,
+            }
+        },
+    )
+
+    relatorio_id = pedir(operador, ate="2100-12-31")
+    processar(operador)
+
+    cabecalho, linha = linhas(operador, relatorio_id, "Navios")
+    navio = dict(zip(cabecalho, linha, strict=True))
+    assert navio["Comprimento (m)"] == navio["Atracação"] == "Não informado"
+    assert navio["Saída"] is None
+    assert navio["Política"] == "Informado pelo porto"
 
 
 def test_relatorio_e_so_de_quem_pediu(operador: TestClient, fila: FilaFalsa) -> None:

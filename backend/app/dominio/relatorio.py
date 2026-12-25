@@ -2,6 +2,7 @@
 
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from enum import StrEnum
 
 from app.dominio.escala import Carga, SituacaoDaEscala, TipoCarga
@@ -35,6 +36,35 @@ class Media:
         return self.soma / self.quantidade if self.quantidade else None
 
 
+@dataclass(frozen=True, slots=True)
+class Cobertura:
+    """De que dias o sistema tem os dados completos de um porto."""
+
+    acompanhado_desde: date | None = None  # primeira leitura das listas do porto
+    historico_de: date | None = None
+    historico_ate: date | None = None
+    sem_chegada: int = 0  # navios do período que o porto publicou sem a data de chegada
+
+    def falta_em(self, de: date, ate: date) -> bool:
+        """Se algum dia do intervalo ficou sem acompanhamento. Sem nenhuma leitura, não se sabe."""
+        if self.acompanhado_desde is None and self.historico_ate is None:
+            return False
+        # O primeiro dia descoberto só pode ser o do início ou o seguinte ao fim do histórico
+        candidatos = [de]
+        if self.historico_ate:
+            candidatos.append(self.historico_ate + timedelta(days=1))
+        return any(de <= dia <= ate and not self._cobre(dia) for dia in candidatos)
+
+    def _cobre(self, dia: date) -> bool:
+        if self.acompanhado_desde and dia >= self.acompanhado_desde:
+            return True
+        return bool(
+            self.historico_de
+            and self.historico_ate
+            and self.historico_de <= dia <= self.historico_ate
+        )
+
+
 @dataclass(slots=True)
 class Resumo:
     """Totais do período. O volume só conta depois que o navio sai com a operação encerrada."""
@@ -43,6 +73,10 @@ class Resumo:
     por_situacao: Counter[SituacaoDaEscala] = field(default_factory=Counter)
     navios_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
     volume_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
+    saidas_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
+    chegadas: Counter[date] = field(default_factory=Counter)
+    tem_estimativa: bool = False
+    # Cargas em que o volume somado tem alguma estimativa
     com_estimativa: set[TipoCarga] = field(default_factory=set)
     espera_para_atracar_h: Media = field(default_factory=Media)
     atracado_h: Media = field(default_factory=Media)
@@ -54,14 +88,21 @@ class Resumo:
         carga: Carga,
         tempos: Tempos,
         volume_estimado: bool = False,
+        chegada: date | None = None,
     ) -> None:
         self.navios += 1
         self.por_situacao[situacao] += 1
         self.navios_por_carga[carga.tipo] += 1
+        self.tem_estimativa |= volume_estimado
+        if chegada:
+            self.chegadas[chegada] += 1
         if situacao == SituacaoDaEscala.CONCLUIDA:
+            self.saidas_por_carga[carga.tipo] += 1
             self.volume_por_carga[carga.tipo] += carga.volume
             if volume_estimado:
                 self.com_estimativa.add(carga.tipo)
         self.espera_para_atracar_h.incluir(tempos.espera_para_atracar_h)
-        self.atracado_h.incluir(tempos.atracado_h)
-        self.estadia_h.incluir(tempos.estadia_h)
+        # Antes da saída, estes tempos só têm as etapas que já terminaram e puxariam a média
+        if situacao == SituacaoDaEscala.CONCLUIDA:
+            self.atracado_h.incluir(tempos.atracado_h)
+            self.estadia_h.incluir(tempos.estadia_h)

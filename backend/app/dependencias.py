@@ -184,6 +184,7 @@ def montar_servico_de_relatorios(
     return ServicoDeRelatorios(
         RepositorioDeRelatorios(banco),
         RepositorioDeEscalas(banco),
+        RepositorioDeImportacoes(banco),
         fila,
     )
 
