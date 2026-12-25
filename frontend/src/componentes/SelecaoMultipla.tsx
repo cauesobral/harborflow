@@ -13,6 +13,8 @@ type Props = {
 
 /** A partir daqui a lista ganha um campo de busca. */
 const MUITAS_OPCOES = 8
+/** O histórico tem milhares de navios, e desenhar todos travaria a lista. */
+const VISIVEIS_MAX = 100
 
 /** Combo em que dá para marcar várias opções. Nenhuma marcada significa todas. */
 export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) {
@@ -20,7 +22,8 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
   const { raiz, botao, aberto, setAberto } = usePainelSuspenso<HTMLDivElement>()
   const [busca, setBusca] = useState('')
 
-  const visiveis = opcoes.filter(({ nome }) => semAcento(nome).includes(semAcento(busca)))
+  const encontradas = opcoes.filter(({ nome }) => semAcento(nome).includes(semAcento(busca)))
+  const visiveis = encontradas.slice(0, VISIVEIS_MAX)
 
   function alternar(valor: string) {
     aoMudar(
@@ -81,6 +84,11 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
               />
             ))}
             {visiveis.length === 0 && <p className="text-suave">Nenhuma opção.</p>}
+            {encontradas.length > visiveis.length && (
+              <p className="text-sm text-suave">
+                Mais {encontradas.length - visiveis.length}. Busque pelo nome.
+              </p>
+            )}
           </div>
         </fieldset>
       )}

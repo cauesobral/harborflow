@@ -42,7 +42,7 @@ def para_escala(documento: Documento) -> Escala:
     )
     return Escala(
         navio=Navio(**documento["navio"]),
-        carga=Carga(**{**carga, "tipo": TipoCarga(carga["tipo"])}),
+        carga=Carga(**{**carga, "tipo": carga["tipo"] and TipoCarga(carga["tipo"])}),
         calado_m=documento["calado_m"],
         chegou_em=chegada,
         chegada_conhecida=documento.get("chegou_em") is not None
@@ -169,8 +169,11 @@ def _diferencas(documento: Documento) -> Documento:
 def com_andamento(documento: Documento) -> Documento:
     """Acrescenta à escala o que pode ser registrado em seguida e o que já dá para medir."""
     linha = para_linha_do_tempo(documento)
+    importacao = documento.get("importacao", {})
+    do_historico = importacao.get("historico", False)
     return {
         **documento,
+        "do_historico": do_historico,
         "registros": [
             {**registro, "informado_pelo_porto": registro["usuario_id"] is None}
             for registro in documento.get("registros", [])
@@ -181,12 +184,13 @@ def com_andamento(documento: Documento) -> Documento:
         "produtividade": _produtividade(documento),
         "manobra_minima": manobra_minima(Navio(**documento["navio"])),
         "a_completar": para_escala(documento).a_completar,
-        "anuncio": documento.get("importacao")
-        and {
-            **documento["importacao"],
-            "berco": documento["importacao"]["recebido"].get("berco"),
+        "anuncio": {
+            **importacao,
+            "berco": importacao["recebido"].get("berco"),
             "diferencas": _diferencas(documento),
-        },
+        }
+        if importacao and not do_historico
+        else None,
         "volume_estimado": volume_estimado(documento),
     }
 

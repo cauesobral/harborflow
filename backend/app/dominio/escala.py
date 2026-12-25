@@ -74,8 +74,10 @@ def imo_valido(imo: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class Carga:
-    tipo: TipoCarga
-    volume: float
+    """Tipo e volume só são None no histórico, quando nenhuma fonte os publicou."""
+
+    tipo: TipoCarga | None
+    volume: float | None
     origem: str
     destino: str
 

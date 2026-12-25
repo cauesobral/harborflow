@@ -3,7 +3,7 @@ import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
 import type { Relatorio } from '@/api/cliente'
 import { abrir } from '@/testes/abrir'
-import { API, servidor, visitante } from '@/testes/servidor'
+import { API, SEM_COBERTURA, servidor, visitante } from '@/testes/servidor'
 
 const HISTORICO = `${API}/portos/santos/historico`
 
@@ -26,7 +26,9 @@ beforeEach(() => {
   processamentos = 0
   servidor.use(
     http.get(HISTORICO, () => HttpResponse.json({ total: 0, escalas: [] })),
-    http.get(`${HISTORICO}/opcoes`, () => HttpResponse.json({ navios: [], bercos: [] })),
+    http.get(`${HISTORICO}/opcoes`, () =>
+      HttpResponse.json({ navios: [], bercos: [], cobertura: SEM_COBERTURA }),
+    ),
     http.get(`${API}/relatorios`, () => HttpResponse.json({ disponivel: true, relatorios })),
     http.post(`${API}/portos/santos/relatorios`, async ({ request }) => {
       const periodo = (await request.json()) as Pick<Relatorio, 'de' | 'ate'>

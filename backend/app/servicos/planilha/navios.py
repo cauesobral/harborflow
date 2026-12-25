@@ -7,7 +7,7 @@ from typing import Any
 from xlsxwriter.worksheet import Worksheet
 
 from app.banco import Documento
-from app.dominio.escala import SituacaoDaEscala, TipoDeAtracacao
+from app.dominio.escala import Carga, SituacaoDaEscala, TipoDeAtracacao
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.relatorio import Resumo
 from app.servicos.conversao import para_escala, para_linha_do_tempo, volume_estimado
@@ -103,7 +103,8 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
     estimado = volume_estimado(documento)
     chegada = _local(documento.get("chegou_em"))
     resumo.incluir(situacao, escala.carga, tempos, estimado, chegada and chegada.date())
-    unidade = UNIDADES[escala.carga.tipo]
+    do_historico = documento.get("importacao", {}).get("historico", False)
+    resumo.tem_historico |= do_historico
     atual = documento.get("atracacao")
     atracacoes = [*documento.get("atracacoes_anteriores", []), *([atual] if atual else [])]
     inicios = [a["operacao_inicio"] for a in atracacoes if a.get("operacao_inicio")]
@@ -115,15 +116,14 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
         escala.navio.nome,
         escala.navio.imo or NAO_INFORMADO,
         SITUACOES[situacao],
-        CARGAS[escala.carga.tipo],
-        float(escala.carga.volume),
-        f"{unidade} (estimado)" if estimado else unidade,
+        *_carga(escala.carga, estimado),
         escala.carga.origem or NAO_INFORMADO,
         escala.carga.destino or NAO_INFORMADO,
         _ou(escala.navio.comprimento_m, NAO_INFORMADO),
         _ou(escala.calado_m, NAO_INFORMADO),
-        TIPOS_DE_ATRACACAO[escala.tipo_de_atracacao],
-        ", ".join(a["berco_identificador"] for a in atracacoes) or pendente,
+        NAO_INFORMADO if do_historico else TIPOS_DE_ATRACACAO[escala.tipo_de_atracacao],
+        ", ".join(a["berco_identificador"] for a in atracacoes if a["berco_identificador"])
+        or pendente,
         _ou(chegada, NAO_INFORMADO),
         _ou(_local(atracacoes[0]["inicio"]), NAO_INFORMADO) if atracacoes else pendente,
         _ou(_local(inicios[0] if inicios else None), pendente),
@@ -134,8 +134,16 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
         _ou(tempos.operacao_h, pendente) if saiu or operou else None,
         _ou(tempos.atracado_h, pendente) if saiu else None,
         _ou(tempos.estadia_h, pendente) if saiu else None,
-        _criterio(atracacoes[0]) if atracacoes else None,
+        NAO_INFORMADO if do_historico else _criterio(atracacoes[0]) if atracacoes else None,
     )
+
+
+def _carga(carga: Carga, estimado: bool) -> tuple[str, float | str, str]:
+    """Tipo, volume e unidade."""
+    if carga.tipo is None or carga.volume is None:
+        return NAO_INFORMADO, NAO_INFORMADO, NAO_INFORMADO
+    unidade = UNIDADES[carga.tipo]
+    return CARGAS[carga.tipo], float(carga.volume), f"{unidade} (estimado)" if estimado else unidade
 
 
 def _criterio(atracacao: Documento) -> str:

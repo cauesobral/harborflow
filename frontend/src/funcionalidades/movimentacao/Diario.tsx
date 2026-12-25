@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Escala, Evento, MotivoDaParada } from '@/api/cliente'
+import type { Escala, EscalaDoHistorico, Evento, MotivoDaParada } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
@@ -16,7 +16,7 @@ import {
 } from '@/componentes/formatos'
 import { useCorrigir } from './consultas'
 
-type Props = { escala: Escala; portoId: string; aoFechar: () => void }
+type Props = { escala: Escala | EscalaDoHistorico; portoId: string; aoFechar: () => void }
 
 /** Tudo o que foi registrado sobre o navio, com as correções. */
 export function Diario({ escala, portoId, aoFechar }: Props) {
@@ -39,9 +39,11 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
     <Dialogo titulo={`Diário do ${escala.navio.nome}`} aoFechar={aoFechar}>
       {escala.registros.length === 0 && (
         <Vazio>
-          {escala.anuncio
-            ? 'O porto ainda não informou nenhum horário deste navio.'
-            : 'Este navio entrou no sistema antes de existir o diário.'}
+          {'do_historico' in escala && escala.do_historico
+            ? 'Este navio veio dos dados abertos, que não têm um diário. Os horários estão na lista.'
+            : escala.anuncio
+              ? 'O porto ainda não informou nenhum horário deste navio.'
+              : 'Este navio entrou no sistema antes de existir o diário.'}
         </Vazio>
       )}
       <Produtividade escala={escala} />
@@ -91,8 +93,12 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
   )
 }
 
-function Produtividade({ escala: { produtividade, carga, volume_estimado } }: { escala: Escala }) {
-  if (!produtividade?.realizada_por_dia) return null
+function Produtividade({
+  escala: { produtividade, carga, volume_estimado },
+}: {
+  escala: Escala | EscalaDoHistorico
+}) {
+  if (!produtividade?.realizada_por_dia || !carga.tipo) return null
   const { realizada_por_dia, minima_por_dia, abaixo_da_minima } = produtividade
   return (
     <p className={`mb-3 ${abaixo_da_minima ? 'font-semibold text-erro' : ''}`}>

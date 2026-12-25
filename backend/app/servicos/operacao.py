@@ -16,7 +16,9 @@ from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
 from app.repositorios.bercos import RepositorioDeBercos
 from app.repositorios.escalas import FiltroDoHistorico, RepositorioDeEscalas
+from app.repositorios.importacoes import RepositorioDeImportacoes
 from app.repositorios.navios import RepositorioDeNavios
+from app.servicos.cobertura import cobertura_do_porto
 from app.servicos.conversao import (
     campos_do_evento,
     com_andamento,
@@ -52,11 +54,13 @@ class ServicoDeOperacao:
         bercos: RepositorioDeBercos,
         previsoes: ServicoDePrevisao,
         navios: RepositorioDeNavios,
+        importacoes: RepositorioDeImportacoes,
     ) -> None:
         self._escalas = escalas
         self._bercos = bercos
         self._previsoes = previsoes
         self._navios = navios
+        self._importacoes = importacoes
 
     def listar(
         self, porto_id: str, situacao: SituacaoDaEscala, pular: int, limite: int
@@ -73,6 +77,7 @@ class ServicoDeOperacao:
         return {
             "navios": self._escalas.navios_do_historico(porto_id),
             "bercos": self._bercos.listar(porto_id),
+            "cobertura": cobertura_do_porto(porto_id, self._escalas, self._importacoes),
         }
 
     def incluir(

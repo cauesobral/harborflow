@@ -33,6 +33,7 @@ Os navios das imagens são reais, lidos das listas do Porto de Santos em 24 de d
 - **Prevê a ocupação dos berços** nos próximos dias.
 - **Simula atrasos**: mostra quais navios são afetados, sugere outra ordem ou outro berço e estima a demurrage, o custo de passar do tempo contratado.
 - **Avisa com até 48 horas de antecedência** sobre conflito de berço, calado acima do limite e mudança na previsão de chegada.
+- **Guarda o histórico real de 2026**, com 4.560 passagens de navios entre janeiro e julho, tiradas de dados abertos do governo federal.
 - **Gera planilhas do histórico** em segundo plano e avisa quando ficam prontas.
 - **Controla o acesso por perfil**: administrador, operador de um porto, consulta e visitante. Dá para entrar com senha ou com o Google.
 

@@ -118,6 +118,8 @@ Não há chave nem conta: a API lê as páginas públicas dos portos de Santos e
 
 **Atualize o banco.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele cria as coleções `navios` e `importacoes`, aceita os dados que o porto não informa, cadastra os berços oficiais e exclui os de exemplo que nunca receberam um navio. Rode depois que a versão nova estiver no ar. Sem isso, o banco recusa os navios que já estão no porto, e o site avisa que não tem informação deles.
 
+**Histórico de 2026.** Com a versão nova no ar, rode também `uv run --env-file .env.producao python -m scripts.importar_historico`. Ele inclui as passagens de janeiro a julho, de [dados abertos](../backend/README.md#histórico-de-2026), e ocupa cerca de 5 MB. Para desfazer, repita com `--remover`.
+
 ## 9. Monitoramento
 
 A página `/status` e a verificação automática não precisam de conta nem de variável.

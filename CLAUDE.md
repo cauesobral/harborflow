@@ -35,6 +35,7 @@ cd backend
 cp .env.example .env
 uv sync
 uv run python -m scripts.importar_json   # coleções, índices, portos e berços
+uv run python -m scripts.importar_historico  # opcional: navios de janeiro a julho de 2026
 uv run python -m scripts.criar_admin admin  # primeiro usuário
 uv run python -m scripts.criar_visitante    # opcional: demonstração sem senha
 uv run uvicorn app.main:app --reload
@@ -183,6 +184,15 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - Sem `navio.capacidade`, comprimento ou calado, a escala está `a_completar` e não atraca. O porte em toneladas não serve como capacidade de porta-contêineres.
 - Nos testes, `app.state.listas` começa vazio; `tests/test_importacao.py` usa a `ListaFalsa`.
 
+### Histórico de dados abertos
+
+- `scripts/historico/2026.csv` cruza o Porto sem Papel (navio e horários, até julho) com a ANTAQ (carga e berço, só até fevereiro). `scripts/montar_historico.py` o refaz a partir dos arquivos baixados; `scripts/importar_historico.py` o grava, e `--remover` desfaz.
+- `download.antaq.gov.br` só responde a endereços do Brasil: baixe os arquivos por um navegador no país.
+- Essas escalas têm `importacao.historico: true` e nascem `CONCLUIDA`. São as únicas em que `carga.tipo`, `carga.volume` e o berço podem ser nulos: a API as devolve como `EscalaDoHistorico`, e as outras rotas seguem com a escala completa.
+- Berço que não está no cadastro fica só com o nome, sem `berco_id`. Não crie berços a partir dessas fontes.
+- `importacoes.historico_de` e `historico_ate` dizem as datas completas. Vão só até 30 de junho, porque o Porto sem Papel não lista quem ainda esperava para atracar no fim de julho. Mudou o CSV, mude `COBERTURA`.
+- Entre o fim desses dados e a primeira leitura das listas faltam navios, e as telas e a planilha avisam. Nunca preencha essa lacuna com estimativas.
+
 ### Relatórios
 
 - `ServicoDeRelatorios.pedir` grava e publica; `gerar` consome. A mensagem leva só o id do pedido, e pode chegar repetida: `iniciar` ignora o que já terminou e conta as tentativas.
@@ -310,6 +320,8 @@ Pedido seguinte de Cauê (F5), em duas partes:
 ~~F7, entrar com o Google.~~ Concluída e ligada em produção (`docs/publicacao.md`, seção 7).
 
 Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Concluída e ligada em produção.
+
+Histórico real de 2026, pedido de Cauê: ~~importação de janeiro a julho, com aviso das datas sem dados~~. Concluída; agosto em diante depende de o governo publicar.
 
 Menu da conta, pedido de Cauê: ~~alterar imagem, configurações, privacidade, excluir a conta e sair~~. Concluído.
 

@@ -52,6 +52,12 @@ const SEM_TEMPOS = {
   estadia_h: null,
 }
 
+export const SEM_COBERTURA = {
+  historico_de: null,
+  historico_ate: null,
+  acompanhado_desde: null,
+}
+
 export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): EscalaNaFila {
   return {
     id: nome,

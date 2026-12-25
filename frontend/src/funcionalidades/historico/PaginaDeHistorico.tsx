@@ -1,6 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
-import { api, type Escala, ler } from '@/api/cliente'
+import {
+  api,
+  type Cobertura,
+  type EscalaDoHistorico,
+  ler,
+  type OpcoesDoHistorico,
+} from '@/api/cliente'
 import { chaveDoPorto, usePorto } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { Campo } from '@/componentes/Campo'
@@ -8,9 +14,11 @@ import { Consulta, Vazio } from '@/componentes/Estados'
 import {
   CARGAS,
   comprimento,
+  dia,
   duracao,
   metros,
   momentoOuNada,
+  NAO_INFORMADO,
   POLITICAS,
   volume,
 } from '@/componentes/formatos'
@@ -32,7 +40,8 @@ import {
 export function PaginaDeHistorico() {
   const { porto } = usePorto()
   const { filtros, filtrando, filtrar, limpar, pagina, irPara } = useFiltros()
-  const [aberta, setAberta] = useState<Escala | null>(null)
+  const [aberta, setAberta] = useState<EscalaDoHistorico | null>(null)
+  const { data: opcoes } = useOpcoes(porto.id)
   const query = { ...paraConsulta(filtros), pagina, limite: POR_PAGINA }
   const historico = useQuery({
     queryKey: [...chaveDoPorto(porto.id), 'historico', query],
@@ -51,7 +60,7 @@ export function PaginaDeHistorico() {
       acao={<PedirRelatorio de={filtros.de} ate={filtros.ate} />}
     >
       <BarraDeFiltros
-        portoId={porto.id}
+        opcoes={opcoes}
         filtros={filtros}
         aoFiltrar={filtrar}
         aoLimpar={filtrando ? limpar : undefined}
@@ -62,6 +71,7 @@ export function PaginaDeHistorico() {
             <p role="status" className="mb-3 text-suave">
               {total === 1 ? '1 navio' : `${total.toLocaleString('pt-BR')} navios`}
             </p>
+            {opcoes && <AvisoDeCobertura cobertura={opcoes.cobertura} />}
             {escalas.length > 0 ? (
               <Grade escalas={escalas} aoAbrir={setAberta} />
             ) : (
@@ -97,18 +107,8 @@ function mensagemVazia(total: number, filtrando: boolean): string {
 const opcoesDe = <T extends string>(nomes: Record<T, string>): Opcao[] =>
   Object.entries<string>(nomes).map(([valor, nome]) => ({ valor, nome }))
 
-function BarraDeFiltros({
-  portoId,
-  filtros,
-  aoFiltrar,
-  aoLimpar,
-}: {
-  portoId: string
-  filtros: Filtros
-  aoFiltrar: (mudanca: Partial<Filtros>) => void
-  aoLimpar?: () => void
-}) {
-  const { data: opcoes } = useQuery({
+const useOpcoes = (portoId: string) =>
+  useQuery({
     queryKey: [...chaveDoPorto(portoId), 'opcoes-do-historico'],
     queryFn: () =>
       ler(
@@ -117,6 +117,40 @@ function BarraDeFiltros({
         }),
       ),
   })
+
+/** Diz de que dias faltam navios, para que um período vazio não pareça um porto parado. */
+function AvisoDeCobertura({ cobertura }: { cobertura: Cobertura }) {
+  const { historico_de, historico_ate, acompanhado_desde } = cobertura
+  if (!historico_de || !historico_ate) return null
+  return (
+    <p className="mb-4 max-w-prose text-sm text-suave">
+      Todas as chegadas de {dia(historico_de)} a {dia(historico_ate)}
+      {acompanhado_desde && ` e a partir de ${dia(acompanhado_desde)}`}. Nas outras datas, faltam
+      navios, porque os dados oficiais ainda não foram publicados. Fontes do histórico:{' '}
+      <a
+        className="underline"
+        href="https://dados.transportes.gov.br/dataset/estadia-embarcacao"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Porto sem Papel
+      </a>{' '}
+      (CC-BY) e ANTAQ.
+    </p>
+  )
+}
+
+function BarraDeFiltros({
+  opcoes,
+  filtros,
+  aoFiltrar,
+  aoLimpar,
+}: {
+  opcoes: OpcoesDoHistorico | undefined
+  filtros: Filtros
+  aoFiltrar: (mudanca: Partial<Filtros>) => void
+  aoLimpar?: () => void
+}) {
   return (
     <search className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
       <SelecaoMultipla
@@ -171,7 +205,13 @@ function BarraDeFiltros({
   )
 }
 
-function Grade({ escalas, aoAbrir }: { escalas: Escala[]; aoAbrir: (escala: Escala) => void }) {
+function Grade({
+  escalas,
+  aoAbrir,
+}: {
+  escalas: EscalaDoHistorico[]
+  aoAbrir: (escala: EscalaDoHistorico) => void
+}) {
   return (
     <Tabela
       legenda="Navios que já chegaram ao porto"
@@ -197,23 +237,28 @@ function Grade({ escalas, aoAbrir }: { escalas: Escala[]; aoAbrir: (escala: Esca
         { nome: 'Status', valor: (e) => <Status situacao={e.situacao as SituacaoNoHistorico} /> },
         {
           nome: 'Carga',
-          valor: ({ carga, volume_estimado }) => (
-            <ComDetalhe detalhe={volume(carga.volume, carga.tipo, volume_estimado)}>
-              {CARGAS[carga.tipo]}
-            </ComDetalhe>
-          ),
+          valor: ({ carga, volume_estimado }) =>
+            carga.tipo && carga.volume !== null ? (
+              <ComDetalhe detalhe={volume(carga.volume, carga.tipo, volume_estimado)}>
+                {CARGAS[carga.tipo]}
+              </ComDetalhe>
+            ) : (
+              NAO_INFORMADO
+            ),
         },
         {
           nome: 'Berço',
           valor: (e) =>
-            e.atracacao && (
+            bercos(e) && (
               <ComDetalhe
                 detalhe={
-                  e.atracacao.politica
+                  e.atracacao?.politica
                     ? POLITICAS[e.atracacao.politica].nome
-                    : e.atracacao.operador_id
+                    : e.atracacao?.operador_id
                       ? 'Escolha manual'
-                      : 'Informado pelo porto'
+                      : e.do_historico
+                        ? 'Dados abertos'
+                        : 'Informado pelo porto'
                 }
               >
                 {bercos(e)}
@@ -276,8 +321,8 @@ function Status({ situacao }: { situacao: SituacaoNoHistorico }) {
 const tempo = (horas: number | null) => horas !== null && duracao(horas)
 
 /** Os berços por onde o navio passou, em ordem. */
-function bercos({ atracacoes_anteriores, atracacao }: Escala): string {
+function bercos({ atracacoes_anteriores, atracacao }: EscalaDoHistorico): string {
   return [...atracacoes_anteriores, ...(atracacao ? [atracacao] : [])]
-    .map((passagem) => passagem.berco_identificador)
+    .map((passagem) => passagem.berco_identificador ?? NAO_INFORMADO)
     .join(', depois ')
 }

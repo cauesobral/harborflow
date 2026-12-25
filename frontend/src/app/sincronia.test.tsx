@@ -3,7 +3,16 @@ import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { EscalaNaFila, Painel } from '@/api/cliente'
 import { abrir } from '@/testes/abrir'
-import { API, admin, escala, marina, painel, santos, servidor } from '@/testes/servidor'
+import {
+  API,
+  admin,
+  escala,
+  marina,
+  painel,
+  SEM_COBERTURA,
+  santos,
+  servidor,
+} from '@/testes/servidor'
 
 const PORTO = `${API}/portos/santos`
 
@@ -86,7 +95,9 @@ test('uma tela já visitada não reaparece com os dados de antes da operação',
   const navioNoHistorico = { atual: escala('Aurora') }
   let segurar = false
   servidor.use(
-    http.get(`${PORTO}/historico/opcoes`, () => HttpResponse.json({ navios: [], bercos: [] })),
+    http.get(`${PORTO}/historico/opcoes`, () =>
+      HttpResponse.json({ navios: [], bercos: [], cobertura: SEM_COBERTURA }),
+    ),
     http.get(`${PORTO}/historico`, () =>
       // Uma rede que não responde: na tela só pode ficar o que estava guardado
       segurar

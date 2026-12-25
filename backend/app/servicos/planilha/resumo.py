@@ -12,7 +12,7 @@ from xlsxwriter.worksheet import Worksheet
 
 from app.dominio.escala import SituacaoDaEscala
 from app.dominio.relatorio import Cobertura, Media, Resumo
-from app.servicos.planilha.estilo import CARGAS, SEM_REGISTRO, Cor, Estilo
+from app.servicos.planilha.estilo import CARGAS, NAO_INFORMADO, SEM_REGISTRO, Cor, Estilo
 
 # Desenhada com o triplo do tamanho, para não borrar na impressão nem em telas de alta resolução
 LOGO = Path(__file__).with_name("logo.png")
@@ -85,7 +85,12 @@ def _desde(cobertura: Cobertura) -> str:
     if cobertura.acompanhado_desde:
         texto += (
             f" O acompanhamento diário começou em {cobertura.acompanhado_desde:%d/%m/%Y}; de antes "
-            "disso, só constam os navios que ainda estavam no porto."
+            "disso, "
+            + (
+                "fora dos dados históricos, faltam navios."
+                if cobertura.historico_ate
+                else "só constam os navios que ainda estavam no porto."
+            )
         )
     return texto
 
@@ -117,7 +122,10 @@ def escrever_resumo(
         escritor.grafico(grafico)
     escritor.cargas(resumo)
     escritor.tempos(resumo)
-    escritor.como_ler(estimou=resumo.tem_estimativa)
+    escritor.como_ler(
+        estimou=resumo.tem_estimativa,
+        tem_historico=resumo.tem_historico,
+    )
 
 
 class _Escritor:
@@ -233,6 +241,9 @@ class _Escritor:
         primeira = self._linha
         for tipo, nome in CARGAS.items():
             navios = resumo.navios_por_carga[tipo]
+            if not navios and resumo.sem_carga:
+                # Pode haver navios deste tipo entre os que não têm a carga informada
+                continue
             estimado = " (volume estimado)" if tipo in resumo.com_estimativa else ""
             self._faixa(nome + estimado, self._estilo.destaque, *_colunas(0))
             self._faixa(navios, self._estilo.inteiro, *_colunas(1))
@@ -246,6 +257,8 @@ class _Escritor:
             else:
                 self._faixa("Nenhum saiu", self._estilo.ausente_numerico, *_colunas(3))
             self._avancar(20)
+        if resumo.sem_carga:
+            self._sem_carga(resumo)
         self._aba.conditional_format(
             primeira,
             _colunas(2)[1],
@@ -266,6 +279,15 @@ class _Escritor:
         )
         self._avancar(12)
 
+    def _sem_carga(self, resumo: Resumo) -> None:
+        self._faixa(NAO_INFORMADO, self._estilo.destaque, *_colunas(0))
+        self._faixa(resumo.sem_carga, self._estilo.inteiro, *_colunas(1))
+        for coluna in _colunas(2):
+            participacao = resumo.sem_carga / resumo.navios
+            self._aba.write(self._linha, coluna, participacao, self._estilo.porcentagem)
+        self._faixa(NAO_INFORMADO, self._estilo.ausente_numerico, *_colunas(3))
+        self._avancar(20)
+
     def tempos(self, resumo: Resumo) -> None:
         self._secao("Tempos médios")
         self._titulos("Etapa", "Média (h)", "Navios medidos", "Do total")
@@ -284,7 +306,7 @@ class _Escritor:
             self._avancar(20)
         self._avancar(12)
 
-    def como_ler(self, *, estimou: bool) -> None:
+    def como_ler(self, *, estimou: bool, tem_historico: bool) -> None:
         self._secao("Como ler")
         notas = [
             "Não informado: o porto não publicou o dado.",
@@ -296,6 +318,11 @@ class _Escritor:
             notas.append(
                 "Estimado: o porto publica só o peso, e a quantidade de contêineres foi calculada "
                 "a partir dele."
+            )
+        if tem_historico:
+            notas.append(
+                "Dados históricos: Porto sem Papel, do Ministério de Portos e Aeroportos (CC-BY), "
+                "e Estatístico Aquaviário da ANTAQ."
             )
         nota = self._estilo.novo(font_color=Cor.SUAVE)
         for texto in notas:

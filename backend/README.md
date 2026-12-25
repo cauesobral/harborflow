@@ -41,6 +41,7 @@ cd backend
 cp .env.example .env
 uv sync
 uv run python -m scripts.importar_json
+uv run python -m scripts.importar_historico   # opcional: navios de janeiro a julho de 2026
 uv run uvicorn app.main:app --reload
 ```
 
@@ -140,7 +141,7 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | `PATCH /escalas/{id}/eventos/{evento}` | Corrigir um horário, com o motivo |
 | `POST /escalas/{id}/mudanca-de-berco` | Levar o navio atracado a outro berço |
 | `GET /historico` | Navios que já chegaram, com filtros por situação, navio, carga, berço e período da chegada; cada filtro aceita vários valores |
-| `GET /historico/opcoes` | Navios e berços que podem ser escolhidos nos filtros |
+| `GET /historico/opcoes` | Navios e berços que podem ser escolhidos nos filtros, e as datas com dados completos |
 | `POST /relatorios` | Pedir uma planilha com os navios que chegaram no período; responde `202` e gera depois |
 | `GET /bercos` | Berços e quem está em cada um |
 | `POST /bercos`, `PATCH` e `DELETE /bercos/{id}` | Gerenciar berços (administrador) |
@@ -212,6 +213,25 @@ Em Santos e em Paranaguá, os navios esperados, fundeados e atracados vêm das l
 - **Berços.** São os oficiais de cada porto, em `scripts/bercos_oficiais.py`, com a fonte. Quem ocupa um berço sem carga a operar, como uma draga, aparece nele, mas não entra na fila nem no histórico.
 - **Saída.** Santos não publica a hora da saída. Quando o navio deixa a lista de atracados, a passagem é concluída com a saída não informada.
 - **Contêineres em Santos.** O porto informa o peso, que nas listas consultadas é quase sempre múltiplo de 18 toneladas. A API divide por 18 para estimar as unidades, e `volume_estimado` avisa quem a consome. O tempo de operação também é uma estimativa, pelo tipo e pela quantidade da carga.
+
+## Histórico de 2026
+
+As listas dos portos só mostram o presente. As passagens de janeiro a julho de 2026 vêm de dados abertos do governo federal, já cruzados em [`scripts/historico/2026.csv`](scripts/historico/2026.csv):
+
+| Fonte | O que traz | Até quando |
+| --- | --- | --- |
+| [Porto sem Papel](https://dados.transportes.gov.br/dataset/estadia-embarcacao), do Ministério de Portos e Aeroportos, sob licença CC-BY | Navio, IMO, chegada, atracação, saída, origem e destino | Julho de 2026 |
+| [Estatístico Aquaviário](https://aquarela.antaq.gov.br), da ANTAQ | Carga, quantidade, berço e horas da operação | Fevereiro de 2026 |
+
+```bash
+uv run python -m scripts.importar_historico             # importa ou atualiza, sem duplicar
+uv run python -m scripts.importar_historico --remover   # desfaz
+```
+
+- **Só o que foi publicado.** De março a julho, a carga e o berço aparecem como "Não informado". De agosto até o começo do acompanhamento diário, não há dados. O Histórico e a planilha avisam.
+- **Julho é parcial.** O Porto sem Papel só lista quem já atracou, então faltam navios que chegaram no fim do mês e ainda esperavam. As datas completas vão até 30 de junho.
+- **Só passado.** Esses navios entram como passagens concluídas. Não aparecem na fila, nos alertas nem no plano, e quem o sistema já acompanhava não é duplicado.
+- **Novos dados.** Quando saírem, baixe os arquivos e siga `scripts/montar_historico.py`, que refaz o CSV.
 
 ## Monitoramento
 

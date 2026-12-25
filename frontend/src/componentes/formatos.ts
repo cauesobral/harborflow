@@ -14,7 +14,7 @@ const duas = numero(2)
 const inteiro = numero(0)
 const dataHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-const NAO_INFORMADO = 'Não informado'
+export const NAO_INFORMADO = 'Não informado'
 
 export const metros = (valor: number | null) =>
   valor === null ? NAO_INFORMADO : `${uma.format(valor)} m`

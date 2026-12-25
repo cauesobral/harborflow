@@ -71,11 +71,13 @@ class Resumo:
 
     navios: int = 0
     por_situacao: Counter[SituacaoDaEscala] = field(default_factory=Counter)
+    sem_carga: int = 0  # navios cuja carga ninguém publicou
     navios_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
     volume_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
     saidas_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
     chegadas: Counter[date] = field(default_factory=Counter)
     tem_estimativa: bool = False
+    tem_historico: bool = False  # dados abertos, que pedem a citação da fonte
     # Cargas em que o volume somado tem alguma estimativa
     com_estimativa: set[TipoCarga] = field(default_factory=set)
     espera_para_atracar_h: Media = field(default_factory=Media)
@@ -92,17 +94,23 @@ class Resumo:
     ) -> None:
         self.navios += 1
         self.por_situacao[situacao] += 1
-        self.navios_por_carga[carga.tipo] += 1
+        self._incluir_carga(carga, situacao == SituacaoDaEscala.CONCLUIDA, volume_estimado)
         self.tem_estimativa |= volume_estimado
         if chegada:
             self.chegadas[chegada] += 1
-        if situacao == SituacaoDaEscala.CONCLUIDA:
-            self.saidas_por_carga[carga.tipo] += 1
-            self.volume_por_carga[carga.tipo] += carga.volume
-            if volume_estimado:
-                self.com_estimativa.add(carga.tipo)
         self.espera_para_atracar_h.incluir(tempos.espera_para_atracar_h)
         # Antes da saída, estes tempos só têm as etapas que já terminaram e puxariam a média
         if situacao == SituacaoDaEscala.CONCLUIDA:
             self.atracado_h.incluir(tempos.atracado_h)
             self.estadia_h.incluir(tempos.estadia_h)
+
+    def _incluir_carga(self, carga: Carga, saiu: bool, volume_estimado: bool) -> None:
+        if carga.tipo is None or carga.volume is None:
+            self.sem_carga += 1
+            return
+        self.navios_por_carga[carga.tipo] += 1
+        if saiu:
+            self.saidas_por_carga[carga.tipo] += 1
+            self.volume_por_carga[carga.tipo] += carga.volume
+            if volume_estimado:
+                self.com_estimativa.add(carga.tipo)

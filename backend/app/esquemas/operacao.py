@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -275,6 +275,29 @@ class EscalaSaida(BaseModel):
     anuncio: AnuncioSaida | None = Field(description="Nulo em quem foi incluído à mão")
 
 
+class CargaDoHistorico(BaseModel):
+    """O que os dados abertos não trazem fica nulo."""
+
+    tipo: TipoCarga | None
+    volume: float | None
+    origem: str = ""
+    destino: str = ""
+
+
+class AtracacaoDoHistorico(AtracacaoSaida):
+    berco_id: IdDoBanco | None = Field(description="Nulo se o berço não está no cadastro")
+    berco_identificador: str | None = Field(description="Nulo se nenhuma fonte o informou")
+
+
+class EscalaDoHistorico(EscalaSaida):
+    """Como as outras, mas os navios importados dos dados abertos podem não ter carga e berço."""
+
+    carga: CargaDoHistorico
+    atracacao: AtracacaoDoHistorico | None = None
+    atracacoes_anteriores: list[AtracacaoDoHistorico] = []
+    do_historico: bool = Field(description="Se veio dos dados abertos, e não do acompanhamento")
+
+
 class ConsultaDoHistorico(Entrada):
     """Cada lista aceita vários valores; vazia, não filtra."""
 
@@ -292,7 +315,7 @@ class ConsultaDoHistorico(Entrada):
 
 class HistoricoSaida(BaseModel):
     total: int = Field(description="Navios que atendem aos filtros, em todas as páginas")
-    escalas: list[EscalaSaida]
+    escalas: list[EscalaDoHistorico]
 
 
 class BercoDoFiltro(BaseModel):
@@ -300,9 +323,20 @@ class BercoDoFiltro(BaseModel):
     identificador: str
 
 
+class CoberturaSaida(BaseModel):
+    """Os dias com todas as chegadas. Fora deles, faltam navios."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    acompanhado_desde: date | None = Field(description="Primeira leitura das listas do porto")
+    historico_de: date | None = Field(description="Início do que veio dos dados abertos")
+    historico_ate: date | None
+
+
 class OpcoesDoHistorico(BaseModel):
     navios: list[str]
     bercos: list[BercoDoFiltro]
+    cobertura: CoberturaSaida
 
 
 class EscalaAtracada(EscalaSaida):

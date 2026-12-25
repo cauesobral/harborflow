@@ -862,6 +862,45 @@ export interface components {
             berco: string | null;
             diferencas: components["schemas"]["DiferencasSaida"];
         };
+        /** AtracacaoDoHistorico */
+        AtracacaoDoHistorico: {
+            /**
+             * Berco Id
+             * @description Nulo se o berço não está no cadastro
+             */
+            berco_id: string | null;
+            /**
+             * Berco Identificador
+             * @description Nulo se nenhuma fonte o informou
+             */
+            berco_identificador: string | null;
+            /**
+             * Inicio
+             * @description Nula se o porto não informou a hora
+             */
+            inicio: string | null;
+            /** Operacao Inicio */
+            operacao_inicio?: string | null;
+            /** Operacao Fim */
+            operacao_fim?: string | null;
+            /** Fim */
+            fim: string | null;
+            /**
+             * Operador Id
+             * @description Nulo no que veio da lista do porto
+             */
+            operador_id: string | null;
+            politica: components["schemas"]["NomeDaPolitica"] | null;
+            /**
+             * Paradas
+             * @default []
+             */
+            paradas: components["schemas"]["ParadaSaida"][];
+            /** Praticos */
+            praticos?: number | null;
+            /** Rebocadores */
+            rebocadores?: number | null;
+        };
         /** AtracacaoEntrada */
         AtracacaoEntrada: {
             /** Berco Id */
@@ -1089,6 +1128,25 @@ export interface components {
             /** Volume Estimado */
             volume_estimado: boolean;
         };
+        /**
+         * CargaDoHistorico
+         * @description O que os dados abertos não trazem fica nulo.
+         */
+        CargaDoHistorico: {
+            tipo: components["schemas"]["TipoCarga"] | null;
+            /** Volume */
+            volume: number | null;
+            /**
+             * Origem
+             * @default
+             */
+            origem: string;
+            /**
+             * Destino
+             * @default
+             */
+            destino: string;
+        };
         /** CenarioSaida */
         CenarioSaida: {
             /**
@@ -1163,6 +1221,24 @@ export interface components {
              * Format: date-time
              */
             obtido_em: string;
+        };
+        /**
+         * CoberturaSaida
+         * @description Os dias com todas as chegadas. Fora deles, faltam navios.
+         */
+        CoberturaSaida: {
+            /**
+             * Acompanhado Desde
+             * @description Primeira leitura das listas do porto
+             */
+            acompanhado_desde: string | null;
+            /**
+             * Historico De
+             * @description Início do que veio dos dados abertos
+             */
+            historico_de: string | null;
+            /** Historico Ate */
+            historico_ate: string | null;
         };
         /**
          * Componente
@@ -1398,6 +1474,72 @@ export interface components {
              * @description Berços livres para onde poderia mudar
              */
             bercos_livres: string[];
+        };
+        /**
+         * EscalaDoHistorico
+         * @description Como as outras, mas os navios importados dos dados abertos podem não ter carga e berço.
+         */
+        EscalaDoHistorico: {
+            /** Id */
+            id: string;
+            navio: components["schemas"]["NavioSaida"];
+            carga: components["schemas"]["CargaDoHistorico"];
+            /**
+             * Volume Estimado
+             * @description Se a quantidade de contêineres foi calculada pelo peso que o porto informa
+             */
+            volume_estimado: boolean;
+            /**
+             * Calado M
+             * @description Nulo se o porto não informou
+             */
+            calado_m: number | null;
+            /** @default SEQUENCIAL */
+            tipo_de_atracacao: components["schemas"]["TipoDeAtracacao"];
+            /** Anuencias */
+            anuencias: components["schemas"]["Anuente"][];
+            /** Chegada Prevista */
+            chegada_prevista?: string | null;
+            /** Chegou Em */
+            chegou_em?: string | null;
+            /**
+             * Na Fila Desde
+             * @description Preenchido se perdeu a vez
+             */
+            na_fila_desde?: string | null;
+            situacao: components["schemas"]["SituacaoDaEscala"];
+            atracacao?: components["schemas"]["AtracacaoDoHistorico"] | null;
+            /**
+             * Atracacoes Anteriores
+             * @default []
+             */
+            atracacoes_anteriores: components["schemas"]["AtracacaoDoHistorico"][];
+            /**
+             * Registros
+             * @default []
+             */
+            registros: components["schemas"]["RegistroSaida"][];
+            /**
+             * Proximos Eventos
+             * @description O que pode ser registrado agora
+             */
+            proximos_eventos: components["schemas"]["Evento"][];
+            tempos: components["schemas"]["TemposSaida"];
+            /** @description Nula sem operação ou sem prancha */
+            produtividade: components["schemas"]["ProdutividadeSaida"] | null;
+            manobra_minima: components["schemas"]["ManobraSaida"];
+            /**
+             * A Completar
+             * @description Se faltam dados do navio, sem os quais ele não atraca
+             */
+            a_completar: boolean;
+            /** @description Nulo em quem foi incluído à mão */
+            anuncio: components["schemas"]["AnuncioSaida"] | null;
+            /**
+             * Do Historico
+             * @description Se veio dos dados abertos, e não do acompanhamento
+             */
+            do_historico: boolean;
         };
         /**
          * EscalaEntrada
@@ -1655,7 +1797,7 @@ export interface components {
              */
             total: number;
             /** Escalas */
-            escalas: components["schemas"]["EscalaSaida"][];
+            escalas: components["schemas"]["EscalaDoHistorico"][];
         };
         /** ImpactoSaida */
         ImpactoSaida: {
@@ -1889,6 +2031,7 @@ export interface components {
             navios: string[];
             /** Bercos */
             bercos: components["schemas"]["BercoDoFiltro"][];
+            cobertura: components["schemas"]["CoberturaSaida"];
         };
         /**
          * PainelSaida
@@ -3240,7 +3383,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EscalaSaida"][];
+                    "application/json": components["schemas"]["EscalaDoHistorico"][];
                 };
             };
             /** @description Validation Error */

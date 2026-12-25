@@ -15,6 +15,7 @@ from app.esquemas.operacao import (
     ConsultaDoHistorico,
     CorrecaoEntrada,
     EscalaAlteracao,
+    EscalaDoHistorico,
     EscalaEntrada,
     EscalaNaFila,
     EscalaSaida,
@@ -69,7 +70,7 @@ def ver_fila(
     return operacao.fila(porto, politica, datetime.now(UTC))
 
 
-@rotas.get("/escalas", response_model=list[EscalaSaida])
+@rotas.get("/escalas", response_model=list[EscalaDoHistorico])
 def listar_escalas(
     porto: PortoPermitido,
     operacao: Operacao,

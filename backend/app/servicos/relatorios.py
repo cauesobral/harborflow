@@ -1,14 +1,16 @@
 import logging
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 
 from bson import Binary, ObjectId
 
 from app.banco import Documento
-from app.dominio.relatorio import Cobertura, SituacaoDoRelatorio
+from app.dominio.relatorio import SituacaoDoRelatorio
 from app.integracoes.fila import FalhaNaFila, FilaDeRelatorios
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.importacoes import RepositorioDeImportacoes
 from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
+from app.servicos.cobertura import cobertura_do_porto
 from app.servicos.erros import Indisponivel, MuitasTentativas, NaoEncontrado
 from app.servicos.planilha import FUSO, montar_planilha
 
@@ -164,27 +166,17 @@ class ServicoDeRelatorios:
         inicio = datetime.combine(de, time.min, FUSO)
         fim = datetime.combine(ate + timedelta(days=1), time.min, FUSO)
         porto_id = relatorio["porto_id"]
+        cobertura = replace(
+            cobertura_do_porto(porto_id, self._escalas, self._importacoes),
+            sem_chegada=self._escalas.contar_sem_chegada(porto_id, inicio, fim),
+        )
         return montar_planilha(
             relatorio["porto_nome"],
             de,
             ate,
             self._escalas.chegadas(porto_id, inicio, fim),
             datetime.now(UTC),
-            self._cobertura(porto_id, inicio, fim),
-        )
-
-    def _cobertura(self, porto_id: str, de: datetime, ate: datetime) -> Cobertura:
-        desde = self._escalas.acompanhado_desde(porto_id)
-        importacao = self._importacoes.por_porto(porto_id) or {}
-        historico = {
-            campo: date.fromisoformat(importacao[campo])
-            for campo in ("historico_de", "historico_ate")
-            if importacao.get(campo)
-        }
-        return Cobertura(
-            acompanhado_desde=desde and desde.astimezone(FUSO).date(),
-            sem_chegada=self._escalas.contar_sem_chegada(porto_id, de, ate),
-            **historico,
+            cobertura,
         )
 
     def _falhar(self, relatorio_id: ObjectId, motivo: str) -> None:

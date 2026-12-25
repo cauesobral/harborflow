@@ -43,6 +43,11 @@ beforeEach(() => {
           { id: 'b1', identificador: 'B1' },
           { id: 'b2', identificador: 'B2' },
         ],
+        cobertura: {
+          historico_de: '2026-01-01',
+          historico_ate: '2026-06-30',
+          acompanhado_desde: '2026-12-25',
+        },
       }),
     ),
   )
@@ -102,4 +107,38 @@ test('o endereço guarda os filtros, e o período inclui o último dia inteiro',
   expect(ultimo().get('de')).toBe(new Date(2026, 11, 1).toISOString())
   expect(ultimo().get('ate')).toBe(new Date(2026, 11, 25).toISOString())
   expect(ultimo().has('situacao')).toBe(false)
+})
+
+test('diz de que dias faltam navios e o que os dados abertos não informam', async () => {
+  servidor.use(
+    http.get(HISTORICO, () =>
+      HttpResponse.json({
+        total: 1,
+        escalas: [
+          {
+            ...escala('Zênite'),
+            situacao: 'CONCLUIDA',
+            do_historico: true,
+            carga: { tipo: null, volume: null },
+            atracacao: {
+              ...atracacao,
+              berco_id: null,
+              berco_identificador: null,
+              operador_id: null,
+            },
+          },
+        ],
+      }),
+    ),
+  )
+  const usuario = abrir('/portos/santos/historico')
+
+  expect(
+    await screen.findByText(/chegadas de 01\/01\/2026 a 30\/06\/2026 e a partir de 25\/12\/2026/),
+  ).toBeVisible()
+  const [, zenite] = await screen.findAllByRole('row')
+  expect(zenite).toHaveTextContent(/Zênite.*Saiu.*Não informado.*Não informado.*Dados abertos/)
+
+  await usuario.click(within(zenite as HTMLElement).getByRole('button'))
+  expect(await screen.findByText(/veio dos dados abertos/)).toBeVisible()
 })

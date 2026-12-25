@@ -81,6 +81,7 @@ def obter_servico_de_operacao(banco: Banco, request: Request) -> ServicoDeOperac
         RepositorioDeBercos(banco),
         request.app.state.previsoes,
         RepositorioDeNavios(banco),
+        RepositorioDeImportacoes(banco),
     )
 
 

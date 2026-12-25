@@ -34,11 +34,11 @@ POLITICA = {"enum": list(NomeDaPolitica)}
 
 
 def objeto(campos: dict[str, Any], *, opcionais: tuple[str, ...] = ()) -> dict[str, Any]:
-    return {
-        "bsonType": "object",
-        "required": [campo for campo in campos if campo not in opcionais],
-        "properties": campos,
-    }
+    regra: dict[str, Any] = {"bsonType": "object", "properties": campos}
+    # O MongoDB não aceita uma lista vazia em `required`
+    if obrigatorios := [campo for campo in campos if campo not in opcionais]:
+        regra["required"] = obrigatorios
+    return regra
 
 
 def ou_nulo(regra: dict[str, Any]) -> dict[str, Any]:
@@ -103,8 +103,8 @@ QUANTIDADE = {"bsonType": "int", "minimum": 0}
 # Nulos no que veio do porto: nem todos os horários são publicados, e ninguém os registrou aqui
 ATRACACAO = objeto(
     {
-        "berco_id": ID,
-        "berco_identificador": TEXTO,
+        "berco_id": ou_nulo(ID),
+        "berco_identificador": ou_nulo(TEXTO),
         "inicio": ou_nulo(DATA),
         "operacao_inicio": ou_nulo(DATA),
         "operacao_fim": ou_nulo(DATA),
@@ -160,14 +160,37 @@ IMPORTACAO = objeto(
                 "chegou_em",
                 "atracou_em",
                 "calado_m",
+                "carga",
             ),
         ),
         "mercadorias": TEXTO,
         "visto_desde": DATA,
         "visto_em": DATA,
+        # Veio de `scripts.importar_historico`, e não da lista do porto
+        "historico": BOOLEANO,
     },
-    opcionais=("visto_desde", "visto_em"),
+    opcionais=("mercadorias", "visto_desde", "visto_em", "historico"),
 )
+
+# Só o histórico dos dados abertos pode ficar sem a carga e o berço
+COMPLETA_OU_HISTORICO = [
+    {
+        "properties": {
+            "carga": {"properties": {"tipo": TIPO_CARGA, "volume": POSITIVO}},
+            "atracacao": {"properties": {"berco_id": ID, "berco_identificador": TEXTO}},
+        }
+    },
+    {
+        "properties": {
+            "situacao": {"enum": [SituacaoDaEscala.CONCLUIDA]},
+            "importacao": {
+                "properties": {"historico": {"enum": [True]}},
+                "required": ["historico"],
+            },
+        },
+        "required": ["importacao"],
+    },
+]
 
 # Só o que veio do porto pode ficar sem um horário
 CHEGADA_OU_IMPORTACAO = [{"required": ["chegou_em"]}, {"required": ["importacao"]}]
@@ -193,8 +216,8 @@ ESCALA = objeto(
         "calado_m": ou_nulo(POSITIVO),
         "carga": objeto(
             {
-                "tipo": TIPO_CARGA,
-                "volume": POSITIVO,
+                "tipo": ou_nulo(TIPO_CARGA),
+                "volume": ou_nulo(POSITIVO),
                 "origem": {"bsonType": "string"},
                 "destino": {"bsonType": "string"},
             }
@@ -226,6 +249,7 @@ ESCALA = objeto(
         "previsao_anterior",
     ),
 ) | {
+    "anyOf": COMPLETA_OU_HISTORICO,
     # A situação e a atracação precisam contar a mesma história
     "oneOf": [
         {
@@ -260,7 +284,7 @@ ESCALA = objeto(
             "required": ["atracacao"],
             "allOf": [{"anyOf": CHEGADA_OU_IMPORTACAO}, {"anyOf": SAIDA_OU_IMPORTACAO}],
         },
-    ]
+    ],
 }
 
 # O `_id` é o número IMO, que acompanha o casco mesmo se o navio mudar de nome
@@ -279,8 +303,16 @@ NAVIO = objeto(
 )
 
 IMPORTACAO_DO_PORTO = objeto(
-    {"_id": TEXTO, "proxima_em": DATA, "atualizada_em": DATA, "falhou_em": DATA},
-    opcionais=("atualizada_em", "falhou_em"),
+    {
+        "_id": TEXTO,
+        "proxima_em": DATA,
+        "atualizada_em": DATA,
+        "falhou_em": DATA,
+        # Primeiro e último dia de chegadas que os dados abertos cobrem por completo
+        "historico_de": DIA,
+        "historico_ate": DIA,
+    },
+    opcionais=("atualizada_em", "falhou_em", "historico_de", "historico_ate"),
 )
 
 USUARIO = objeto(
