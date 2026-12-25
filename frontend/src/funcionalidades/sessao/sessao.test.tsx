@@ -13,9 +13,9 @@ test('a política de privacidade abre sem sessão, pelo link do login', async ()
   await usuario.click(await screen.findByRole('link', { name: 'Política de Privacidade' }))
 
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Política de Privacidade')
-  expect(screen.getByRole('link', { name: /abra um pedido/ })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /@/ })).toHaveAttribute(
     'href',
-    expect.stringContaining('github.com/cauesobral/harborflow'),
+    'mailto:harborflow.official@gmail.com',
   )
 })
 

@@ -283,7 +283,7 @@ Pedido seguinte de Cauê (F5), em duas partes:
 1. ~~Histórico em grade, com status, horários e filtros de várias opções.~~ Concluída.
 2. ~~Relatório entre datas por mensageria (RabbitMQ), com aviso no sino do cabeçalho e download.~~ Concluída e ligada em produção.
 
-F7, entrar com o Google: ~~API e site~~ concluídos; falta criar o ID do cliente e ligar em produção (`docs/publicacao.md`, seção 7).
+~~F7, entrar com o Google.~~ Concluída e ligada em produção (`docs/publicacao.md`, seção 7).
 
 Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Concluída; falta atualizar o banco de produção.
 

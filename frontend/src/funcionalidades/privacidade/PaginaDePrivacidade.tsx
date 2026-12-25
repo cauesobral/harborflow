@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useTitulo } from '@/componentes/useTitulo'
 
 const ESTILO_DO_LINK = 'font-medium underline underline-offset-4 hover:text-laranja'
-const PEDIDOS = 'https://github.com/cauesobral/harborflow/issues/new'
+const CONTATO = 'harborflow.official@gmail.com'
 
 /** Aberta a todos. Mudou o que a API guarda ou por quanto tempo, mude também aqui. */
 export function PaginaDePrivacidade() {
@@ -110,12 +110,12 @@ export function PaginaDePrivacidade() {
 
       <Secao titulo="Ver, corrigir ou excluir seus dados">
         <p>
-          Para ver, corrigir ou excluir os dados da sua conta,{' '}
-          <a href={PEDIDOS} className={ESTILO_DO_LINK}>
-            abra um pedido no GitHub do projeto
-          </a>
-          . O pedido fica público: informe só o nome de usuário, sem e-mail, senha ou outros dados
-          pessoais. Antes de atender, vamos confirmar que a conta é sua.
+          Escreva para{' '}
+          <a href={`mailto:${CONTATO}`} className={`break-words ${ESTILO_DO_LINK}`}>
+            {CONTATO}
+          </a>{' '}
+          com o seu nome de usuário, de preferência pelo e-mail da conta. Antes de atender, vamos
+          confirmar que ela é sua. Nunca envie a senha.
         </p>
         <p>
           A exclusão apaga a conta. Os acessos somem no prazo de 90 dias, e os registros de operação
