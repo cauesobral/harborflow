@@ -6,6 +6,7 @@ import { estiloDeBotao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
 import { momento, momentoOuNada } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
+import { EmPaginas } from '@/componentes/Paginacao'
 import { Tabela } from '@/componentes/Tabela'
 import { usePlano } from './consultas'
 import { LinhaDoTempo } from './LinhaDoTempo'
@@ -50,27 +51,32 @@ function Previsao({ plano }: { plano: Plano }) {
         <h2 id="ordem-prevista" className="mb-2">
           {t('plano.ordem')}
         </h2>
-        <Tabela
-          legenda={t('plano.legenda')}
-          itens={atracacoes}
-          chave={(o) => o.escala_id}
-          colunas={[
-            { nome: t('geral.navio'), valor: (o) => o.navio },
-            { nome: t('geral.berco'), valor: (o) => o.berco },
-            {
-              nome: t('plano.entrada'),
-              valor: (o) =>
-                o.atracado
-                  ? momentoOuNada(o.inicio)
-                  : t('formatos.estimado', { valor: momentoOuNada(o.inicio) }),
-            },
-            { nome: t('plano.saida'), valor: (o) => momento(o.fim) },
-            {
-              nome: t('geral.situacao'),
-              valor: (o) => (o.atracado ? t('situacoes.ATRACADA') : t('plano.previsto')),
-            },
-          ]}
-        />
+        <EmPaginas itens={atracacoes}>
+          {(visiveis) => (
+            <Tabela
+              legenda={t('plano.legenda')}
+              itens={visiveis}
+              nomeDoItem={(o) => o.navio}
+              chave={(o) => o.escala_id}
+              colunas={[
+                { nome: t('geral.navio'), valor: (o) => o.navio },
+                { nome: t('geral.berco'), valor: (o) => o.berco, resumo: 'lado' },
+                {
+                  nome: t('plano.entrada'),
+                  valor: (o) =>
+                    o.atracado
+                      ? momentoOuNada(o.inicio)
+                      : t('formatos.estimado', { valor: momentoOuNada(o.inicio) }),
+                },
+                { nome: t('plano.saida'), valor: (o) => momento(o.fim), resumo: 'lado' },
+                {
+                  nome: t('geral.situacao'),
+                  valor: (o) => (o.atracado ? t('situacoes.ATRACADA') : t('plano.previsto')),
+                },
+              ]}
+            />
+          )}
+        </EmPaginas>
       </section>
     </div>
   )
