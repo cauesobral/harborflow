@@ -29,6 +29,7 @@ from app.servicos.conversao import (
     para_escala,
     para_linha_do_tempo,
 )
+from app.servicos.documentos import nova_atracacao, novo_registro
 from app.servicos.erros import Conflito, DadosInvalidos, NaoEncontrado
 from app.servicos.previsao import ServicoDePrevisao
 
@@ -93,7 +94,9 @@ class ServicoDeOperacao:
             escala |= {
                 "situacao": SituacaoDaEscala.NA_FILA,
                 "chegou_em": chegou_em,
-                "registros": [_registro(Evento.CHEGADA, chegou_em, usuario_id, agora)],
+                "registros": [
+                    novo_registro(Evento.CHEGADA, chegou_em, agora, usuario_id=usuario_id)
+                ],
             }
         incluida = self._escalas.inserir(escala)
         self._cadastrar(dados["navio"], agora)
@@ -132,7 +135,7 @@ class ServicoDeOperacao:
         escala = self._buscar(porto_id, escala_id)
         em = _ao_minuto(ocorrido_em or agora)
         self._conferir_evento(escala, evento, em, agora)
-        registro = _registro(evento, em, usuario_id, agora, motivo=motivo)
+        registro = novo_registro(evento, em, agora, usuario_id=usuario_id, motivo=motivo)
         return self._gravar(escala, _mudancas(escala, evento, em, motivo), registro)
 
     def corrigir(
@@ -160,7 +163,9 @@ class ServicoDeOperacao:
                 if atracacao is None or atracacao["inicio"] is None:
                     continue
                 self._conferir_ocupacao(escala_id, atracacao)
-        registro = _registro(evento, em, usuario_id, agora, corrige=anterior, motivo=motivo)
+        registro = novo_registro(
+            evento, em, agora, usuario_id=usuario_id, corrige=anterior, motivo=motivo
+        )
         return self._gravar(escala, campos, registro)
 
     def atracar(
@@ -185,7 +190,9 @@ class ServicoDeOperacao:
         return self._gravar(
             documento,
             {"situacao": SituacaoDaEscala.ATRACADA, "atracacao": atracacao},
-            _registro(Evento.ATRACACAO, em, operador_id, agora, motivo=pedido["motivo"]),
+            novo_registro(
+                Evento.ATRACACAO, em, agora, usuario_id=operador_id, motivo=pedido["motivo"]
+            ),
         )
 
     def mudar_de_berco(
@@ -211,7 +218,9 @@ class ServicoDeOperacao:
                 "atracacoes_anteriores": [*anteriores, {**documento["atracacao"], "fim": em}],
                 "atracacao": nova,
             },
-            _registro(Evento.MUDANCA_DE_BERCO, em, operador_id, agora, motivo=pedido["motivo"]),
+            novo_registro(
+                Evento.MUDANCA_DE_BERCO, em, agora, usuario_id=operador_id, motivo=pedido["motivo"]
+            ),
         )
 
     def _ocupar(
@@ -247,21 +256,15 @@ class ServicoDeOperacao:
             raise Conflito(f"As condições do porto impedem esta atracação agora: {motivos}.")
         if evento == Evento.ATRACACAO and not pedido["motivo"]:
             self._conferir_ordem(porto, escala, para_berco(berco), em, condicoes)
-        atracacao = {
-            "berco_id": berco["_id"],
-            "berco_identificador": berco["identificador"],
-            "inicio": em,
-            "operacao_inicio": None,
-            "operacao_fim": None,
-            "fim": None,
-            "operador_id": operador_id,
-            "politica": pedido.get("politica"),
-            "paradas": [],
-            # Copiada para que uma mudança no cadastro não altere o histórico
-            "prancha_minima": berco.get("pranchas_minimas", {}).get(escala.carga.tipo),
-            "praticos": pedido["praticos"],
-            "rebocadores": pedido["rebocadores"],
-        }
+        atracacao = nova_atracacao(
+            berco,
+            escala.carga.tipo,
+            em,
+            operador_id=operador_id,
+            politica=pedido.get("politica"),
+            praticos=pedido["praticos"],
+            rebocadores=pedido["rebocadores"],
+        )
         self._conferir_ocupacao(documento["_id"], atracacao)
         return atracacao
 
@@ -413,25 +416,6 @@ def _aplicar(documento: Documento, campos: Documento) -> Documento:
             alvo = alvo[int(parte) if isinstance(alvo, list) else parte]
         alvo[ultimo] = valor
     return copia
-
-
-def _registro(
-    evento: Evento,
-    ocorrido_em: datetime,
-    usuario_id: ObjectId,
-    agora: datetime,
-    *,
-    corrige: datetime | None = None,
-    motivo: str | None = None,
-) -> Documento:
-    return {
-        "evento": evento,
-        "ocorrido_em": ocorrido_em,
-        "registrado_em": agora,
-        "usuario_id": usuario_id,
-        "corrige": corrige,
-        "motivo": motivo,
-    }
 
 
 @contextmanager

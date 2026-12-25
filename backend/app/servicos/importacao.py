@@ -19,6 +19,7 @@ from app.servicos.conversao import (
     com_mudanca_na_chegada,
     dados_da_viagem,
 )
+from app.servicos.documentos import nova_atracacao, novo_registro
 
 logger = logging.getLogger(__name__)
 
@@ -189,16 +190,7 @@ class _Mudanca:
         """Guarda no diário da escala o que o porto informou. Sem a hora, não há o que registrar."""
         if em is None:
             return
-        self.registros.append(
-            {
-                "evento": evento,
-                "ocorrido_em": em,
-                "registrado_em": self.agora,
-                "usuario_id": None,
-                "corrige": corrige,
-                "motivo": None,
-            }
-        )
+        self.registros.append(novo_registro(evento, em, self.agora, corrige=corrige))
 
 
 def _entra(anuncio: Anuncio, agora: datetime) -> bool:
@@ -391,7 +383,10 @@ def _informar_chegada(
 def _entrar_na_fila(mudanca: _Mudanca, anuncio: Anuncio, berco: Documento | None) -> None:
     mudanca.campos["situacao"] = SituacaoDaEscala.NA_FILA
     if anuncio.saiu_em and berco:  # já operou uma parte e espera para atracar de novo
-        passagem = {**_atracacao(berco, anuncio), "fim": anuncio.saiu_em}
+        passagem = {
+            **nova_atracacao(berco, anuncio.tipo_carga, anuncio.atracou_em),
+            "fim": anuncio.saiu_em,
+        }
         mudanca.campos["atracacoes_anteriores"] = [passagem]
         mudanca.registrar(Evento.ATRACACAO, anuncio.atracou_em)
         mudanca.registrar(Evento.DESATRACACAO, anuncio.saiu_em)
@@ -411,7 +406,7 @@ def _ocupar_berco(mudanca: _Mudanca, escala: Documento, anuncio: Anuncio, berco:
     """Também serve a quem já saiu, que passou pelo berço entre uma leitura e outra."""
     atracacao = escala.get("atracacao")
     if atracacao is None:
-        atracacao = _atracacao(berco, anuncio)
+        atracacao = nova_atracacao(berco, anuncio.tipo_carga, anuncio.atracou_em)
         mudanca.registrar(Evento.ATRACACAO, anuncio.atracou_em)
     if anuncio.situacao == SituacaoDaEscala.CONCLUIDA:
         atracacao = {**atracacao, "fim": anuncio.saiu_em}
@@ -438,7 +433,7 @@ def _acompanhar_no_berco(
                 *escala.get("atracacoes_anteriores", []),
                 {**atracacao, "fim": em},
             ],
-            "atracacao": {**_atracacao(berco, anuncio), "inicio": em},
+            "atracacao": nova_atracacao(berco, anuncio.tipo_carga, em),
         }
         mudanca.registrar(Evento.MUDANCA_DE_BERCO, em)
     elif informado not in (None, inicio) and inicio in (None, recebido.get("atracou_em")):
@@ -503,21 +498,4 @@ def _importacao(escala: Documento | None, anuncio: Anuncio, agora: datetime) -> 
         "mercadorias": anuncio.mercadorias,
         "visto_desde": anterior.get("visto_desde", agora),
         "visto_em": agora,
-    }
-
-
-def _atracacao(berco: Documento, anuncio: Anuncio) -> Documento:
-    return {
-        "berco_id": berco["_id"],
-        "berco_identificador": berco["identificador"],
-        "inicio": anuncio.atracou_em,
-        "operacao_inicio": None,
-        "operacao_fim": None,
-        "fim": None,
-        "operador_id": None,
-        "politica": None,
-        "paradas": [],
-        "prancha_minima": berco.get("pranchas_minimas", {}).get(anuncio.tipo_carga),
-        "praticos": None,
-        "rebocadores": None,
     }
