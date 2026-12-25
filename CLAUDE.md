@@ -255,6 +255,11 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Janela aberta mostra o item mais recente da consulta, não a cópia de quando foi aberta. Formulário de edição envia só o que a pessoa alterou (`soAlterados`): enviar o resto desfaria mudanças de outra pessoa ou da importação.
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
 - `usePodeOperar()` esconde do visitante e do perfil de consulta os botões que alteram dados.
+- Movimentação e Navios usam `ListaPorSituacao`: abas, busca pelo nome em todas elas e 20 navios por página. A lista já está inteira no navegador; `EmPaginas` só a divide.
+- No celular, uma `Tabela` com `nomeDoItem` começa com as linhas fechadas, só com as colunas marcadas com `resumo`.
+- O cais tem duas visões, desenho (padrão) e grade, pedido de Cauê. A escolha fica no `localStorage`, em `visao-do-cais`. O texto dos berços sai de `painel/berco.tsx`, igual nas duas.
+- O conteúdo ocupa a largura toda, alinhado com a logo, decisão de Cauê. Não volte a limitá-lo com `max-w-7xl`.
+- As datas da linha do tempo ficam fora da área que rola para o lado e acompanham a rolagem por `scrollLeft`; dentro dela, `sticky` não as prenderia no alto da página.
 - Os filtros do Histórico ficam no endereço (`historico/filtros.ts`). Por isso o `BrowserRouter` usa `useTransitions={false}`: em transição, a caixa marcada voltava por um instante ao estado anterior.
 - O menu da conta (`conta/MenuDaConta.tsx`) abre ao clicar no nome ou na imagem. O visitante vê as mesmas opções, mas as que alteram a conta explicam que ela é de todos.
 - `/privacidade` é pública e exigida pelo Google. Ela descreve o que a API guarda e por quanto tempo: mudou isso ou um serviço externo, mude a página e a data dela.
