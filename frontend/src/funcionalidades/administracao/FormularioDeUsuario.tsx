@@ -6,9 +6,8 @@ import { z } from 'zod'
 import { api, ler, type Perfil, type Usuario } from '@/api/cliente'
 import { usePorto, usePortos } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
-import { Botao } from '@/componentes/Botao'
-import { Campo, MarcarOpcao, MensagemDeErro, Selecao } from '@/componentes/Campo'
-import { Dialogo } from '@/componentes/Dialogo'
+import { Campo, MarcarOpcao, Selecao } from '@/componentes/Campo'
+import { Dialogo, RodapeDoFormulario } from '@/componentes/Dialogo'
 import { email, nomeDeUsuario, novaSenha } from '@/componentes/validacao'
 
 export const CHAVE_DOS_USUARIOS = ['usuarios'] as const
@@ -138,15 +137,12 @@ export function FormularioDeUsuario({ alvo, aoFechar }: { alvo?: Usuario; aoFech
             {alvo && <MarcarOpcao rotulo={t('usuario.ativa')} {...register('ativo')} />}
           </>
         )}
-        <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
-        <div className="flex flex-wrap justify-end gap-3">
-          <Botao variante="secundario" onClick={aoFechar}>
-            {t('geral.voltar')}
-          </Botao>
-          <Botao type="submit" ocupado={salvar.isPending}>
-            {alvo ? t('geral.salvar') : t('usuario.criar')}
-          </Botao>
-        </div>
+        <RodapeDoFormulario
+          acao={alvo ? t('geral.salvar') : t('usuario.criar')}
+          ocupado={salvar.isPending}
+          erro={salvar.error?.message}
+          aoFechar={aoFechar}
+        />
       </form>
     </Dialogo>
   )

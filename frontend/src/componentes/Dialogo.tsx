@@ -61,17 +61,51 @@ export function DialogoDeFormulario({
         }}
       >
         {children}
-        <MensagemDeErro>{erro}</MensagemDeErro>
-        <div className="flex flex-wrap justify-end gap-3">
-          <Botao variante="secundario" onClick={aoFechar}>
-            {t('geral.voltar')}
-          </Botao>
-          <Botao type="submit" ocupado={ocupado} disabled={desabilitado}>
-            {acao}
-          </Botao>
-        </div>
+        <RodapeDoFormulario
+          acao={acao}
+          ocupado={ocupado}
+          desabilitado={desabilitado}
+          erro={erro}
+          aoFechar={aoFechar}
+        />
       </form>
     </Dialogo>
+  )
+}
+
+/** A mensagem de erro e os botões de voltar e enviar, iguais em todo formulário de uma janela. */
+export function RodapeDoFormulario({
+  acao,
+  ocupado,
+  desabilitado = false,
+  perigo = false,
+  erro,
+  aoFechar,
+}: {
+  acao: string
+  ocupado: boolean
+  desabilitado?: boolean
+  perigo?: boolean
+  erro?: string
+  aoFechar: () => void
+}) {
+  return (
+    <>
+      <MensagemDeErro>{erro}</MensagemDeErro>
+      <div className="flex flex-wrap justify-end gap-3">
+        <Botao variante="secundario" onClick={aoFechar}>
+          {t('geral.voltar')}
+        </Botao>
+        <Botao
+          type="submit"
+          variante={perigo ? 'perigo' : 'principal'}
+          ocupado={ocupado}
+          disabled={desabilitado}
+        >
+          {acao}
+        </Botao>
+      </div>
+    </>
   )
 }
 

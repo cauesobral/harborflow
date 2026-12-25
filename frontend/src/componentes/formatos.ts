@@ -102,6 +102,10 @@ export const MOTIVOS_DE_PARADA = [
 ] as const satisfies MotivoDaParada[]
 export const nomeDoMotivo = (motivo: MotivoDaParada) => t(`motivosDeParada.${motivo}`)
 
+/** Por extenso, para os rótulos. Nos valores, `volume` usa "t". */
+export const unidadeDaCarga = (tipo: TipoCarga) =>
+  tipo === 'CONTEINERES' ? t('geral.unidades') : t('geral.toneladas')
+
 /** `estimado` marca a quantidade que o sistema calculou, e não o porto. */
 export const volume = (valor: number, tipo: TipoCarga, estimado = false) => {
   const unidade = tipo === 'CONTEINERES' ? t('geral.unidades') : 't'

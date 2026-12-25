@@ -3,9 +3,8 @@ import { useState } from 'react'
 import { Trans } from 'react-i18next'
 import type { Conta } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
-import { Botao } from '@/componentes/Botao'
-import { Campo, MensagemDeErro } from '@/componentes/Campo'
-import { Dialogo } from '@/componentes/Dialogo'
+import { Campo } from '@/componentes/Campo'
+import { Dialogo, RodapeDoFormulario } from '@/componentes/Dialogo'
 import { useExcluirConta } from './consultas'
 
 export function DialogoDeExclusao({ conta, aoFechar }: { conta: Conta; aoFechar: () => void }) {
@@ -43,20 +42,14 @@ export function DialogoDeExclusao({ conta, aoFechar }: { conta: Conta; aoFechar:
           value={confirmacao}
           onChange={(evento) => setConfirmacao(evento.target.value)}
         />
-        <MensagemDeErro>{excluir.error?.message}</MensagemDeErro>
-        <div className="flex flex-wrap justify-end gap-3">
-          <Botao variante="secundario" onClick={aoFechar}>
-            {t('geral.voltar')}
-          </Botao>
-          <Botao
-            type="submit"
-            variante="perigo"
-            disabled={!confirmacao}
-            ocupado={excluir.isPending}
-          >
-            {t('conta.excluirConta')}
-          </Botao>
-        </div>
+        <RodapeDoFormulario
+          acao={t('conta.excluirConta')}
+          perigo
+          ocupado={excluir.isPending}
+          desabilitado={!confirmacao}
+          erro={excluir.error?.message}
+          aoFechar={aoFechar}
+        />
       </form>
     </Dialogo>
   )

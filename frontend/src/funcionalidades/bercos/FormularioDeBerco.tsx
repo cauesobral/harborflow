@@ -5,10 +5,9 @@ import { z } from 'zod'
 import { api, type Berco, ler, type TipoCarga } from '@/api/cliente'
 import { useOperacao, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
-import { Botao } from '@/componentes/Botao'
 import { Campo, MarcarOpcao, MensagemDeErro } from '@/componentes/Campo'
-import { Dialogo } from '@/componentes/Dialogo'
-import { nomeDaCarga, TIPOS_DE_CARGA } from '@/componentes/formatos'
+import { Dialogo, RodapeDoFormulario } from '@/componentes/Dialogo'
+import { nomeDaCarga, TIPOS_DE_CARGA, unidadeDaCarga } from '@/componentes/formatos'
 import { erro, numeroOpcional, positivoOpcional, soAlterados, texto } from '@/componentes/validacao'
 
 const esquema = z.object({
@@ -121,7 +120,7 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
             key={tipo}
             rotulo={t('berco.produtividade', { carga: nomeDaCarga(tipo).toLowerCase() })}
             dica={t('berco.dicaDaProdutividade', {
-              unidade: tipo === 'CONTEINERES' ? t('geral.unidades') : t('geral.toneladas'),
+              unidade: unidadeDaCarga(tipo),
             })}
             type="number"
             step="any"
@@ -131,15 +130,12 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
           />
         ))}
         <MarcarOpcao rotulo={t('geral.emManutencao')} {...register('em_manutencao')} />
-        <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
-        <div className="flex flex-wrap justify-end gap-3">
-          <Botao variante="secundario" onClick={aoFechar}>
-            {t('geral.voltar')}
-          </Botao>
-          <Botao type="submit" ocupado={salvar.isPending}>
-            {berco ? t('geral.salvar') : t('berco.acao')}
-          </Botao>
-        </div>
+        <RodapeDoFormulario
+          acao={berco ? t('geral.salvar') : t('berco.acao')}
+          ocupado={salvar.isPending}
+          erro={salvar.error?.message}
+          aoFechar={aoFechar}
+        />
       </form>
     </Dialogo>
   )

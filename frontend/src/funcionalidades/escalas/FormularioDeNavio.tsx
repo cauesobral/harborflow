@@ -5,9 +5,8 @@ import { z } from 'zod'
 import type { Escala } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
-import { Botao } from '@/componentes/Botao'
-import { Campo, MarcarOpcao, MensagemDeErro, Selecao } from '@/componentes/Campo'
-import { Dialogo } from '@/componentes/Dialogo'
+import { Campo, MarcarOpcao, Selecao } from '@/componentes/Campo'
+import { Dialogo, RodapeDoFormulario } from '@/componentes/Dialogo'
 import {
   ANUENTES,
   doCampo,
@@ -17,6 +16,7 @@ import {
   paraCampo,
   TIPOS_DE_ATRACACAO,
   TIPOS_DE_CARGA,
+  unidadeDaCarga,
 } from '@/componentes/formatos'
 import {
   erro,
@@ -90,7 +90,7 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
   })
   const { errors, dirtyFields } = formState
   const { navio, carga, calado_m } = errors
-  const unidade = watch('carga.tipo') === 'CONTEINERES' ? t('geral.unidades') : t('geral.toneladas')
+  const unidade = unidadeDaCarga(watch('carga.tipo'))
   const jaChegou = watch('chegada') === 'JA_CHEGOU'
   const medida = { type: 'number', step: 'any', inputMode: 'decimal' } as const
 
@@ -233,15 +233,12 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
           </div>
         </fieldset>
         <div className="grid gap-4 sm:col-span-2">
-          <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
-          <div className="flex flex-wrap justify-end gap-3">
-            <Botao variante="secundario" onClick={aoFechar}>
-              {t('geral.voltar')}
-            </Botao>
-            <Botao type="submit" ocupado={salvar.isPending}>
-              {escala ? t('geral.salvar') : t('navio.incluir')}
-            </Botao>
-          </div>
+          <RodapeDoFormulario
+            acao={escala ? t('geral.salvar') : t('navio.incluir')}
+            ocupado={salvar.isPending}
+            erro={salvar.error?.message}
+            aoFechar={aoFechar}
+          />
         </div>
       </form>
     </Dialogo>
