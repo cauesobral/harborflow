@@ -41,9 +41,14 @@ export function FormularioDeAtraso({
     defaultValues: { atraso: 6, ...pedido, navio: (conhecido ?? navios[0])?.id },
   })
   const { atraso, estadia, demurrage } = formState.errors
+  // Se o navio escolhido saiu do plano, a lista passa a mostrar o primeiro
+  const enviar = (dados: Pedido) => {
+    const noPlano = navios.some(({ id }) => id === dados.navio)
+    aoSimular({ ...dados, navio: noPlano ? dados.navio : (navios[0]?.id ?? dados.navio) })
+  }
   const medida = { type: 'number', step: 'any', inputMode: 'decimal' } as const
   return (
-    <form noValidate className="grid max-w-3xl gap-5" onSubmit={handleSubmit(aoSimular)}>
+    <form noValidate className="grid max-w-3xl gap-5" onSubmit={handleSubmit(enviar)}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Selecao
           rotulo="Navio que atrasa"

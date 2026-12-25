@@ -2,14 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { api, type Evento, ler, type MotivoDaParada, type Politica } from '@/api/cliente'
 import { chaveDoPorto, useOperacao } from '@/app/porto'
 
-const UM_MINUTO = 60_000
-
+/** Painel, Movimentação, Navios e Berços leem daqui, e por isso mostram sempre a mesma coisa. */
 export function usePainel(portoId: string) {
   return useQuery({
     queryKey: [...chaveDoPorto(portoId), 'painel'],
     queryFn: () =>
       ler(api.GET('/api/v1/portos/{porto_id}/painel', { params: { path: { porto_id: portoId } } })),
-    refetchInterval: UM_MINUTO,
   })
 }
 

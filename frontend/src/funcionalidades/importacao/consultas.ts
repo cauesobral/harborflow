@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ler } from '@/api/cliente'
-import { chaveDoPorto } from '@/app/porto'
+import { recarregarPorto } from '@/app/porto'
 
 const DEZ_MINUTOS = 10 * 60_000
 
@@ -18,7 +18,7 @@ export function useImportacao(portoId: string) {
           params: { path: { porto_id: portoId } },
         }),
       )
-      if (estado.importou) void consultas.invalidateQueries({ queryKey: chaveDoPorto(portoId) })
+      if (estado.importou) void recarregarPorto(consultas, portoId)
       return estado
     },
     staleTime: DEZ_MINUTOS,

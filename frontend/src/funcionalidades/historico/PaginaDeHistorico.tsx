@@ -18,6 +18,7 @@ import { Pagina } from '@/componentes/Pagina'
 import { Paginas, POR_PAGINA } from '@/componentes/Paginacao'
 import { type Opcao, SelecaoMultipla } from '@/componentes/SelecaoMultipla'
 import { Tabela } from '@/componentes/Tabela'
+import { atracou } from '@/funcionalidades/movimentacao/atracou'
 import { Diario } from '@/funcionalidades/movimentacao/Diario'
 import { PedirRelatorio } from '@/funcionalidades/relatorios/PedirRelatorio'
 import {
@@ -75,7 +76,13 @@ export function PaginaDeHistorico() {
           </>
         )}
       </Consulta>
-      {aberta && <Diario escala={aberta} portoId={porto.id} aoFechar={() => setAberta(null)} />}
+      {aberta && (
+        <Diario
+          escala={historico.data?.escalas.find(({ id }) => id === aberta.id) ?? aberta}
+          portoId={porto.id}
+          aoFechar={() => setAberta(null)}
+        />
+      )}
     </Pagina>
   )
 }
@@ -210,10 +217,7 @@ function Grade({ escalas, aoAbrir }: { escalas: Escala[]; aoAbrir: (escala: Esca
         { nome: 'Chegou', valor: (e) => e.chegou_em && momento(e.chegou_em) },
         {
           nome: 'Atracou',
-          valor: (e) => {
-            const primeira = e.atracacoes_anteriores[0] ?? e.atracacao
-            return primeira && momento(primeira.inicio)
-          },
+          valor: atracou,
         },
         { nome: 'Saiu', valor: (e) => e.atracacao?.fim && momento(e.atracacao.fim) },
         { nome: 'Espera', valor: (e) => tempo(e.tempos.espera_para_atracar_h) },

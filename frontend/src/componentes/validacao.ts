@@ -22,3 +22,17 @@ export const novaSenha = z
   .max(128, 'Até 128 caracteres.')
 export const horario = z.string().min(1, 'Informe a data e a hora.')
 export const textoOpcional = z.string().trim().max(100, 'Até 100 letras.')
+
+type Marcas = { readonly [campo: string]: unknown }
+
+const alterado = (marca: unknown): boolean =>
+  typeof marca === 'object' && marca !== null ? Object.values(marca).some(alterado) : marca === true
+
+/**
+ * Só os campos em que a pessoa mexeu, pelos `dirtyFields` do formulário. Enviar os outros
+ * desfaria o que mudou no servidor com o formulário aberto.
+ */
+export const soAlterados = <T extends object>(dados: T, marcas: Marcas): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(dados).filter(([campo]) => alterado(marcas[campo])),
+  ) as Partial<T>

@@ -9,6 +9,8 @@ export function useSessao() {
   return useQuery({
     queryKey: CHAVE_DA_SESSAO,
     staleTime: Number.POSITIVE_INFINITY,
+    // Um administrador pode ter mudado o perfil ou o porto. Sem sessão, não há o que conferir
+    refetchOnWindowFocus: ({ state }) => (state.data ? 'always' : false),
     queryFn: async (): Promise<Usuario | null> => {
       try {
         return await ler(api.GET('/api/v1/sessao'))
@@ -31,7 +33,9 @@ export function useOpcoesDeAcesso() {
 
 function useAoAbrirSessao() {
   const consultas = useQueryClient()
-  return (usuario: Usuario) => {
+  return async (usuario: Usuario) => {
+    // Uma consulta em andamento responderia depois, com a sessão de antes
+    await consultas.cancelQueries({ queryKey: CHAVE_DA_SESSAO })
     // Nada do usuário anterior pode sobrar no cache
     consultas.removeQueries({ predicate: (c) => c.queryKey[0] !== 'sessao' })
     consultas.setQueryData(CHAVE_DA_SESSAO, usuario)
@@ -93,6 +97,9 @@ export function useSair() {
   const consultas = useQueryClient()
   return useMutation({
     mutationFn: () => ler(api.DELETE('/api/v1/sessao')),
-    onSuccess: () => consultas.setQueryData(CHAVE_DA_SESSAO, null),
+    onSuccess: async () => {
+      await consultas.cancelQueries({ queryKey: CHAVE_DA_SESSAO })
+      consultas.setQueryData(CHAVE_DA_SESSAO, null)
+    },
   })
 }

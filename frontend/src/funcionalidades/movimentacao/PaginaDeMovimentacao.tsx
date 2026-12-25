@@ -6,6 +6,7 @@ import { Consulta, Vazio } from '@/componentes/Estados'
 import { CARGAS, EVENTOS, MOTIVOS_DE_PARADA, momento, volume } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
+import { atracou } from './atracou'
 import { usePainel } from './consultas'
 import { type Janela, JanelaDaEscala } from './JanelaDaEscala'
 
@@ -47,7 +48,7 @@ function Listas({ painel }: { painel: Painel }) {
             navio,
             { nome: 'Berço', valor: (e) => e.atracacao?.berco_identificador },
             carga,
-            { nome: 'Atracou', valor: (e) => e.atracacao && momento(e.atracacao.inicio) },
+            { nome: 'Atracou', valor: atracou },
             { nome: 'Operação', valor: (e) => <Operacao escala={e} clima={painel.clima} /> },
           ]}
           acoes={acoes}

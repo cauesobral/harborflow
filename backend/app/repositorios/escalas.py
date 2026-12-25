@@ -105,6 +105,18 @@ class RepositorioDeEscalas:
             ]
         return self._escalas.find_one(filtro, {"_id": 1}) is not None
 
+    def renomear_berco(self, porto_id: str, berco_id: ObjectId, identificador: str) -> None:
+        """Leva o nome novo às atracações, que guardam uma cópia dele."""
+        self._escalas.update_many(
+            {"porto_id": porto_id, "atracacao.berco_id": berco_id},
+            {"$set": {"atracacao.berco_identificador": identificador}},
+        )
+        self._escalas.update_many(
+            {"porto_id": porto_id, "atracacoes_anteriores.berco_id": berco_id},
+            {"$set": {"atracacoes_anteriores.$[passagem].berco_identificador": identificador}},
+            array_filters=[{"passagem.berco_id": berco_id}],
+        )
+
     def ha_outro_navio(
         self, berco_id: ObjectId, inicio: datetime, fim: datetime | None, exceto: ObjectId
     ) -> bool:

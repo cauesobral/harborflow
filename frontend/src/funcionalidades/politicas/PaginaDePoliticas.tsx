@@ -1,6 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { api, ler, type Politica } from '@/api/cliente'
-import { useOperacao, usePorto } from '@/app/porto'
+import type { Politica } from '@/api/cliente'
+import { useConfigurarPorto, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
@@ -71,29 +70,21 @@ function Previa({ politica }: { politica: Politica }) {
 function BotaoDeUso({ politica }: { politica: Politica }) {
   const { porto } = usePorto()
   const avisar = useAvisar()
-  const consultas = useQueryClient()
   const { nome } = POLITICAS[politica]
-  const usar = useOperacao(porto.id, () =>
-    ler(
-      api.PATCH('/api/v1/portos/{porto_id}/configuracao', {
-        params: { path: { porto_id: porto.id } },
-        body: { politica_padrao: politica },
-      }),
-    ),
-  )
+  const usar = useConfigurarPorto(porto.id)
   return (
     <Botao
       variante="secundario"
       ocupado={usar.isPending}
       aria-label={`Usar esta política: ${nome}`}
       onClick={() =>
-        usar.mutate(undefined, {
-          onSuccess: () => {
-            void consultas.invalidateQueries({ queryKey: ['portos'] })
-            avisar(`${nome} agora é a política do ${porto.nome}.`)
+        usar.mutate(
+          { politica_padrao: politica },
+          {
+            onSuccess: () => avisar(`${nome} agora é a política do ${porto.nome}.`),
+            onError: (erro) => avisar(erro.message),
           },
-          onError: (erro) => avisar(erro.message),
-        })
+        )
       }
     >
       Usar esta política

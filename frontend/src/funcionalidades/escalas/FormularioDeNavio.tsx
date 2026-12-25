@@ -20,6 +20,7 @@ import {
   numeroOpcional,
   positivo,
   positivoOpcional,
+  soAlterados,
   texto,
   textoOpcional,
 } from '@/componentes/validacao'
@@ -61,7 +62,14 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
     resolver: zodResolver(esquema),
     defaultValues: escala
       ? {
-          navio: { ...escala.navio, imo: escala.navio.imo ?? '' },
+          // Nulo é como o campo vazio é lido: com `undefined`, ele pareceria alterado
+          navio: {
+            ...escala.navio,
+            imo: escala.navio.imo ?? '',
+            capacidade: escala.navio.capacidade ?? null,
+            boca_m: escala.navio.boca_m ?? null,
+            arqueacao_bruta: escala.navio.arqueacao_bruta ?? null,
+          },
           carga: escala.carga,
           calado_m: escala.calado_m,
           tipo_de_atracacao: escala.tipo_de_atracacao,
@@ -78,7 +86,8 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
           quando: paraCampo(new Date()),
         },
   })
-  const { navio, carga, calado_m } = formState.errors
+  const { errors, dirtyFields } = formState
+  const { navio, carga, calado_m } = errors
   const unidade = watch('carga.tipo') === 'CONTEINERES' ? 'unidades' : 'toneladas'
   const jaChegou = watch('chegada') === 'JA_CHEGOU'
   const medida = { type: 'number', step: 'any', inputMode: 'decimal' } as const
@@ -88,16 +97,20 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
       <form
         noValidate
         className="grid gap-4 sm:grid-cols-2"
-        onSubmit={handleSubmit(({ chegada, quando, ...dados }) =>
+        onSubmit={handleSubmit(({ chegada, quando, ...campos }) => {
+          const horario = chegada === 'JA_CHEGOU' ? 'chegou_em' : 'chegada_prevista'
+          const dados = {
+            ...campos,
+            navio: { ...campos.navio, imo: campos.navio.imo || null },
+            [horario]: doCampo(quando),
+          }
           salvar.mutate(
-            {
-              id: escala?.id,
-              dados: {
-                ...dados,
-                navio: { ...dados.navio, imo: dados.navio.imo || null },
-                [chegada === 'JA_CHEGOU' ? 'chegou_em' : 'chegada_prevista']: doCampo(quando),
-              },
-            },
+            escala
+              ? {
+                  id: escala.id,
+                  dados: soAlterados(dados, { ...dirtyFields, [horario]: dirtyFields.quando }),
+                }
+              : { dados },
             {
               onSuccess: () => {
                 aoFechar()
@@ -108,8 +121,8 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
                 )
               },
             },
-          ),
-        )}
+          )
+        })}
       >
         <div className="sm:col-span-2">
           <Campo rotulo="Nome do navio" erro={navio?.nome?.message} {...register('navio.nome')} />
@@ -180,7 +193,7 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
           <Campo
             rotulo={jaChegou ? 'Chegada' : 'Previsão de chegada'}
             type="datetime-local"
-            erro={formState.errors.quando?.message}
+            erro={errors.quando?.message}
             {...register('quando')}
           />
         )}

@@ -53,7 +53,7 @@ test('lista as atracações previstas na ordem de entrada', async () => {
     'Cometa',
   ])
   expect(linhas[0]).toHaveTextContent('Atracado')
-  expect(screen.getByRole('heading', { name: 'Sem berço compatível (1)' })).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Sem berço previsto (1)' })).toBeVisible()
   expect(screen.getByText('Gigante.')).toBeVisible()
 })
 

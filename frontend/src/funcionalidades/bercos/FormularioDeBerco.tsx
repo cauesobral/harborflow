@@ -8,7 +8,13 @@ import { Botao } from '@/componentes/Botao'
 import { Campo, MarcarOpcao, MensagemDeErro } from '@/componentes/Campo'
 import { Dialogo } from '@/componentes/Dialogo'
 import { CARGAS, TIPOS_DE_CARGA } from '@/componentes/formatos'
-import { numeroOpcional, positivo, positivoOpcional, texto } from '@/componentes/validacao'
+import {
+  numeroOpcional,
+  positivo,
+  positivoOpcional,
+  soAlterados,
+  texto,
+} from '@/componentes/validacao'
 
 const esquema = z.object({
   identificador: texto,
@@ -33,7 +39,7 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
       ? ler(
           api.PATCH('/api/v1/portos/{porto_id}/bercos/{berco_id}', {
             params: { path: { porto_id: porto.id, berco_id: berco.id } },
-            body,
+            body: soAlterados(body, dirtyFields),
           }),
         )
       : ler(
@@ -45,14 +51,19 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
   })
   const { register, handleSubmit, watch, formState } = useForm<Dados>({
     resolver: zodResolver(esquema),
-    defaultValues: berco ?? {
+    defaultValues: {
       identificador: '',
       tipos_carga: [],
-      pranchas_minimas: {},
       em_manutencao: false,
+      ...berco,
+      // Nulo é como o campo vazio é lido: com `undefined`, ele pareceria alterado
+      calado_max_m: berco?.calado_max_m ?? null,
+      pranchas_minimas: Object.fromEntries(
+        TIPOS_DE_CARGA.map((tipo) => [tipo, berco?.pranchas_minimas?.[tipo] ?? null]),
+      ),
     },
   })
-  const { errors } = formState
+  const { errors, dirtyFields } = formState
 
   return (
     <Dialogo

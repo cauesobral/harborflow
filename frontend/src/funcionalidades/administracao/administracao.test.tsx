@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
 import { abrir } from '@/testes/abrir'
-import { API, admin, marina, painel, santos, servidor } from '@/testes/servidor'
+import { API, admin, marina, santos, servidor } from '@/testes/servidor'
 
 const PORTO = `${API}/portos/santos`
 
@@ -10,7 +10,6 @@ beforeEach(() => {
   servidor.use(
     http.get(`${API}/sessao`, () => HttpResponse.json(admin)),
     http.get(`${API}/usuarios`, () => HttpResponse.json([admin, { ...marina, id: 'u2' }])),
-    http.get(`${PORTO}/bercos`, () => HttpResponse.json(painel().bercos)),
   )
 })
 

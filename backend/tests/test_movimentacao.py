@@ -212,6 +212,25 @@ def test_mudanca_de_berco(operador: TestClient, admin: TestClient, dois_bercos: 
     assert mudar(operador, escala, b2).status_code == 409
 
 
+def test_berco_renomeado_muda_de_nome_em_todas_as_telas(
+    operador: TestClient, admin: TestClient, dois_bercos: list[str]
+) -> None:
+    b2, b10 = dois_bercos
+    escala = incluir(operador, chegou_em=ha(20))
+    atracar(operador, escala, b2, ocorrido_em=ha(10))
+    mudar(operador, escala, b10, ocorrido_em=ha(8))
+    for berco, nome in [(b2, "Norte"), (b10, "Sul")]:
+        pedido = admin.patch(f"{SANTOS}/bercos/{berco}", json={"identificador": nome})
+        assert pedido.status_code == 200
+
+    ocupado = next(b for b in operador.get(f"{SANTOS}/painel").json()["bercos"] if b["escala"])
+    assert ocupado["identificador"] == "Sul"
+    assert ocupado["escala"]["atracacao"]["berco_identificador"] == "Sul"
+    [no_historico] = operador.get(f"{SANTOS}/historico").json()["escalas"]
+    assert no_historico["atracacao"]["berco_identificador"] == "Sul"
+    assert no_historico["atracacoes_anteriores"][0]["berco_identificador"] == "Norte"
+
+
 def test_manobra_registra_praticos_e_rebocadores(operador: TestClient, bercos: list[str]) -> None:
     dados = {**navio()["navio"], "arqueacao_bruta": 45000}
     escala = incluir(operador, navio=dados)

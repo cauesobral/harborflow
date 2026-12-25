@@ -3,10 +3,9 @@ import { useCallback, useState } from 'react'
 import { type Alertas, api, ler } from '@/api/cliente'
 import { chaveDoPorto } from '@/app/porto'
 
-const CINCO_MINUTOS = 5 * 60_000
 const SETE_DIAS = 7 * 24 * 60 * 60_000
 
-/** Os alertas mudam também com o passar do tempo, mesmo que ninguém mexa no porto. */
+/** Atualizados junto com as telas do porto, para o sino não contradizer o que elas mostram. */
 export const useAlertas = (portoId: string) =>
   useQuery({
     queryKey: [...chaveDoPorto(portoId), 'alertas'],
@@ -14,7 +13,6 @@ export const useAlertas = (portoId: string) =>
       ler(
         api.GET('/api/v1/portos/{porto_id}/alertas', { params: { path: { porto_id: portoId } } }),
       ),
-    refetchInterval: CINCO_MINUTOS,
   })
 
 export const idsDosAlertas = ({ conflitos, calados, chegadas }: Alertas) =>

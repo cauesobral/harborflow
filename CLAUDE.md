@@ -151,6 +151,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `previsao_anterior` guarda a chegada prevista antes da última mudança, só para o alerta. Quem grava `chegada_prevista` passa os campos por `com_mudanca_na_chegada`.
 - Cada evento ou correção acrescenta um item a `registros`, o diário da escala. Nunca edite nem apague um registro.
 - `scripts/atualizar_dados.py`, chamado pelo `importar_json`, converte documentos de versões anteriores.
+- `berco_identificador` é uma cópia do nome do berço na atracação. `renomear_berco` a atualiza quando o cadastro muda, também no histórico.
 - Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
 - `app/colecoes.py` guarda validação (`$jsonSchema`) e índices de todas as coleções. Mudou o formato de um documento, mude lá também; `preparar_banco` reaplica as regras e pode rodar várias vezes.
 - `scripts/importar_json.py` lê os `info*.json` do app desktop. A `chegou_em` importada é fictícia, porque o JSON só guarda a ordem da fila. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
@@ -207,7 +208,10 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 
 - `src/api/tipos.gerados.ts` sai do OpenAPI da API; nunca o edite à mão. O TypeScript fica no 5 enquanto o `openapi-typescript` não aceitar o 7.
 - Chamadas passam por `ler()`, que lança `ErroDaApi` com a mensagem da API. Um 401 em qualquer consulta limpa a sessão e leva ao login.
-- Consultas de um porto usam a chave `['porto', portoId, ...]`; toda operação recarrega o porto inteiro, também quando falha.
+- Consultas de um porto usam a chave `['porto', portoId, ...]`; toda operação recarrega o porto inteiro, também quando falha, e descarta as telas fechadas.
+- `manterPortosEmDia` (`src/app/porto.ts`) atualiza toda consulta de porto ao abrir a tela, ao voltar à aba e a cada minuto. Não repita `refetchInterval` nas telas.
+- Painel, Movimentação, Navios e Berços leem a mesma consulta (`usePainel`), para nunca se contradizerem. Navios segue a ordem da política em uso, como o Painel.
+- Janela aberta mostra o item mais recente da consulta, não a cópia de quando foi aberta. Formulário de edição envia só o que a pessoa alterou (`soAlterados`): enviar o resto desfaria mudanças de outra pessoa ou da importação.
 - Nenhuma regra portuária no front. Se faltar uma informação, inclua-a na API, calculada em `dominio/`.
 - `usePodeOperar()` esconde do visitante e do perfil de consulta os botões que alteram dados.
 - Os filtros do Histórico ficam no endereço (`historico/filtros.ts`). Por isso o `BrowserRouter` usa `useTransitions={false}`: em transição, a caixa marcada voltava por um instante ao estado anterior.

@@ -140,6 +140,5 @@ export const servidor = setupServer(
   http.post(`${API}/portos/santos/importacao`, () =>
     HttpResponse.json({ disponivel: false, atualizada_em: null, importou: false, falhou: false }),
   ),
-  http.get(`${API}/portos/santos/escalas`, () => HttpResponse.json([])),
   http.get(`${API}/portos/santos/painel`, () => HttpResponse.json(painel())),
 )

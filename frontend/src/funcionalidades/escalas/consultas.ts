@@ -22,46 +22,25 @@ export function useFila(portoId: string, politica: Politica) {
   })
 }
 
-const POR_PEDIDO = 100
-
-/** Todos os esperados: a lista do porto pode passar do limite de um pedido. */
-export function useEsperadas(portoId: string) {
-  return useQuery({
-    queryKey: [...chaveDoPorto(portoId), 'esperadas'],
-    queryFn: async () => {
-      const todas: Escala[] = []
-      for (let pagina = 1; todas.length === (pagina - 1) * POR_PEDIDO; pagina++) {
-        const escalas = await ler(
-          api.GET('/api/v1/portos/{porto_id}/escalas', {
-            params: {
-              path: { porto_id: portoId },
-              query: { situacao: 'ESPERADA', limite: POR_PEDIDO, pagina },
-            },
-          }),
-        )
-        if (escalas.length === 0) break
-        todas.push(...escalas)
-      }
-      return todas
-    },
-  })
-}
-
 export const useSalvarNavio = (portoId: string) =>
   useOperacao(
     portoId,
-    ({ id, dados: { chegou_em, ...dados } }: { id?: string; dados: DadosDoNavio }) =>
-      id
+    (
+      pedido:
+        | { id: string; dados: Partial<DadosDoNavio> }
+        | { id?: undefined; dados: DadosDoNavio },
+    ) =>
+      pedido.id !== undefined
         ? ler(
             api.PATCH('/api/v1/portos/{porto_id}/escalas/{escala_id}', {
-              params: { path: { porto_id: portoId, escala_id: id } },
-              body: dados,
+              params: { path: { porto_id: portoId, escala_id: pedido.id } },
+              body: pedido.dados,
             }),
           )
         : ler(
             api.POST('/api/v1/portos/{porto_id}/escalas', {
               params: { path: { porto_id: portoId } },
-              body: { ...dados, chegou_em },
+              body: pedido.dados,
             }),
           ),
   )

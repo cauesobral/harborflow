@@ -43,6 +43,8 @@ class ServicoDeBercos:
             raise Conflito(NOME_REPETIDO) from erro
         if alterado is None:
             raise NaoEncontrado("Berço não encontrado.")
+        if "identificador" in campos:
+            self._escalas.renomear_berco(porto_id, berco_id, campos["identificador"])
         return alterado
 
     def excluir(self, porto_id: str, berco_id: ObjectId) -> None:

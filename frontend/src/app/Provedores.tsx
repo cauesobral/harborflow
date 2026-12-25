@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { ErroDaApi } from '@/api/cliente'
 import { ProvedorDeAvisos } from '@/componentes/Avisos'
 import { CHAVE_DA_SESSAO } from '@/funcionalidades/sessao/sessao'
+import { manterPortosEmDia } from './porto'
 
 export function criarClienteDeConsultas(): QueryClient {
   // Um 401 em qualquer tela significa sessão expirada: sem usuário, as rotas levam ao login
@@ -23,6 +24,7 @@ export function criarClienteDeConsultas(): QueryClient {
       },
     },
   })
+  manterPortosEmDia(cliente)
   return cliente
 }
 

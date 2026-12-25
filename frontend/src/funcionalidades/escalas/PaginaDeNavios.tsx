@@ -17,7 +17,8 @@ import {
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { EstadoDaImportacao } from '@/funcionalidades/importacao/EstadoDaImportacao'
-import { useCancelarEscala, useEsperadas, useFila } from './consultas'
+import { usePainel } from '@/funcionalidades/movimentacao/consultas'
+import { useCancelarEscala } from './consultas'
 import { FormularioDeNavio } from './FormularioDeNavio'
 
 type Janela = { tipo: 'incluir' } | { tipo: 'editar' | 'cancelar'; escala: Escala }
@@ -26,28 +27,27 @@ export function PaginaDeNavios() {
   const { porto } = usePorto()
   const podeOperar = usePodeOperar()
   const avisar = useAvisar()
-  const fila = useFila(porto.id, 'ORDEM_DE_CHEGADA')
-  const esperadas = useEsperadas(porto.id)
+  const painel = usePainel(porto.id)
   const cancelar = useCancelarEscala(porto.id)
   const [janela, setJanela] = useState<Janela | null>(null)
 
   return (
     <Pagina
       titulo="Navios"
-      descricao="Navios na fila, por ordem de chegada, e os que ainda vão chegar."
+      descricao="Navios na fila, na mesma ordem do Painel, e os que ainda vão chegar."
       acao={
         podeOperar && <Botao onClick={() => setJanela({ tipo: 'incluir' })}>Incluir navio</Botao>
       }
     >
       <EstadoDaImportacao porto={porto} />
-      <Consulta consulta={fila}>
-        {(navios) =>
-          navios.length + (esperadas.data?.length ?? 0) === 0 ? (
+      <Consulta consulta={painel}>
+        {({ fila, esperadas }) =>
+          fila.length + esperadas.length === 0 ? (
             <Vazio>Nenhum navio na fila nem anunciado.</Vazio>
           ) : (
             <Tabela
               legenda="Navios na fila e esperados"
-              itens={[...navios, ...(esperadas.data ?? [])]}
+              itens={[...fila, ...esperadas]}
               chave={(escala: Escala) => escala.id}
               colunas={[
                 { nome: 'Navio', valor: navio },

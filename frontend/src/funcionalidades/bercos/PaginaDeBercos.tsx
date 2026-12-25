@@ -1,7 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Berco, ler } from '@/api/cliente'
-import { chaveDoPorto, useOperacao, usePorto } from '@/app/porto'
+import { useOperacao, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Confirmacao } from '@/componentes/Dialogo'
@@ -9,6 +8,7 @@ import { Consulta, Vazio } from '@/componentes/Estados'
 import { CARGAS, comprimento, metros } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
+import { usePainel } from '@/funcionalidades/movimentacao/consultas'
 import { FormularioDeBerco } from './FormularioDeBerco'
 
 type Janela = { tipo: 'criar' } | { tipo: 'editar' | 'excluir'; berco: Berco }
@@ -17,13 +17,7 @@ export function PaginaDeBercos() {
   const { porto } = usePorto()
   const avisar = useAvisar()
   const [janela, setJanela] = useState<Janela | null>(null)
-  const bercos = useQuery({
-    queryKey: [...chaveDoPorto(porto.id), 'bercos'],
-    queryFn: () =>
-      ler(
-        api.GET('/api/v1/portos/{porto_id}/bercos', { params: { path: { porto_id: porto.id } } }),
-      ),
-  })
+  const painel = usePainel(porto.id)
   const excluir = useOperacao(porto.id, (bercoId: string) =>
     ler(
       api.DELETE('/api/v1/portos/{porto_id}/bercos/{berco_id}', {
@@ -38,14 +32,14 @@ export function PaginaDeBercos() {
       descricao={`Cadastro do ${porto.nome}. Um berço em manutenção não recebe navios.`}
       acao={<Botao onClick={() => setJanela({ tipo: 'criar' })}>Cadastrar berço</Botao>}
     >
-      <Consulta consulta={bercos}>
-        {(lista) =>
-          lista.length === 0 ? (
+      <Consulta consulta={painel}>
+        {({ bercos }) =>
+          bercos.length === 0 ? (
             <Vazio>Nenhum berço cadastrado. Sem berços, nenhum navio pode atracar.</Vazio>
           ) : (
             <Tabela
               legenda="Berços do porto"
-              itens={lista}
+              itens={bercos}
               chave={(berco) => berco.id}
               colunas={[
                 { nome: 'Berço', valor: (b) => b.identificador },

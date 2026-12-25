@@ -1,9 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { api, ler } from '@/api/cliente'
-import { useOperacao, usePorto } from '@/app/porto'
+import { useConfigurarPorto, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
@@ -22,18 +20,12 @@ const KMH_POR_MS = 3.6
 export function Limites() {
   const { porto } = usePorto()
   const avisar = useAvisar()
-  const consultas = useQueryClient()
-  const salvar = useOperacao(porto.id, (limites: Dados) =>
-    ler(
-      api.PATCH('/api/v1/portos/{porto_id}/configuracao', {
-        params: { path: { porto_id: porto.id } },
-        body: { limites },
-      }),
-    ),
-  )
+  const salvar = useConfigurarPorto(porto.id)
   const { register, handleSubmit, watch, formState } = useForm<Dados>({
     resolver: zodResolver(esquema),
-    defaultValues: porto.limites,
+    values: porto.limites,
+    // Os limites que outra pessoa salvar entram nos campos em que esta não mexeu
+    resetOptions: { keepDirtyValues: true },
   })
   const vento = watch('vento_critico_ms')
   const campo = (nome: keyof Dados) => ({
@@ -47,13 +39,8 @@ export function Limites() {
     <form
       noValidate
       className="grid max-w-md gap-5"
-      onSubmit={handleSubmit((dados) =>
-        salvar.mutate(dados, {
-          onSuccess: () => {
-            void consultas.invalidateQueries({ queryKey: ['portos'] })
-            avisar(`Limites do ${porto.nome} salvos.`)
-          },
-        }),
+      onSubmit={handleSubmit((limites) =>
+        salvar.mutate({ limites }, { onSuccess: () => avisar(`Limites do ${porto.nome} salvos.`) }),
       )}
     >
       <p className="text-suave">

@@ -41,7 +41,7 @@ function Previsao({ plano }: { plano: Plano }) {
       <LinhaDoTempo plano={plano} />
       {plano.sem_berco.length > 0 && (
         <section aria-labelledby="sem-berco">
-          <h2 id="sem-berco">Sem berço compatível ({plano.sem_berco.length})</h2>
+          <h2 id="sem-berco">Sem berço previsto ({plano.sem_berco.length})</h2>
           <p className="mt-1.5 text-suave">{plano.sem_berco.join(', ')}.</p>
         </section>
       )}
