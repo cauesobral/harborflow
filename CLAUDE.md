@@ -34,7 +34,7 @@ docker compose up -d banco correio fila
 cd backend
 cp .env.example .env
 uv sync
-uv run python -m scripts.importar_json   # coleções, índices e dados iniciais
+uv run python -m scripts.importar_json   # coleções, índices, portos e berços
 uv run python -m scripts.criar_admin admin  # primeiro usuário
 uv run python -m scripts.criar_visitante    # opcional: demonstração sem senha
 uv run uvicorn app.main:app --reload
@@ -157,7 +157,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `berco_identificador` é uma cópia do nome do berço na atracação. `renomear_berco` a atualiza quando o cadastro muda, também no histórico.
 - Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
 - `app/colecoes.py` guarda validação (`$jsonSchema`) e índices de todas as coleções. Mudou o formato de um documento, mude lá também; `preparar_banco` reaplica as regras e pode rodar várias vezes.
-- `scripts/importar_json.py` lê os `info*.json` do app desktop. A `chegou_em` importada é fictícia, porque o JSON só guarda a ordem da fila. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
+- `scripts/importar_json.py` lê os berços dos `info*.json` do app desktop. Os navios de lá são inventados e, por decisão de Cauê, não entram: o script exclui os que versões anteriores importaram, se ainda estiverem na fila sem nenhum evento registrado. Só os testes os usam, por `tests/frota_de_exemplo.py`. O `historico.json` não é importado: não diz de que porto nem com que carga foi cada operação.
 - A profundidade do canal parte do nível de redução, e a Open-Meteo mede a maré a partir do nível médio do mar. Some `nivel_medio_m` do porto à altura recebida antes de criar a `JanelaDeMare`.
 
 ### Clima e maré

@@ -7,6 +7,7 @@ from pymongo.database import Database
 
 from app.banco import Documento
 from scripts.importar_json import importar
+from tests.frota_de_exemplo import incluir_frota
 
 AGORA = datetime(2026, 1, 1, 12, tzinfo=UTC)
 PASTA = Path(__file__).parents[2] / "desktop"
@@ -14,65 +15,71 @@ PASTA = Path(__file__).parents[2] / "desktop"
 
 @pytest.fixture
 def importado(banco: Database[Documento]) -> Database[Documento]:
-    importar(banco, PASTA, AGORA)
+    importar(banco, PASTA)
     return banco
 
 
 @pytest.mark.parametrize(
-    ("porto_id", "escalas", "bercos"),
-    [("santos", 27, 9), ("rio", 6, 6), ("paranagua", 10, 5), ("suape", 10, 5)],
+    ("porto_id", "bercos"), [("santos", 9), ("rio", 6), ("paranagua", 5), ("suape", 5)]
 )
-def test_importa_navios_e_bercos_de_cada_porto(
-    importado: Database[Documento], porto_id: str, escalas: int, bercos: int
+def test_importa_os_bercos_de_cada_porto(
+    importado: Database[Documento], porto_id: str, bercos: int
 ) -> None:
     assert importado["portos"].count_documents({"_id": porto_id}) == 1
-    assert importado["escalas"].count_documents({"porto_id": porto_id}) == escalas
     assert importado["bercos"].count_documents({"porto_id": porto_id}) == bercos
 
 
-def test_converte_o_navio_em_escala(importado: Database[Documento]) -> None:
-    escala = importado["escalas"].find_one({"navio.nome": "MSC Aurora"}, {"_id": 0, "chegou_em": 0})
-
-    assert escala == {
-        "porto_id": "santos",
-        "navio": {"nome": "MSC Aurora", "comprimento_m": 300.0, "capacidade": 6000.0},
-        "calado_m": 12.5,
-        "carga": {
-            "tipo": "CONTEINERES",
-            "volume": 4800.0,
-            "origem": "Santos",
-            "destino": "Roterdã",
-        },
-        "situacao": "NA_FILA",
-    }
+def test_nao_importa_os_navios_de_exemplo(importado: Database[Documento]) -> None:
+    assert importado["escalas"].count_documents({}) == 0
 
 
-def test_mantem_a_ordem_da_fila(importado: Database[Documento]) -> None:
-    fila = importado["escalas"].find({"porto_id": "rio"}).sort("chegou_em")
+def test_exclui_os_navios_de_exemplo_de_versoes_anteriores(importado: Database[Documento]) -> None:
+    incluir_frota(importado, PASTA, AGORA)
 
-    escalas = list(fila)
+    assert importar(importado, PASTA) == 53
 
-    assert escalas[0]["navio"]["nome"] == "MSC Beatrice"
-    assert escalas[1]["navio"]["nome"] == "Petrobras Horizonte"
-    assert all(e["chegou_em"] < AGORA for e in escalas)
+    assert importado["escalas"].count_documents({}) == 0
+
+
+@pytest.mark.parametrize(
+    "campos",
+    [
+        {"navio.nome": "Navio Cadastrado"},
+        {"porto_id": "rio"},  # em outro porto, o nome é só coincidência
+        {"navio.imo": "9811000"},
+        {"registros": [{"evento": "CHEGADA", "ocorrido_em": AGORA, "registrado_em": AGORA}]},
+        {"importacao": {"chaves": ["1"], "recebido": {}}},
+        {"situacao": "ESPERADA"},
+    ],
+    ids=["outro nome", "outro porto", "com IMO", "com registros", "anunciado", "esperado"],
+)
+def test_mantem_os_navios_que_nao_sao_de_exemplo(
+    importado: Database[Documento], campos: Documento
+) -> None:
+    importado.command("collMod", "escalas", validator={})
+    incluir_frota(importado, PASTA, AGORA)
+    importado["escalas"].update_one({"navio.nome": "Ever Given"}, {"$set": campos})
+
+    importar(importado, PASTA)
+
+    assert importado["escalas"].count_documents({}) == 1
 
 
 def test_importar_de_novo_nao_duplica_nem_desfaz_mudancas(importado: Database[Documento]) -> None:
     importado["portos"].update_one(
         {"_id": "santos"}, {"$set": {"politica_padrao": "ORDEM_DE_CHEGADA"}}
     )
-    importado["escalas"].delete_one({"navio.nome": "MSC Aurora"})
 
-    importar(importado, PASTA, AGORA)
+    importar(importado, PASTA)
 
     porto = importado["portos"].find_one({"_id": "santos"})
     assert porto is not None
     assert porto["politica_padrao"] == "ORDEM_DE_CHEGADA"
-    assert importado["escalas"].count_documents({"porto_id": "santos"}) == 26
     assert importado["bercos"].count_documents({}) == 25
 
 
 def test_atualiza_os_dados_de_versoes_anteriores(importado: Database[Documento]) -> None:
+    incluir_frota(importado, PASTA, AGORA)
     for colecao in ("escalas", "bercos", "portos"):
         importado.command("collMod", colecao, validator={})
     atracacao = {
@@ -100,7 +107,7 @@ def test_atualiza_os_dados_de_versoes_anteriores(importado: Database[Documento])
     )
     assert berco is not None
 
-    importar(importado, PASTA, AGORA)
+    importar(importado, PASTA)
 
     escala = importado["escalas"].find_one({"navio.nome": "MSC Aurora"})
     atualizado = importado["bercos"].find_one({"_id": berco["_id"]})

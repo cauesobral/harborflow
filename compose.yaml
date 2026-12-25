@@ -34,7 +34,7 @@ services:
     volumes:
       - dados-fila:/var/lib/rabbitmq
 
-  # Cria coleções e índices, importa os dados de demonstração e encerra
+  # Cria coleções e índices, importa portos e berços e encerra
   dados:
     build: ./backend
     command: python -m scripts.importar_json --pasta /dados
