@@ -143,6 +143,7 @@ test('do cadastro da operadora até a operação no histórico', async ({ page }
 test('todas as telas passam na verificação de acessibilidade e cabem no celular', async ({
   page,
 }) => {
+  test.slow() // percorre todas as telas, e o GitHub Actions passa dos 30 s padrão
   for (const [caminho, titulo] of [
     ['cadastro', 'Criar nova conta'],
     ['esqueci-a-senha', 'Esqueci a senha'],
