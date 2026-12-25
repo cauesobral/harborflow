@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
+
+type Cabecalho = { key: string; value: string }
+
+// Os cabeçalhos de segurança que a Vercel envia em todas as páginas
+const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+const [{ headers }]: [{ headers: Cabecalho[] }] = vercel.services.site.headers
+const CABECALHOS = JSON.stringify(Object.fromEntries(headers.map((c) => [c.key, c.value])))
 
 /** Site e API de verdade, com um banco próprio e a previsão do tempo falsa. Precisa do MongoDB. */
 export default defineConfig({
@@ -22,7 +30,7 @@ export default defineConfig({
     {
       command: 'npm run build && npm run preview -- --port 4173 --strictPort',
       url: 'http://localhost:4173',
-      env: { API_URL: 'http://localhost:8001' },
+      env: { API_URL: 'http://localhost:8001', CABECALHOS },
     },
   ],
 })

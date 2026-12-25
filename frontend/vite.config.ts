@@ -10,7 +10,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { proxy },
-  preview: { proxy },
+  // Os testes no navegador passam os cabeçalhos do site publicado, para conferir a CSP
+  preview: { proxy, headers: JSON.parse(process.env.CABECALHOS ?? '{}') },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],

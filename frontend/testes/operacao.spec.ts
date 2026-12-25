@@ -21,7 +21,13 @@ const RECAPTCHA_FALSO = `
 /** No lugar da página do Google: a API de teste aceita o próprio e-mail como credencial. */
 let contaDoGoogle: string
 
+let bloqueados: string[]
+
 test.beforeEach(async ({ page }) => {
+  bloqueados = []
+  page.on('console', (mensagem) => {
+    if (mensagem.text().includes('Content Security Policy')) bloqueados.push(mensagem.text())
+  })
   await page.route('https://www.google.com/recaptcha/**', (rota) =>
     rota.fulfill({ contentType: 'text/javascript', body: RECAPTCHA_FALSO }),
   )
@@ -36,6 +42,10 @@ test.beforeEach(async ({ page }) => {
       headers: { location: `${pedido.get('redirect_uri')}#${retorno}` },
     })
   })
+})
+
+test.afterEach(() => {
+  expect(bloqueados, 'a política de segurança bloqueou algo que o site usa').toEqual([])
 })
 
 async function entrar(page: Page, { nome, senha }: typeof ADMIN) {
