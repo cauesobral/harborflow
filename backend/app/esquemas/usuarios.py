@@ -54,11 +54,18 @@ class OpcoesDeAcesso(BaseModel):
     recuperacao: bool
 
 
-class ContaEntrada(Entrada):
-    nome_usuario: NomeDeUsuario
+class CadastroEntrada(Entrada):
     email: Email
-    senha: Senha
     recaptcha: RespostaDoRecaptcha = None
+
+
+class ConfirmacaoEntrada(Entrada):
+    """O nome e a senha vêm só aqui, de quem abriu o link: quem pediu o cadastro com o e-mail
+    de outra pessoa não pode deixar uma senha escolhida para ela."""
+
+    token: SecretStr = Field(min_length=1, max_length=128)
+    nome_usuario: NomeDeUsuario
+    senha: Senha
 
 
 class RecuperacaoEntrada(Entrada):

@@ -69,7 +69,14 @@ def main() -> None:
     api.criar_listas = lambda _: {}
     api.criar_google = lambda _: BotaoDoGoogleFalso()
     api.criar_fila = lambda _: FilaFalsa()
-    api.criar_correio = lambda _: CorreioFalso()
+    correio = CorreioFalso()
+    api.criar_correio = lambda _: correio
+
+    @api.app.get("/api/v1/teste/emails/{destinatario}")
+    def ultimo_email(destinatario: str) -> str:
+        """Só existe aqui: faz o papel da caixa de entrada de quem se cadastra."""
+        return next(texto for para, texto in reversed(correio.enviados) if para == destinatario)
+
     uvicorn.run(api.app, port=8001, log_level="warning")
 
 

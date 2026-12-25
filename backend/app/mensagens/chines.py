@@ -27,6 +27,7 @@ CHINES = {
     "Na demonstração, você pode ver tudo, mas não alterar.": "在演示中，您可以查看所有内容，但不能修改。",
     "Não foi possível confirmar sua conta do Google. Tente de novo.": "无法确认您的 Google 账户，请重试。",
     "Não foi possível criar a conta. Tente de novo.": "无法创建账户，请重试。",
+    "Não foi possível enviar o e-mail. Tente de novo em instantes.": "无法发送邮件，请稍后重试。",
     "Não foi possível falar com o Google. Tente de novo em instantes.": "无法连接 Google，请稍后重试。",
     "Não foi possível fazer a verificação contra robôs. Tente de novo em instantes.": (
         "无法进行人机验证，请稍后重试。"
@@ -97,7 +98,7 @@ CHINES = {
     "Polícia Federal": "联邦警察",
     "Receita Federal": "联邦税务局（海关）",
     "Vigiagro": "Vigiagro（农业检疫）",
-    # Planilha do relatório e e-mail de recuperação de senha
+    # Planilha do relatório e e-mails
     "Relatório de navios, {porto}": "船舶报告，{porto}",
     "Resumo": "概要",
     "Navios": "船舶",
@@ -207,4 +208,12 @@ CHINES = {
     "Recebemos um pedido para trocar a senha da sua conta no HarborFlow. Para escolher outra, abra:": "我们收到了更改您 HarborFlow 账户密码的请求。如需设置新密码，请打开：",
     "O link vale por 1 hora e só pode ser usado uma vez. Seu nome de usuário é {nome}.": "该链接有效期为 1 小时，且只能使用一次。您的用户名是 {nome}。",
     "Se não foi você, ignore este e-mail: sua senha continua a mesma.": "如果不是您本人操作，请忽略此邮件：您的密码不会改变。",
+    "Confirme seu e-mail no HarborFlow": "请确认您的 HarborFlow 邮箱",
+    "Você já tem uma conta no HarborFlow": "您已有 HarborFlow 账户",
+    "Olá.": "您好。",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail. Para confirmar o endereço e escolher seu nome de usuário e sua senha, abra:": "我们收到了使用此邮箱创建 HarborFlow 账户的请求。如需确认邮箱并设置用户名和密码，请打开：",
+    "O link vale por 24 horas e só pode ser usado uma vez.": "该链接有效期为 24 小时，且只能使用一次。",
+    "Se não foi você, ignore este e-mail: nenhuma conta será criada.": "如果不是您本人操作，请忽略此邮件：不会创建任何账户。",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail, mas você já tem uma. Seu nome de usuário é {nome}. Para entrar ou trocar a senha, abra:": "我们收到了使用此邮箱创建 HarborFlow 账户的请求，但您已有账户。您的用户名是 {nome}。如需登录或更改密码，请打开：",
+    "Se não foi você, ignore este e-mail: nada mudou na sua conta.": "如果不是您本人操作，请忽略此邮件：您的账户没有任何变化。",
 }

@@ -18,8 +18,8 @@ class Config(BaseSettings):
     # Assina as sessões. Trocar o valor desconecta todos os usuários.
     jwt_segredo: SecretStr = Field(min_length=32, validation_alias="JWT_SEGREDO")
 
-    # Opcionais. Sem o reCAPTCHA, o login não pede a verificação e o cadastro fica desligado.
-    # Sem o SMTP, a recuperação de senha fica desligada.
+    # Opcionais. Sem o reCAPTCHA, o login não pede a verificação.
+    # O cadastro e a recuperação de senha só ligam com ele e com o SMTP.
     recaptcha_chave_do_site: str | None = Field(None, validation_alias="RECAPTCHA_CHAVE_DO_SITE")
     recaptcha_chave_secreta: SecretStr | None = Field(
         None, validation_alias="RECAPTCHA_CHAVE_SECRETA"

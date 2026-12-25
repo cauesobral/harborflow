@@ -97,7 +97,7 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | `POST /sessao/google` | Entrar com a conta do Google | Todos |
 | `POST /sessao/visitante` | Abrir a demonstração | Todos |
 | `GET /contas/opcoes` | Saber se há cadastro, recuperação de senha, reCAPTCHA e entrada com o Google | Todos |
-| `POST /contas` | Criar uma conta só para consulta | Todos |
+| `POST /contas`, `POST /contas/confirmacao` | Pedir o link por e-mail e criar uma conta só para consulta | Todos |
 | `POST /contas/recuperacao`, `POST /contas/nova-senha` | Pedir o link por e-mail e trocar a senha | Todos |
 | `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
 | `PATCH /conta`, `PUT /conta/senha` | Mudar o próprio nome, e-mail e senha | Conectados, menos o visitante |
@@ -111,11 +111,12 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - Cinco falhas em 15 minutos, para o mesmo nome e IP, bloqueiam novas tentativas. Trinta falhas do mesmo IP, em quaisquer nomes, também.
 - O visitante vê todos os portos, mas toda rota que altera um porto responde `403` para ele. Ele pode pedir relatórios, até 3 por visita e 30 por dia no total, e só vê os da própria visita. As visitas não são registradas, porque a rota é pública e permitiria encher o banco. Para fechar a demonstração, desative o usuário `visitante`.
 - Quem se cadastra pelo site recebe o perfil `CONSULTA`: vê todos os portos e não altera nada, até um administrador trocar o perfil para operador e escolher o porto.
-- Com as chaves do reCAPTCHA configuradas, o login, o cadastro e o pedido de recuperação exigem a caixa "Não sou um robô". Se o Google estiver fora do ar, o login continua, protegido pelo limite de falhas, e os outros dois respondem `503`. Sem as chaves, o cadastro e a recuperação ficam desligados.
+- Com as chaves do reCAPTCHA configuradas, o login, o cadastro e o pedido de recuperação exigem a caixa "Não sou um robô". Se o Google estiver fora do ar, o login continua, protegido pelo limite de falhas, e os outros dois respondem `503`. Sem as chaves ou sem o SMTP, o cadastro e a recuperação ficam desligados.
 - O link de recuperação vale por 1 hora e uma única vez, e o banco guarda só o hash do código. São no máximo três e-mails por hora para cada conta. A resposta é a mesma quando o e-mail não tem conta.
-- O e-mail do cadastro não é confirmado. Por isso, recuperar uma conta que já tinha senha a desliga do Google: quem tivesse cadastrado o e-mail de outra pessoa continuaria entrando na conta dela. Para ligar de novo, basta informar a senha nova uma vez.
+- O cadastro pede só o e-mail. A conta nasce quando a pessoa abre o link, que vale por 24 horas, e escolhe o nome e a senha. A senha não é pedida antes porque quem usasse o e-mail de outra pessoa já entraria na conta que ela confirmasse. Se o e-mail já tiver conta, a resposta é a mesma, e o aviso vai só para a caixa de entrada.
+- O e-mail trocado nas configurações e o das contas anteriores a essa regra não são confirmados. Por isso, recuperar uma conta que já tinha senha a desliga do Google: quem tivesse posto o e-mail de outra pessoa continuaria entrando na conta dela. Para ligar de novo, basta informar a senha nova uma vez.
 - Com `GOOGLE_CLIENTE_ID`, o login mostra o botão do Google. A API confere a assinatura do token com as chaves públicas do Google e reconhece a pessoa pelo identificador da conta, não pelo e-mail. A primeira entrada cria uma conta `CONSULTA` sem senha.
-- Se o e-mail do Google já tiver conta no HarborFlow, `POST /sessao/google` responde `409` e pede a senha dela uma vez. Como o cadastro não confirma o e-mail, ligar as duas sem a senha deixaria entrar na conta quem tivesse cadastrado o e-mail de outra pessoa.
+- Se o e-mail do Google já tiver conta no HarborFlow, `POST /sessao/google` responde `409` e pede a senha dela uma vez. Como nem todo e-mail foi confirmado, ligar as duas sem a senha deixaria entrar na conta quem tivesse posto o e-mail de outra pessoa.
 - Trocar o próprio e-mail ou a senha e excluir a conta exigem a senha atual, com o mesmo limite de falhas do login. Quem só entra com o Google confirma a exclusão com o nome de usuário e, para trocar o e-mail, antes cria uma senha pela recuperação.
 - A exclusão apaga a conta, a foto, os relatórios e os pedidos de recuperação. O único administrador ativo não pode se excluir.
 - A foto fica no MongoDB, na coleção `fotos`. O site a reduz a 256 × 256 (cerca de 20 KB), e a API só aceita JPEG de até 100 KB.

@@ -47,6 +47,9 @@ export function PaginaDePrivacidade() {
             <Trecho chave="privacidade.guardamos.acessos" />
           </li>
           <li>
+            <Trecho chave="privacidade.guardamos.cadastro" />
+          </li>
+          <li>
             <Trecho chave="privacidade.guardamos.senha" />
           </li>
           <li>

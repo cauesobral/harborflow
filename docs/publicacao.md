@@ -61,7 +61,7 @@ Em **Settings > Build and Deployment > Deployment Checks**, escolha **Add Checks
 
 Enquanto as variáveis abaixo não existirem, o login funciona sem a verificação, e **Criar nova conta** e **Esqueci a senha** não aparecem.
 
-1. **Atualize o banco primeiro.** Na pasta `backend/`, com a versão nova do código, rode de novo `uv run --env-file .env.producao python -m scripts.importar_json`. Ele cria a coleção `recuperacoes` e aceita o e-mail e o perfil de consulta, sem mexer nos dados. Sem isso, o banco recusa o cadastro.
+1. **Atualize o banco primeiro.** Na pasta `backend/`, com a versão nova do código, rode de novo `uv run --env-file .env.producao python -m scripts.importar_json`. Ele cria as coleções `recuperacoes` e `cadastros` e aceita o e-mail e o perfil de consulta, sem mexer nos dados. Sem isso, o banco recusa o cadastro.
 2. **reCAPTCHA.** Em [google.com/recaptcha/admin/create](https://www.google.com/recaptcha/admin/create), crie uma chave **v2**, do tipo caixa **Não sou um robô**, com o domínio do site, sem `https://`. Pelo console do Google Cloud, a chave secreta fica em [**Integration > Use legacy key**](https://docs.cloud.google.com/recaptcha/docs/reconcile-legacy-terminology). São 10 mil verificações grátis por mês. Sem conta de cobrança, passar disso não gera custo: o Google [aprova todos](https://docs.cloud.google.com/recaptcha/docs/verify) até o mês virar.
 3. **E-mail.** Crie uma conta do Gmail só para o projeto, ligue a verificação em duas etapas e gere uma [senha de app](https://support.google.com/accounts/answer/185833). Qualquer servidor SMTP com TLS direto, em geral na porta 465, também serve.
 4. **Variáveis**, na Vercel, só para **Production**. Depois, publique de novo, porque elas só valem nas próximas publicações:
@@ -75,7 +75,7 @@ Enquanto as variáveis abaixo não existirem, o login funciona sem a verificaç�
 | `SMTP_USUARIO` | Endereço do Gmail do projeto |
 | `SMTP_SENHA` | Senha de app |
 
-Só com as duas do reCAPTCHA, o cadastro já funciona. A recuperação de senha precisa de todas.
+O cadastro e a recuperação de senha precisam de todas: os dois enviam um link por e-mail. Só com as duas do reCAPTCHA, o login passa a exigir a caixa.
 
 As contas criadas antes não têm e-mail. Informe-o em **Administração > Usuários**, a começar pela sua, para poder recuperar a senha.
 

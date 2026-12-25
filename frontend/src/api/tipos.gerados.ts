@@ -144,10 +144,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Criar Conta
-         * @description Cria uma conta só para consulta e já abre a sessão.
+         * Pedir Cadastro
+         * @description Envia o link de confirmação. A resposta é a mesma quando o e-mail já tem conta.
          */
-        post: operations["criar_conta_api_v1_contas_post"];
+        post: operations["pedir_cadastro_api_v1_contas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contas/confirmacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar Cadastro
+         * @description Cria uma conta só para consulta com o código do e-mail e já abre a sessão.
+         */
+        post: operations["confirmar_cadastro_api_v1_contas_confirmacao_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1076,6 +1096,19 @@ export interface components {
             /** Em Manutencao */
             em_manutencao: boolean;
         };
+        /** CadastroEntrada */
+        CadastroEntrada: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Recaptcha
+             * @description Código gerado pelo reCAPTCHA no navegador
+             */
+            recaptcha?: string | null;
+        };
         /** CaladoSaida */
         CaladoSaida: {
             /**
@@ -1276,6 +1309,25 @@ export interface components {
             limites?: components["schemas"]["Limites"] | null;
             politica_padrao?: components["schemas"]["NomeDaPolitica"] | null;
         };
+        /**
+         * ConfirmacaoEntrada
+         * @description O nome e a senha vêm só aqui, de quem abriu o link: quem pediu o cadastro com o e-mail
+         *     de outra pessoa não pode deixar uma senha escolhida para ela.
+         */
+        ConfirmacaoEntrada: {
+            /**
+             * Token
+             * Format: password
+             */
+            token: string;
+            /** Nome Usuario */
+            nome_usuario: string;
+            /**
+             * Senha
+             * Format: password
+             */
+            senha: string;
+        };
         /** ConflitoSaida */
         ConflitoSaida: {
             /**
@@ -1321,26 +1373,6 @@ export interface components {
              * @description Obrigatória para trocar o e-mail
              */
             senha_atual?: string | null;
-        };
-        /** ContaEntrada */
-        ContaEntrada: {
-            /** Nome Usuario */
-            nome_usuario: string;
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
-            /**
-             * Senha
-             * Format: password
-             */
-            senha: string;
-            /**
-             * Recaptcha
-             * @description Código gerado pelo reCAPTCHA no navegador
-             */
-            recaptcha?: string | null;
         };
         /**
          * ContaSaida
@@ -2629,7 +2661,7 @@ export interface operations {
             };
         };
     };
-    criar_conta_api_v1_contas_post: {
+    pedir_cadastro_api_v1_contas_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2638,7 +2670,40 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ContaEntrada"];
+                "application/json": components["schemas"]["CadastroEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmar_cadastro_api_v1_contas_confirmacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacaoEntrada"];
             };
         };
         responses: {

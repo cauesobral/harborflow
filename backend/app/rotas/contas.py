@@ -5,7 +5,8 @@ from fastapi import APIRouter, Response, status
 
 from app.dependencias import Contas, EntradaPeloGoogle, OrigemDaRequisicao, Robos, Sessoes
 from app.esquemas.usuarios import (
-    ContaEntrada,
+    CadastroEntrada,
+    ConfirmacaoEntrada,
     ContaSaida,
     NovaSenhaEntrada,
     OpcoesDeAcesso,
@@ -28,22 +29,31 @@ def ver_opcoes(contas: Contas, robos: Robos, google: EntradaPeloGoogle) -> Opcoe
     )
 
 
-@rotas.post("", response_model=ContaSaida, status_code=status.HTTP_201_CREATED)
-def criar_conta(
-    entrada: ContaEntrada,
+@rotas.post("", status_code=status.HTTP_202_ACCEPTED)
+def pedir_cadastro(
+    entrada: CadastroEntrada,
+    contas: Contas,
+    origem: OrigemDaRequisicao,
+    idioma: IdiomaPedido,
+) -> None:
+    """Envia o link de confirmação. A resposta é a mesma quando o e-mail já tem conta."""
+    contas.pedir_cadastro(entrada.email, entrada.recaptcha, origem.ip, datetime.now(UTC), idioma)
+
+
+@rotas.post("/confirmacao", response_model=ContaSaida, status_code=status.HTTP_201_CREATED)
+def confirmar_cadastro(
+    entrada: ConfirmacaoEntrada,
     contas: Contas,
     sessoes: Sessoes,
     origem: OrigemDaRequisicao,
     resposta: Response,
 ) -> Any:
-    """Cria uma conta só para consulta e já abre a sessão."""
+    """Cria uma conta só para consulta com o código do e-mail e já abre a sessão."""
     agora = datetime.now(UTC)
-    usuario = contas.cadastrar(
+    usuario = contas.confirmar_cadastro(
+        entrada.token.get_secret_value(),
         entrada.nome_usuario,
-        entrada.email,
         entrada.senha.get_secret_value(),
-        entrada.recaptcha,
-        origem.ip,
         agora,
     )
     gravar_cookie(resposta, sessoes.abrir(usuario, origem, agora))

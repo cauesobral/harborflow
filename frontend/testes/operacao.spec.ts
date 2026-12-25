@@ -61,6 +61,24 @@ async function sair(page: Page) {
   await page.getByRole('button', { name: 'Sair' }).click()
 }
 
+/** Pede o cadastro, abre o link que chegou por e-mail e escolhe o nome e a senha. */
+async function criarConta(page: Page, { nome, senha }: typeof ADMIN) {
+  const email = `${nome}@example.com`
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Não sou um robô').check()
+  await page.getByRole('button', { name: 'Enviar link' }).click()
+  await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible()
+  await conferirAcessibilidade(page)
+
+  const texto = await (await page.request.get(`/api/v1/teste/emails/${email}`)).json()
+  await page.goto(`/confirmar-cadastro${/#\S+/.exec(texto)?.[0]}`)
+  await page.getByLabel('Nome de usuário').fill(nome)
+  await page.getByLabel('Senha', { exact: true }).fill(senha)
+  await page.getByLabel('Repita a senha').fill(senha)
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
+}
+
 async function conferirAcessibilidade(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([])
@@ -151,6 +169,7 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
     ['cadastro', 'Criar nova conta'],
     ['esqueci-a-senha', 'Esqueci a senha'],
     ['nova-senha#codigo', 'Nova senha'],
+    ['confirmar-cadastro#codigo', 'Criar nova conta'],
     ['privacidade', 'Política de Privacidade'],
     ['status', 'Status do HarborFlow'],
     ['login', 'Entrar'],
@@ -159,7 +178,7 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 800 })
       await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
-      if (!/^(nova-senha|privacidade|status)/.test(caminho ?? '')) {
+      if (!/^(nova-senha|confirmar-cadastro|privacidade|status)/.test(caminho ?? '')) {
         await expect(page.getByLabel('Não sou um robô')).toBeVisible()
       }
       await conferirAcessibilidade(page)
@@ -204,13 +223,7 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
 test('quem se cadastra só consulta até o administrador liberar a operação', async ({ page }) => {
   await page.goto('/login')
   await page.getByRole('link', { name: 'Criar nova conta' }).click()
-  await page.getByLabel('Nome de usuário').fill('lucas')
-  await page.getByLabel('E-mail').fill('lucas@example.com')
-  await page.getByLabel('Senha', { exact: true }).fill('senha-do-lucas')
-  await page.getByLabel('Repita a senha').fill('senha-do-lucas')
-  await page.getByLabel('Não sou um robô').check()
-  await page.getByRole('button', { name: 'Criar conta' }).click()
-  await expect(page.getByText(/Sua conta é só para consulta/)).toBeVisible()
+  await criarConta(page, { nome: 'lucas', senha: 'senha-do-lucas' })
   expect((await page.request.post('/api/v1/portos/paranagua/escalas')).status()).toBe(403)
   await sair(page)
 
@@ -263,12 +276,7 @@ test('a pessoa muda a imagem, o nome e a senha e depois exclui a própria conta'
   await conferirAcessibilidade(page)
 
   await page.getByRole('link', { name: 'Criar minha conta' }).click()
-  await page.getByLabel('Nome de usuário').fill(conta.nome)
-  await page.getByLabel('E-mail').fill('bia@example.com')
-  await page.getByLabel('Senha', { exact: true }).fill(conta.senha)
-  await page.getByLabel('Repita a senha').fill(conta.senha)
-  await page.getByLabel('Não sou um robô').check()
-  await page.getByRole('button', { name: 'Criar conta' }).click()
+  await criarConta(page, conta)
 
   await test.step('envia uma imagem, que é reduzida antes', async () => {
     await page.getByRole('button', { name: 'Conta de bia' }).click()

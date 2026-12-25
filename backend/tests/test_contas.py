@@ -7,6 +7,7 @@ from email.message import EmailMessage
 import pytest
 from bson import ObjectId
 from fastapi.testclient import TestClient
+from httpx2 import Response
 from pymongo.database import Database
 
 from app.banco import Documento
@@ -16,12 +17,8 @@ from app.main import app
 from app.seguranca import criar_token
 from tests.conftest import SENHA, CorreioFalso, GoogleFalso, entrar
 
-CONTA = {
-    "nome_usuario": "Joana",
-    "email": "Joana@Example.com",
-    "senha": "cais-do-porto",
-    "recaptcha": "humano",
-}
+CADASTRO = {"email": "Joana@Example.com", "recaptcha": "humano"}
+JOANA = {"nome_usuario": "Joana", "senha": "cais-do-porto"}
 
 
 def pedir(cliente: TestClient, email: str = "marina@example.com") -> int:
@@ -33,6 +30,23 @@ def codigo_de(correio: CorreioFalso) -> str:
     achado = re.search(r"http://localhost:5173/nova-senha#(\S+)", correio.enviados[-1][1])
     assert achado
     return achado[1]
+
+
+def cadastrar(cliente: TestClient, **campos: str) -> int:
+    return cliente.post("/api/v1/contas", json=CADASTRO | campos).status_code
+
+
+def codigo_do_cadastro(correio: CorreioFalso, indice: int = -1) -> str:
+    achado = re.search(
+        r"http://localhost:5173/confirmar-cadastro#(\S+)", correio.enviados[indice][1]
+    )
+    assert achado
+    return achado[1]
+
+
+def confirmar(cliente: TestClient, codigo: str, **campos: str) -> Response:
+    corpo = {"token": codigo} | JOANA | campos
+    return cliente.post("/api/v1/contas/confirmacao", json=corpo)
 
 
 def trocar(cliente: TestClient, codigo: str, senha: str = "senha-nova-123") -> int:
@@ -55,7 +69,7 @@ def test_sem_as_chaves_so_o_login_funciona(cliente: TestClient) -> None:
         "cadastro": False,
         "recuperacao": False,
     }
-    assert cliente.post("/api/v1/contas", json=CONTA).status_code == 503
+    assert cadastrar(cliente) == 503
     assert pedir(cliente) == 503
     assert entrar(cliente, "marina") == 200
 
@@ -88,23 +102,36 @@ def test_login_exige_o_recaptcha(
 
 @pytest.mark.parametrize("falha", [{"status": 500}, {"chave_recusada": True}])
 def test_google_fora_do_ar_nao_impede_o_login_mas_impede_o_cadastro(
-    cliente: TestClient, google: GoogleFalso, falha: Documento
+    cliente: TestClient, google: GoogleFalso, correio: CorreioFalso, falha: Documento
 ) -> None:
     for campo, valor in falha.items():
         setattr(google, campo, valor)
     corpo = {"nome_usuario": "marina", "senha": SENHA, "recaptcha": "humano"}
 
     assert cliente.post("/api/v1/sessao", json=corpo).status_code == 200
-    assert cliente.post("/api/v1/contas", json=CONTA).status_code == 503
+    assert cadastrar(cliente) == 503
+    assert correio.enviados == []
 
 
 # Cadastro
 
 
-def test_conta_nova_entra_e_so_consulta(
-    cliente: TestClient, google: GoogleFalso, pronto: Database[Documento]
+def test_sem_o_email_o_cadastro_fica_desligado(cliente: TestClient, google: GoogleFalso) -> None:
+    assert cliente.get("/api/v1/contas/opcoes").json()["cadastro"] is False
+    assert cadastrar(cliente) == 503
+
+
+def test_conta_so_existe_depois_do_link_e_so_consulta(
+    cliente: TestClient, correio: CorreioFalso, pronto: Database[Documento]
 ) -> None:
-    criada = cliente.post("/api/v1/contas", json=CONTA)
+    assert cadastrar(cliente) == 202
+    assert correio.enviados[0][0] == "joana@example.com"
+    assert pronto["usuarios"].count_documents({}) == 2
+    assert "sessao" not in cliente.cookies
+    codigo = codigo_do_cadastro(correio)
+    assert codigo not in str(pronto["cadastros"].find_one())
+
+    criada = confirmar(cliente, codigo)
 
     assert criada.status_code == 201
     dados = criada.json()
@@ -118,8 +145,9 @@ def test_conta_nova_entra_e_so_consulta(
     assert pronto["acessos"].find_one()["evento"] == "LOGIN"
 
 
-def test_administrador_libera_a_conta_nova(cliente: TestClient, google: GoogleFalso) -> None:
-    joana = cliente.post("/api/v1/contas", json=CONTA).json()["id"]
+def test_administrador_libera_a_conta_nova(cliente: TestClient, correio: CorreioFalso) -> None:
+    cadastrar(cliente)
+    joana = confirmar(cliente, codigo_do_cadastro(correio)).json()["id"]
     app.state.recaptcha = None
     entrar(cliente, "admin")
 
@@ -130,31 +158,165 @@ def test_administrador_libera_a_conta_nova(cliente: TestClient, google: GoogleFa
     assert (liberada.json()["perfil"], liberada.json()["porto_id"]) == ("OPERADOR", "paranagua")
 
 
-@pytest.mark.parametrize("campos", [{"nome_usuario": "MARINA"}, {"email": "MARINA@example.com"}])
-def test_cadastro_repetido_nao_diz_qual_campo(
-    cliente: TestClient, google: GoogleFalso, marina: ObjectId, campos: Documento
+@pytest.mark.parametrize("ativo", [True, False])
+def test_email_que_ja_tem_conta_so_e_avisado_por_email(
+    cliente: TestClient,
+    correio: CorreioFalso,
+    marina: ObjectId,
+    pronto: Database[Documento],
+    ativo: bool,
 ) -> None:
-    resposta = cliente.post("/api/v1/contas", json=CONTA | campos)
+    pronto["usuarios"].update_one({"_id": marina}, {"$set": {"ativo": ativo}})
+    nova = cliente.post("/api/v1/contas", json=CADASTRO)
 
-    assert resposta.status_code == 409
-    assert resposta.json()["detail"] == "Este nome de usuário ou e-mail já está em uso."
+    repetida = cliente.post("/api/v1/contas", json=CADASTRO | {"email": "MARINA@example.com"})
+
+    assert (repetida.status_code, repetida.content) == (nova.status_code, nova.content)
+    destinatario, texto = correio.enviados[1]
+    assert destinatario == "marina@example.com"
+    assert "Seu nome de usuário é marina" in texto
+    assert "confirmar-cadastro" not in texto
+
+
+@pytest.mark.parametrize("email", ["joana@example.com", "marina@example.com"])
+def test_falha_no_envio_do_cadastro_e_dita_e_nao_gasta_o_limite(
+    cliente: TestClient, correio: CorreioFalso, marina: ObjectId, email: str
+) -> None:
+    correio.fora_do_ar = True
+    assert [cadastrar(cliente, email=email) for _ in range(4)] == [503] * 4
+
+    correio.fora_do_ar = False
+    assert cadastrar(cliente, email=email) == 202
+    assert len(correio.enviados) == 1
+
+
+@pytest.mark.parametrize("email", ["joana@example.com", "marina@example.com"])
+def test_no_maximo_tres_emails_de_cadastro_por_hora(
+    cliente: TestClient,
+    correio: CorreioFalso,
+    marina: ObjectId,
+    pronto: Database[Documento],
+    email: str,
+) -> None:
+    assert [cadastrar(cliente, email=email) for _ in range(5)] == [202] * 5
+    assert len(correio.enviados) == 3
+
+    pronto["cadastros"].update_many(
+        {}, {"$set": {"criada_em": datetime.now(UTC) - timedelta(minutes=61)}}
+    )
+    cadastrar(cliente, email=email)
+    assert len(correio.enviados) == 4
+
+
+def test_nome_em_uso_nao_gasta_o_link(
+    cliente: TestClient, correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    cadastrar(cliente)
+    codigo = codigo_do_cadastro(correio)
+
+    recusada = confirmar(cliente, codigo, nome_usuario="MARINA")
+    assert recusada.status_code == 409
+    assert recusada.json()["detail"] == "Já existe um usuário chamado marina."
+    assert confirmar(cliente, codigo, senha="curta").status_code == 422
+
+    assert confirmar(cliente, codigo).status_code == 201
+
+
+def test_confirmar_gasta_todos_os_links_do_email(
+    cliente: TestClient, correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    cadastrar(cliente)
+    cadastrar(cliente)
+    primeiro, segundo = codigo_do_cadastro(correio, 0), codigo_do_cadastro(correio, 1)
+
+    assert confirmar(cliente, primeiro).status_code == 201
+
+    for codigo in (primeiro, segundo):
+        assert confirmar(cliente, codigo, nome_usuario="outra").status_code == 422
+    assert pronto["cadastros"].count_documents({}) == 0
+
+
+def test_link_do_cadastro_vale_por_um_dia(
+    cliente: TestClient, correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    def envelhecer(horas: int) -> None:
+        criada_em = datetime.now(UTC) - timedelta(hours=horas)
+        pronto["cadastros"].update_many({}, {"$set": {"criada_em": criada_em}})
+
+    cadastrar(cliente)
+    envelhecer(25)
+    assert confirmar(cliente, codigo_do_cadastro(correio)).status_code == 422
+    assert confirmar(cliente, "inventado").status_code == 422
+    envelhecer(23)
+    assert confirmar(cliente, codigo_do_cadastro(correio)).status_code == 201
+
+
+def test_conta_criada_por_outro_caminho_antes_do_link(
+    cliente: TestClient, correio: CorreioFalso, pronto: Database[Documento]
+) -> None:
+    """Por exemplo, pelo Google, enquanto o e-mail do cadastro esperava."""
+    cadastrar(cliente)
+    pronto["usuarios"].update_one(
+        {"nome_usuario": "marina"}, {"$set": {"email": "joana@example.com"}}
+    )
+
+    assert confirmar(cliente, codigo_do_cadastro(correio)).status_code == 409
+    assert pronto["usuarios"].count_documents({}) == 2
+
+
+@pytest.mark.parametrize(
+    ("idioma", "assunto", "ja_tem"),
+    [
+        ("pt-BR", "Confirme seu e-mail no HarborFlow", "Você já tem uma conta no HarborFlow"),
+        ("en", "Confirm your email on HarborFlow", "You already have a HarborFlow account"),
+        ("es", "Confirme su correo en HarborFlow", "Ya tiene una cuenta en HarborFlow"),
+        ("zh-CN", "请确认您的 HarborFlow 邮箱", "您已有 HarborFlow 账户"),
+        ("ar", "أكّد بريدك الإلكتروني في HarborFlow", "لديك حساب في HarborFlow بالفعل"),
+    ],
+)
+def test_emails_do_cadastro_saem_no_idioma_da_tela(
+    cliente: TestClient,
+    correio: CorreioFalso,
+    marina: ObjectId,
+    idioma: str,
+    assunto: str,
+    ja_tem: str,
+) -> None:
+    cliente.headers["Accept-Language"] = idioma
+
+    cadastrar(cliente)
+    cadastrar(cliente, email="marina@example.com")
+
+    assert correio.assuntos == [assunto, ja_tem]
+
+
+@pytest.mark.parametrize(
+    "campos", [{"recaptcha": "robo"}, {"email": "sem-arroba"}, {"senha": "cais-do-porto"}]
+)
+def test_pedido_de_cadastro_invalido_e_recusado(
+    cliente: TestClient, correio: CorreioFalso, campos: dict[str, str]
+) -> None:
+    assert cadastrar(cliente, **campos) == 422
+    assert correio.enviados == []
 
 
 @pytest.mark.parametrize(
     "campos",
     [
-        {"recaptcha": "robo"},
-        {"email": "sem-arroba"},
-        {"senha": "curta"},
         {"nome_usuario": "com espaço"},
         {"perfil": "ADMINISTRADOR"},
         {"porto_id": "paranagua"},
+        {"email": "outra@example.com"},
     ],
 )
-def test_cadastro_invalido_e_recusado(
-    cliente: TestClient, google: GoogleFalso, pronto: Database[Documento], campos: Documento
+def test_confirmacao_invalida_e_recusada(
+    cliente: TestClient,
+    correio: CorreioFalso,
+    pronto: Database[Documento],
+    campos: dict[str, str],
 ) -> None:
-    assert cliente.post("/api/v1/contas", json=CONTA | campos).status_code == 422
+    cadastrar(cliente)
+    assert confirmar(cliente, codigo_do_cadastro(correio), **campos).status_code == 422
     assert pronto["usuarios"].count_documents({}) == 2
 
 

@@ -27,6 +27,7 @@ ESPANHOL = {
     "Na demonstração, você pode ver tudo, mas não alterar.": "En la demostración puede verlo todo, pero no modificar nada.",
     "Não foi possível confirmar sua conta do Google. Tente de novo.": "No se pudo confirmar su cuenta de Google. Inténtelo de nuevo.",
     "Não foi possível criar a conta. Tente de novo.": "No se pudo crear la cuenta. Inténtelo de nuevo.",
+    "Não foi possível enviar o e-mail. Tente de novo em instantes.": "No se pudo enviar el correo. Inténtelo de nuevo en unos instantes.",
     "Não foi possível falar com o Google. Tente de novo em instantes.": "No se pudo contactar con Google. Inténtelo de nuevo en unos instantes.",
     "Não foi possível fazer a verificação contra robôs. Tente de novo em instantes.": "No se pudo hacer la verificación contra robots. Inténtelo de nuevo en unos instantes.",
     "Não foi possível pedir o relatório. Tente mais tarde.": "No se pudo solicitar el informe. Inténtelo más tarde.",
@@ -83,7 +84,7 @@ ESPANHOL = {
     "Polícia Federal": "Policía Federal",
     "Receita Federal": "Aduana (Receita Federal)",
     "Vigiagro": "Vigiagro (agricultura)",
-    # Planilha do relatório e e-mail de recuperação de senha
+    # Planilha do relatório e e-mails
     "Relatório de navios, {porto}": "Informe de buques, {porto}",
     "Resumo": "Resumen",
     "Navios": "Buques",
@@ -193,4 +194,12 @@ ESPANHOL = {
     "Recebemos um pedido para trocar a senha da sua conta no HarborFlow. Para escolher outra, abra:": "Recibimos una solicitud para cambiar la contraseña de su cuenta de HarborFlow. Para elegir otra, abra:",
     "O link vale por 1 hora e só pode ser usado uma vez. Seu nome de usuário é {nome}.": "El enlace es válido durante 1 hora y solo se puede usar una vez. Su nombre de usuario es {nome}.",
     "Se não foi você, ignore este e-mail: sua senha continua a mesma.": "Si no fue usted, ignore este correo: su contraseña sigue siendo la misma.",
+    "Confirme seu e-mail no HarborFlow": "Confirme su correo en HarborFlow",
+    "Você já tem uma conta no HarborFlow": "Ya tiene una cuenta en HarborFlow",
+    "Olá.": "Hola.",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail. Para confirmar o endereço e escolher seu nome de usuário e sua senha, abra:": "Recibimos una solicitud para crear una cuenta de HarborFlow con este correo. Para confirmar la dirección y elegir su nombre de usuario y su contraseña, abra:",
+    "O link vale por 24 horas e só pode ser usado uma vez.": "El enlace es válido durante 24 horas y solo se puede usar una vez.",
+    "Se não foi você, ignore este e-mail: nenhuma conta será criada.": "Si no fue usted, ignore este correo: no se creará ninguna cuenta.",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail, mas você já tem uma. Seu nome de usuário é {nome}. Para entrar ou trocar a senha, abra:": "Recibimos una solicitud para crear una cuenta de HarborFlow con este correo, pero usted ya tiene una. Su nombre de usuario es {nome}. Para entrar o cambiar la contraseña, abra:",
+    "Se não foi você, ignore este e-mail: nada mudou na sua conta.": "Si no fue usted, ignore este correo: nada ha cambiado en su cuenta.",
 }

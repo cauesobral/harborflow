@@ -51,6 +51,7 @@ INGLES = {
         "Could not confirm your Google account. Try again."
     ),
     "Não foi possível criar a conta. Tente de novo.": "Could not create the account. Try again.",
+    "Não foi possível enviar o e-mail. Tente de novo em instantes.": "Could not send the email. Try again in a moment.",
     "Não foi possível falar com o Google. Tente de novo em instantes.": (
         "Could not reach Google. Try again in a moment."
     ),
@@ -164,7 +165,7 @@ INGLES = {
     "Polícia Federal": "Federal Police",
     "Receita Federal": "Customs (Receita Federal)",
     "Vigiagro": "Vigiagro (agriculture)",
-    # Planilha do relatório e e-mail de recuperação de senha
+    # Planilha do relatório e e-mails
     "Relatório de navios, {porto}": "Vessel report, {porto}",
     "Resumo": "Summary",
     "Navios": "Vessels",
@@ -274,4 +275,12 @@ INGLES = {
     "Recebemos um pedido para trocar a senha da sua conta no HarborFlow. Para escolher outra, abra:": "We received a request to change the password of your HarborFlow account. To choose a new one, open:",
     "O link vale por 1 hora e só pode ser usado uma vez. Seu nome de usuário é {nome}.": "The link is valid for 1 hour and can be used only once. Your username is {nome}.",
     "Se não foi você, ignore este e-mail: sua senha continua a mesma.": "If this was not you, ignore this email: your password stays the same.",
+    "Confirme seu e-mail no HarborFlow": "Confirm your email on HarborFlow",
+    "Você já tem uma conta no HarborFlow": "You already have a HarborFlow account",
+    "Olá.": "Hello.",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail. Para confirmar o endereço e escolher seu nome de usuário e sua senha, abra:": "We received a request to create a HarborFlow account with this email. To confirm the address and choose your username and password, open:",
+    "O link vale por 24 horas e só pode ser usado uma vez.": "The link is valid for 24 hours and can be used only once.",
+    "Se não foi você, ignore este e-mail: nenhuma conta será criada.": "If this was not you, ignore this email: no account will be created.",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail, mas você já tem uma. Seu nome de usuário é {nome}. Para entrar ou trocar a senha, abra:": "We received a request to create a HarborFlow account with this email, but you already have one. Your username is {nome}. To sign in or change your password, open:",
+    "Se não foi você, ignore este e-mail: nada mudou na sua conta.": "If this was not you, ignore this email: nothing has changed in your account.",
 }

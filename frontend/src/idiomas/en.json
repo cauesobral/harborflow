@@ -739,6 +739,9 @@
     "naoChegou": "Not there after a few minutes? Check your spam folder. If your account has no email, ask an administrator to change the password.",
     "informeEmail": "Enter your account's email to receive a link and choose another password.",
     "enviarLink": "Send link",
+    "comecaPeloEmail": "Enter your email to receive a link. It lets you choose your username and password.",
+    "confirmacaoEnviada": "We sent an email to <forte>{{email}}</forte>. Open the link to continue signing up. It is valid for 24 hours. If you already have an account, the email tells you how to sign in.",
+    "vejaSpam": "Not there after a few minutes? Check your spam folder.",
     "comecaSoConsulta": "The account starts as read-only. To operate a port, an administrator must grant access.",
     "criarConta": "Create account",
     "jaTemConta": "Already have an account?",
@@ -765,6 +768,7 @@
       "conta": "<forte>Account:</forte> username, email, profile, port and creation date. The password is never stored, only a code (hash) that lets us check it. Kept until the account is deleted.",
       "imagem": "<forte>Account picture:</forte> only if you upload one. The site shrinks it before uploading, which also discards hidden data such as the photo's location. Only you can see it. Kept until you remove it or delete the account.",
       "acessos": "<forte>Access log:</forte> date, IP address and browser of each sign-in, sign-out and sign-in attempt, to protect the accounts. Deleted after 90 days.",
+      "cadastro": "<forte>Sign-up request:</forte> the email you entered, until you confirm it through the link. Deleted about 24 hours later.",
       "senha": "<forte>Password change:</forte> the request and the account's email. Deleted about 1 hour later.",
       "relatorios": "<forte>Reports:</forte> the spreadsheets you request. Deleted after 7 days.",
       "operacao": "<forte>Port operation:</forte> each record made by an operator carries their account's internal code and stays in the history.",
@@ -780,7 +784,7 @@
       "intro": "We do not sell data or use it for advertising. HarborFlow administrators can see the accounts and the access log. These services process data so the site can work:",
       "vercel": "<forte>Vercel:</forte> hosts the site and receives the technical data of each visit, such as the IP address.",
       "mongo": "<forte>MongoDB Atlas:</forte> hosts the database, in São Paulo.",
-      "google": "<forte>Google:</forte> checks that you are not a robot (reCAPTCHA), which includes your IP address, lets you sign in with a Google account and delivers the password change emails. The <politica>Google Privacy Policy</politica> also applies.",
+      "google": "<forte>Google:</forte> checks that you are not a robot (reCAPTCHA), which includes your IP address, lets you sign in with a Google account and delivers the sign-up and password change emails. The <politica>Google Privacy Policy</politica> also applies.",
       "cloudamqp": "<forte>CloudAMQP:</forte> manages the report queue. It receives only the request code."
     },
     "cookies": {

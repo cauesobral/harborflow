@@ -1,20 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
+import { Trans } from 'react-i18next'
 import { Link, Navigate } from 'react-router'
 import { z } from 'zod'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
 import { Consulta } from '@/componentes/Estados'
-import { email, nomeDeUsuario, novaSenha, senhasDiferentes } from '@/componentes/validacao'
+import { email } from '@/componentes/validacao'
 import { useGoogle } from './Google'
 import { useRecaptcha } from './Recaptcha'
-import { useCadastrar, useOpcoesDeAcesso, useSessao } from './sessao'
+import { useOpcoesDeAcesso, usePedirCadastro, useSessao } from './sessao'
 import { ESTILO_DO_LINK, TelaDeAcesso } from './TelaDeAcesso'
 
-const esquema = z
-  .object({ nome_usuario: nomeDeUsuario, email, senha: novaSenha, confirmacao: z.string() })
-  .refine((dados) => dados.senha === dados.confirmacao, senhasDiferentes)
+const esquema = z.object({ email })
 
 export function PaginaDeCadastro() {
   const { data: usuario } = useSessao()
@@ -35,64 +34,53 @@ export function PaginaDeCadastro() {
 }
 
 function Formulario({ chave, clienteId }: { chave: string | null; clienteId: string | null }) {
-  const cadastrar = useCadastrar()
+  const pedir = usePedirCadastro()
   const recaptcha = useRecaptcha(chave)
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(esquema),
-    defaultValues: { nome_usuario: '', email: '', senha: '', confirmacao: '' },
+    defaultValues: { email: '' },
   })
   const google = useGoogle(clienteId)
-  const { errors } = formState
 
   if (google.ligacao) return google.ligacao
-
+  if (pedir.isSuccess) {
+    return (
+      <TelaDeAcesso titulo={t('acesso.confiraEmail')}>
+        <p role="status">
+          <Trans
+            i18nKey="acesso.confirmacaoEnviada"
+            values={{ email: pedir.variables.email }}
+            components={{ forte: <strong className="break-words" /> }}
+          />
+        </p>
+        <p className="text-suave">{t('acesso.vejaSpam')}</p>
+        <Link to="/login" className={`justify-self-start ${ESTILO_DO_LINK}`}>
+          {t('acesso.voltarAoLogin')}
+        </Link>
+      </TelaDeAcesso>
+    )
+  }
   return (
     <TelaDeAcesso
       titulo={t('acesso.criarNova')}
-      aoEnviar={handleSubmit(({ confirmacao: _, ...conta }) =>
+      aoEnviar={handleSubmit((dados) =>
         recaptcha.comResposta((resposta) =>
-          cadastrar.mutate(
-            { ...conta, recaptcha: resposta },
-            { onError: () => recaptcha.renovar() },
-          ),
+          pedir.mutate({ ...dados, recaptcha: resposta }, { onError: () => recaptcha.renovar() }),
         ),
       )}
     >
-      <p className="text-suave">{t('acesso.comecaSoConsulta')}</p>
-      <Campo
-        rotulo={t('conta.nomeDeUsuario')}
-        autoComplete="username"
-        autoCapitalize="none"
-        erro={errors.nome_usuario?.message}
-        {...register('nome_usuario')}
-      />
+      <p className="text-suave">{t('acesso.comecaPeloEmail')}</p>
       <Campo
         rotulo={t('conta.email')}
         type="email"
         autoComplete="email"
-        dica={t('conta.dicaDoEmail')}
-        erro={errors.email?.message}
+        erro={formState.errors.email?.message}
         {...register('email')}
       />
-      <Campo
-        rotulo={t('conta.senha')}
-        type="password"
-        autoComplete="new-password"
-        dica={t('conta.dicaDaSenha')}
-        erro={errors.senha?.message}
-        {...register('senha')}
-      />
-      <Campo
-        rotulo={t('acesso.repitaSenha')}
-        type="password"
-        autoComplete="new-password"
-        erro={errors.confirmacao?.message}
-        {...register('confirmacao')}
-      />
       {recaptcha.caixa}
-      <MensagemDeErro>{cadastrar.error?.message}</MensagemDeErro>
-      <Botao type="submit" ocupado={cadastrar.isPending}>
-        {t('acesso.criarConta')}
+      <MensagemDeErro>{pedir.error?.message}</MensagemDeErro>
+      <Botao type="submit" ocupado={pedir.isPending}>
+        {t('acesso.enviarLink')}
       </Botao>
       {google.botao}
       <p>

@@ -19,6 +19,7 @@ from app.dominio.usuario import PERFIS_DE_CONSULTA, EventoDeAcesso, Perfil
 
 RETENCAO_DE_ACESSOS_S = 90 * 24 * 60 * 60
 VALIDADE_DA_RECUPERACAO_S = 60 * 60
+VALIDADE_DO_CADASTRO_S = 24 * 60 * 60
 RETENCAO_DE_RELATORIOS_S = 7 * 24 * 60 * 60
 
 TEXTO = {"bsonType": "string", "minLength": 1}
@@ -362,6 +363,9 @@ ACESSO = objeto(
 
 RECUPERACAO = objeto({"usuario_id": ID, "email": TEXTO, "token_hash": TEXTO, "criada_em": DATA})
 
+# Ainda não é uma conta: ela só nasce quando a pessoa abre o link do e-mail
+CADASTRO = objeto({"email": TEXTO, "token_hash": TEXTO, "criada_em": DATA})
+
 PREVISAO = objeto(
     {
         "porto_id": TEXTO,
@@ -475,6 +479,14 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
             IndexModel("criada_em", name="expiracao", expireAfterSeconds=VALIDADE_DA_RECUPERACAO_S),
             IndexModel("token_hash", name="token_unico", unique=True),
             IndexModel("usuario_id", name="pedidos_do_usuario"),
+        ],
+    ),
+    "cadastros": (
+        CADASTRO,
+        [
+            IndexModel("criada_em", name="expiracao", expireAfterSeconds=VALIDADE_DO_CADASTRO_S),
+            IndexModel("token_hash", name="token_unico", unique=True),
+            IndexModel("email", name="pedidos_do_email"),
         ],
     ),
     "relatorios": (

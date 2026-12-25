@@ -69,6 +69,7 @@ def test_preparar_cria_as_colecoes(pronto: Database[Documento]) -> None:
         "acessos",
         "previsoes",
         "recuperacoes",
+        "cadastros",
         "relatorios",
         "navios",
         "importacoes",

@@ -16,6 +16,7 @@ import { PaginaDoPlano } from '@/funcionalidades/plano/PaginaDoPlano'
 import { PaginaDePoliticas } from '@/funcionalidades/politicas/PaginaDePoliticas'
 import { PaginaDePrivacidade } from '@/funcionalidades/privacidade/PaginaDePrivacidade'
 import { PaginaDeCadastro } from '@/funcionalidades/sessao/PaginaDeCadastro'
+import { PaginaDeConfirmacao } from '@/funcionalidades/sessao/PaginaDeConfirmacao'
 import { PaginaDeLogin } from '@/funcionalidades/sessao/PaginaDeLogin'
 import { PaginaDeNovaSenha } from '@/funcionalidades/sessao/PaginaDeNovaSenha'
 import { PaginaDeRecuperacao } from '@/funcionalidades/sessao/PaginaDeRecuperacao'
@@ -33,6 +34,7 @@ export function App() {
     <Routes key={i18n.language}>
       <Route path="/login" element={<PaginaDeLogin />} />
       <Route path="/cadastro" element={<PaginaDeCadastro />} />
+      <Route path="/confirmar-cadastro" element={<PaginaDeConfirmacao />} />
       <Route path="/esqueci-a-senha" element={<PaginaDeRecuperacao />} />
       <Route path="/nova-senha" element={<PaginaDeNovaSenha />} />
       <Route path="/privacidade" element={<PaginaDePrivacidade />} />

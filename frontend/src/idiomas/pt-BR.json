@@ -739,6 +739,9 @@
     "naoChegou": "Não chegou em alguns minutos? Veja a caixa de spam. Se a sua conta não tem e-mail cadastrado, peça a um administrador para trocar a senha.",
     "informeEmail": "Informe o e-mail da sua conta para receber um link e escolher outra senha.",
     "enviarLink": "Enviar link",
+    "comecaPeloEmail": "Informe seu e-mail para receber um link. Por ele, você escolhe o nome de usuário e a senha.",
+    "confirmacaoEnviada": "Enviamos um e-mail para <forte>{{email}}</forte>. Abra o link para continuar o cadastro. Ele vale por 24 horas. Se você já tiver uma conta, o e-mail diz como entrar.",
+    "vejaSpam": "Não chegou em alguns minutos? Veja a caixa de spam.",
     "comecaSoConsulta": "A conta começa só para consulta. Para operar um porto, um administrador precisa liberar.",
     "criarConta": "Criar conta",
     "jaTemConta": "Já tem conta?",
@@ -765,6 +768,7 @@
       "conta": "<forte>Conta:</forte> nome de usuário, e-mail, perfil, porto e data de criação. A senha nunca é guardada, só um código (hash) que permite conferi-la. Ficam até a conta ser excluída.",
       "imagem": "<forte>Imagem da conta:</forte> só se você enviar uma. O site a reduz antes de enviar, o que também descarta dados escondidos nela, como o local da foto. Só você a vê. Fica até você removê-la ou excluir a conta.",
       "acessos": "<forte>Acessos:</forte> data, endereço IP e navegador de cada entrada, saída e tentativa de entrar, para proteger as contas. São apagados após 90 dias.",
+      "cadastro": "<forte>Pedido de cadastro:</forte> o e-mail informado, até você confirmá-lo pelo link. É apagado cerca de 24 horas depois.",
       "senha": "<forte>Troca de senha:</forte> o pedido e o e-mail da conta. São apagados cerca de 1 hora depois.",
       "relatorios": "<forte>Relatórios:</forte> as planilhas que você pede. São apagadas após 7 dias.",
       "operacao": "<forte>Operação do porto:</forte> cada registro feito por um operador leva o código interno da conta dele e continua no histórico.",
@@ -780,7 +784,7 @@
       "intro": "Não vendemos dados nem os usamos para publicidade. Os administradores do HarborFlow veem as contas e os acessos. Estes serviços processam dados para o site funcionar:",
       "vercel": "<forte>Vercel:</forte> hospeda o site e recebe os dados técnicos de cada visita, como o endereço IP.",
       "mongo": "<forte>MongoDB Atlas:</forte> hospeda o banco de dados, em São Paulo.",
-      "google": "<forte>Google:</forte> confere se você não é um robô (reCAPTCHA), o que inclui seu endereço IP, permite entrar com a conta do Google e entrega os e-mails de troca de senha. Vale também a <politica>Política de Privacidade do Google</politica>.",
+      "google": "<forte>Google:</forte> confere se você não é um robô (reCAPTCHA), o que inclui seu endereço IP, permite entrar com a conta do Google e entrega os e-mails de cadastro e de troca de senha. Vale também a <politica>Política de Privacidade do Google</politica>.",
       "cloudamqp": "<forte>CloudAMQP:</forte> organiza a fila de relatórios. Recebe só o código do pedido."
     },
     "cookies": {

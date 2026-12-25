@@ -27,6 +27,7 @@ ARABE = {
     "Na demonstração, você pode ver tudo, mas não alterar.": "في النسخة التجريبية يمكنك رؤية كل شيء دون تغييره.",
     "Não foi possível confirmar sua conta do Google. Tente de novo.": "تعذر التأكد من حسابك في Google. أعد المحاولة.",
     "Não foi possível criar a conta. Tente de novo.": "تعذر إنشاء الحساب. أعد المحاولة.",
+    "Não foi possível enviar o e-mail. Tente de novo em instantes.": "تعذر إرسال البريد. أعد المحاولة بعد لحظات.",
     "Não foi possível falar com o Google. Tente de novo em instantes.": "تعذر الاتصال بـ Google. أعد المحاولة بعد لحظات.",
     "Não foi possível fazer a verificação contra robôs. Tente de novo em instantes.": "تعذر إجراء التحقق من الروبوتات. أعد المحاولة بعد لحظات.",
     "Não foi possível pedir o relatório. Tente mais tarde.": "تعذر طلب التقرير. أعد المحاولة لاحقاً.",
@@ -83,7 +84,7 @@ ARABE = {
     "Polícia Federal": "الشرطة الاتحادية",
     "Receita Federal": "الجمارك (Receita Federal)",
     "Vigiagro": "Vigiagro (الزراعة)",
-    # Planilha do relatório e e-mail de recuperação de senha
+    # Planilha do relatório e e-mails
     "Relatório de navios, {porto}": "تقرير السفن، {porto}",
     "Resumo": "الملخص",
     "Navios": "السفن",
@@ -193,4 +194,12 @@ ARABE = {
     "Recebemos um pedido para trocar a senha da sua conta no HarborFlow. Para escolher outra, abra:": "تلقينا طلباً لتغيير كلمة مرور حسابك في HarborFlow. لاختيار كلمة مرور أخرى، افتح:",
     "O link vale por 1 hora e só pode ser usado uma vez. Seu nome de usuário é {nome}.": "الرابط صالح لمدة ساعة واحدة ولا يمكن استخدامه إلا مرة واحدة. اسم المستخدم الخاص بك هو {nome}.",
     "Se não foi você, ignore este e-mail: sua senha continua a mesma.": "إذا لم تكن أنت من طلب ذلك، فتجاهل هذه الرسالة: كلمة مرورك لم تتغير.",
+    "Confirme seu e-mail no HarborFlow": "أكّد بريدك الإلكتروني في HarborFlow",
+    "Você já tem uma conta no HarborFlow": "لديك حساب في HarborFlow بالفعل",
+    "Olá.": "مرحباً.",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail. Para confirmar o endereço e escolher seu nome de usuário e sua senha, abra:": "تلقينا طلباً لإنشاء حساب في HarborFlow بهذا البريد الإلكتروني. لتأكيد العنوان واختيار اسم المستخدم وكلمة المرور، افتح:",
+    "O link vale por 24 horas e só pode ser usado uma vez.": "الرابط صالح لمدة 24 ساعة ولا يمكن استخدامه إلا مرة واحدة.",
+    "Se não foi você, ignore este e-mail: nenhuma conta será criada.": "إذا لم تكن أنت من طلب ذلك، فتجاهل هذه الرسالة: لن يُنشأ أي حساب.",
+    "Recebemos um pedido para criar uma conta no HarborFlow com este e-mail, mas você já tem uma. Seu nome de usuário é {nome}. Para entrar ou trocar a senha, abra:": "تلقينا طلباً لإنشاء حساب في HarborFlow بهذا البريد الإلكتروني، لكن لديك حساب بالفعل. اسم المستخدم الخاص بك هو {nome}. للدخول أو تغيير كلمة المرور، افتح:",
+    "Se não foi você, ignore este e-mail: nada mudou na sua conta.": "إذا لم تكن أنت من طلب ذلك، فتجاهل هذه الرسالة: لم يتغير شيء في حسابك.",
 }

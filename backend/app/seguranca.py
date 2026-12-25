@@ -34,7 +34,7 @@ def identificar_conta(nome_usuario: str, segredo: str) -> str:
 
 
 def gerar_codigo() -> str:
-    """Código aleatório para o link de recuperação de senha."""
+    """Código aleatório para os links enviados por e-mail."""
     return secrets.token_urlsafe(32)
 
 

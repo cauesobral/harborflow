@@ -11,6 +11,7 @@ from app.dominio.usuario import PERFIS_DE_CONSULTA, Perfil
 from app.integracoes.fila import FilaDeRelatorios
 from app.repositorios.acessos import RepositorioDeAcessos
 from app.repositorios.bercos import RepositorioDeBercos
+from app.repositorios.cadastros import RepositorioDeCadastros
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.fotos import RepositorioDeFotos
 from app.repositorios.importacoes import RepositorioDeImportacoes
@@ -153,6 +154,7 @@ def obter_servico_de_contas(
     return ServicoDeContas(
         usuarios,
         RepositorioDeUsuarios(banco),
+        RepositorioDeCadastros(banco),
         RepositorioDeRecuperacoes(banco),
         robos,
         request.app.state.correio,

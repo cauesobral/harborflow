@@ -82,36 +82,80 @@ test('o login exige a caixa e pede outra resposta depois de um erro', async () =
   await vi.waitFor(() => expect(desenhos).toBe(2))
 })
 
-test('cria a conta e entra só para consulta', async () => {
+test('pede o cadastro só com o e-mail, sem dizer se ele já tem conta', async () => {
   let recebido: unknown
   servidor.use(
     http.post(`${API}/contas`, async ({ request }) => {
       recebido = await request.json()
-      return HttpResponse.json(joana, { status: 201 })
+      return HttpResponse.json(null, { status: 202 })
     }),
   )
   const usuario = abrir('/login')
 
   await usuario.click(await screen.findByRole('link', { name: 'Criar nova conta' }))
-  await usuario.type(await screen.findByLabelText('Nome de usuário'), 'joana')
-  await usuario.type(screen.getByLabelText('E-mail'), 'joana@example.com')
-  await usuario.type(screen.getByLabelText('Senha'), 'cais-do-porto')
-  await usuario.type(screen.getByLabelText('Repita a senha'), 'cais-do-port')
+  await usuario.type(await screen.findByLabelText('E-mail'), 'joana@example.com')
   await vi.waitFor(() => expect(desenhos).toBe(2))
   marcar('resposta')
+  await usuario.click(screen.getByRole('button', { name: 'Enviar link' }))
+
+  expect(await screen.findByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible()
+  expect(screen.getByText(/Enviamos um e-mail/)).toHaveTextContent('para joana@example.com')
+  expect(recebido).toEqual({ email: 'joana@example.com', recaptcha: 'resposta' })
+})
+
+test('cria a conta pelo link e entra só para consulta', async () => {
+  const recebidos: unknown[] = []
+  servidor.use(
+    http.post(`${API}/contas/confirmacao`, async ({ request }) => {
+      recebidos.push(await request.json())
+      return recebidos.length === 1
+        ? HttpResponse.json({ detail: 'Já existe um usuário chamado joana.' }, { status: 409 })
+        : HttpResponse.json(joana, { status: 201 })
+    }),
+  )
+  const usuario = abrir('/confirmar-cadastro#codigo-do-email')
+
+  await usuario.type(await screen.findByLabelText('Nome de usuário'), 'joana')
+  await usuario.type(screen.getByLabelText('Senha'), 'cais-do-porto')
+  await usuario.type(screen.getByLabelText('Repita a senha'), 'cais-do-port')
   await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
   expect(await screen.findByText('As senhas não são iguais.')).toBeVisible()
   await usuario.type(screen.getByLabelText('Repita a senha'), 'o')
   await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
 
+  // O link continua valendo: basta escolher outro nome
+  expect(await screen.findByRole('alert')).toHaveTextContent('Já existe um usuário chamado joana.')
+  expect(screen.queryByRole('link', { name: 'Pedir outro link' })).not.toBeInTheDocument()
+  await usuario.type(screen.getByLabelText('Nome de usuário'), '2')
+  await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
+
   expect(await screen.findByText(/Sua conta é só para consulta/)).toBeVisible()
   expect(screen.queryByRole('button', { name: /Atracar/ })).not.toBeInTheDocument()
-  expect(recebido).toEqual({
-    nome_usuario: 'joana',
-    email: 'joana@example.com',
+  expect(recebidos[1]).toEqual({
+    token: 'codigo-do-email',
+    nome_usuario: 'joana2',
     senha: 'cais-do-porto',
-    recaptcha: 'resposta',
   })
+})
+
+test('link de cadastro vencido oferece pedir outro', async () => {
+  servidor.use(
+    http.post(`${API}/contas/confirmacao`, () =>
+      HttpResponse.json({ detail: 'Este link expirou ou já foi usado.' }, { status: 422 }),
+    ),
+  )
+  const usuario = abrir('/confirmar-cadastro#velho')
+
+  await usuario.type(await screen.findByLabelText('Nome de usuário'), 'joana')
+  await usuario.type(screen.getByLabelText('Senha'), 'cais-do-porto')
+  await usuario.type(screen.getByLabelText('Repita a senha'), 'cais-do-porto')
+  await usuario.click(screen.getByRole('button', { name: 'Criar conta' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Este link expirou')
+  expect(screen.getByRole('link', { name: 'Pedir outro link' })).toHaveAttribute(
+    'href',
+    '/cadastro',
+  )
 })
 
 test('pede o link sem dizer se o e-mail tem conta', async () => {

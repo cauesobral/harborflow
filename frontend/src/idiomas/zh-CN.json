@@ -732,6 +732,9 @@
     "naoChegou": "几分钟后仍未收到？请查看垃圾邮件。如果您的账户没有登记邮箱，请联系管理员更改密码。",
     "informeEmail": "请输入账户邮箱，以接收链接并设置新密码。",
     "enviarLink": "发送链接",
+    "comecaPeloEmail": "请输入您的邮箱以接收链接，然后通过链接设置用户名和密码。",
+    "confirmacaoEnviada": "我们已向 <forte>{{email}}</forte> 发送邮件。请打开其中的链接继续注册，有效期为 24 小时。如果您已有账户，邮件会说明如何登录。",
+    "vejaSpam": "几分钟后仍未收到？请查看垃圾邮件。",
     "comecaSoConsulta": "新账户仅供查看。如需操作港口，须由管理员授权。",
     "criarConta": "创建账户",
     "jaTemConta": "已有账户？",
@@ -758,6 +761,7 @@
       "conta": "<forte>账户：</forte>用户名、电子邮箱、权限、港口和创建日期。我们从不保存密码，只保存用于核对的代码（哈希值）。保存至账户删除为止。",
       "imagem": "<forte>账户头像：</forte>仅在您上传时保存。网站会在上传前缩小图片，同时去除拍摄地点等隐藏数据。仅您可见。保存至您移除头像或删除账户为止。",
       "acessos": "<forte>访问记录：</forte>每次登录、退出和尝试登录的日期、IP 地址和浏览器，用于保护账户。90 天后删除。",
+      "cadastro": "<forte>注册申请：</forte>您填写的邮箱，保留至您通过链接确认为止；未确认的约 24 小时后删除。",
       "senha": "<forte>更改密码：</forte>申请记录和账户邮箱。约 1 小时后删除。",
       "relatorios": "<forte>报告：</forte>您申请的表格。7 天后删除。",
       "operacao": "<forte>港口操作：</forte>操作员的每条登记都带有其账户的内部代码，并保留在历史中。",
@@ -773,7 +777,7 @@
       "intro": "我们不出售数据，也不将其用于广告。HarborFlow 管理员可以查看账户和访问记录。为使网站正常运行，以下服务会处理数据：",
       "vercel": "<forte>Vercel：</forte>托管网站，并接收每次访问的技术数据，如 IP 地址。",
       "mongo": "<forte>MongoDB Atlas：</forte>在圣保罗托管数据库。",
-      "google": "<forte>Google：</forte>验证您不是机器人（reCAPTCHA，包括您的 IP 地址），支持使用 Google 账户登录，并发送更改密码的邮件。<politica>Google 隐私政策</politica>同样适用。",
+      "google": "<forte>Google：</forte>验证您不是机器人（reCAPTCHA，包括您的 IP 地址），支持使用 Google 账户登录，并发送注册和更改密码的邮件。<politica>Google 隐私政策</politica>同样适用。",
       "cloudamqp": "<forte>CloudAMQP：</forte>管理报告队列，仅接收申请代码。"
     },
     "cookies": {

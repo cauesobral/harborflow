@@ -739,6 +739,9 @@
     "naoChegou": "¿No llegó en unos minutos? Mire en la carpeta de correo no deseado. Si su cuenta no tiene correo registrado, pida a un administrador que cambie la contraseña.",
     "informeEmail": "Introduzca el correo de su cuenta para recibir un enlace y elegir otra contraseña.",
     "enviarLink": "Enviar enlace",
+    "comecaPeloEmail": "Introduzca su correo para recibir un enlace. Con él podrá elegir su nombre de usuario y su contraseña.",
+    "confirmacaoEnviada": "Enviamos un correo a <forte>{{email}}</forte>. Abra el enlace para continuar el registro. Es válido durante 24 horas. Si ya tiene una cuenta, el correo le indica cómo entrar.",
+    "vejaSpam": "¿No llegó en unos minutos? Mire en la carpeta de correo no deseado.",
     "comecaSoConsulta": "La cuenta empieza solo para consulta. Para operar un puerto, un administrador debe autorizarla.",
     "criarConta": "Crear cuenta",
     "jaTemConta": "¿Ya tiene cuenta?",
@@ -765,6 +768,7 @@
       "conta": "<forte>Cuenta:</forte> nombre de usuario, correo, perfil, puerto y fecha de creación. La contraseña nunca se guarda, solo un código (hash) que permite comprobarla. Permanecen hasta que se elimine la cuenta.",
       "imagem": "<forte>Imagen de la cuenta:</forte> solo si envía una. El sitio la reduce antes de enviarla, lo que también descarta los datos ocultos en ella, como el lugar de la foto. Solo usted la ve. Permanece hasta que la quite o elimine la cuenta.",
       "acessos": "<forte>Accesos:</forte> fecha, dirección IP y navegador de cada entrada, salida e intento de entrar, para proteger las cuentas. Se borran después de 90 días.",
+      "cadastro": "<forte>Solicitud de registro:</forte> el correo indicado, hasta que usted lo confirme con el enlace. Se borra aproximadamente 24 horas después.",
       "senha": "<forte>Cambio de contraseña:</forte> la solicitud y el correo de la cuenta. Se borran aproximadamente 1 hora después.",
       "relatorios": "<forte>Informes:</forte> las hojas de cálculo que solicita. Se borran después de 7 días.",
       "operacao": "<forte>Operación del puerto:</forte> cada registro hecho por un operador lleva el código interno de su cuenta y permanece en el historial.",
@@ -780,7 +784,7 @@
       "intro": "No vendemos datos ni los usamos para publicidad. Los administradores de HarborFlow ven las cuentas y los accesos. Estos servicios procesan datos para que el sitio funcione:",
       "vercel": "<forte>Vercel:</forte> aloja el sitio y recibe los datos técnicos de cada visita, como la dirección IP.",
       "mongo": "<forte>MongoDB Atlas:</forte> aloja la base de datos, en São Paulo.",
-      "google": "<forte>Google:</forte> comprueba que usted no es un robot (reCAPTCHA), lo que incluye su dirección IP, permite iniciar sesión con la cuenta de Google y entrega los correos de cambio de contraseña. También se aplica la <politica>Política de Privacidad de Google</politica>.",
+      "google": "<forte>Google:</forte> comprueba que usted no es un robot (reCAPTCHA), lo que incluye su dirección IP, permite iniciar sesión con la cuenta de Google y entrega los correos de registro y de cambio de contraseña. También se aplica la <politica>Política de Privacidad de Google</politica>.",
       "cloudamqp": "<forte>CloudAMQP:</forte> organiza la cola de informes. Recibe solo el código de la solicitud."
     },
     "cookies": {

@@ -67,11 +67,19 @@ export function useEntrarComGoogle() {
   })
 }
 
-/** Cria a conta e já entra nela. */
-export function useCadastrar() {
+/** Pede o link que cria a conta. */
+export function usePedirCadastro() {
+  return useMutation({
+    mutationFn: (body: Corpos['CadastroEntrada']) => ler(api.POST('/api/v1/contas', { body })),
+  })
+}
+
+/** Cria a conta com o código do e-mail e já entra nela. */
+export function useConfirmarCadastro() {
   const onSuccess = useAoAbrirSessao()
   return useMutation({
-    mutationFn: (body: Corpos['ContaEntrada']) => ler(api.POST('/api/v1/contas', { body })),
+    mutationFn: (body: Corpos['ConfirmacaoEntrada']) =>
+      ler(api.POST('/api/v1/contas/confirmacao', { body })),
     onSuccess,
   })
 }

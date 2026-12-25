@@ -98,8 +98,8 @@ class ServicoDoGoogle:
     ) -> tuple[Documento, str]:
         """Exige a senha da conta que já existe.
 
-        O cadastro comum não confirma o e-mail. Sem a senha, quem tivesse cadastrado o e-mail
-        de outra pessoa passaria a dividir a conta com ela.
+        O e-mail trocado nas configurações e o das contas antigas não são confirmados. Sem a
+        senha, quem tivesse posto o e-mail de outra pessoa passaria a dividir a conta com ela.
         """
         if usuario.get("google_id"):
             raise DadosInvalidos("Este e-mail já está ligado a outra conta do Google.")
