@@ -8,6 +8,18 @@ A primeira versão do HarborFlow, em Python e Tkinter, com os dados em arquivos 
 - Gabriel Gonçalves (gabrielgoncalves@unisantos.br)
 - João Otavio (joaocunha@unisantos.br)
 
+## Telas da primeira versão
+
+Na época, o projeto se chamava SIGA.
+
+| Login | Painel geral |
+|---|---|
+| ![Tela de login do SIGA, com os campos de usuário e senha](../docs/desktop/login.png) | ![Painel geral, com navios na fila, berços livres, alertas ativos e a fila de atracação por nível de risco](../docs/desktop/painel.png) |
+
+| Política de atracação | Configurações |
+|---|---|
+| ![Escolha entre as políticas por maré, por prioridade de carga e por ordem de chegada, com a prévia da fila](../docs/desktop/politica.png) | ![Configurações dos limites de maré, vento e chuva e da política padrão](../docs/desktop/configuracoes.png) |
+
 ## Funcionalidades
 
 - **Login por operador e porto**: cada usuário está vinculado a um porto e só acessa os dados dele.
