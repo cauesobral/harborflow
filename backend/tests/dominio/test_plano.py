@@ -1,8 +1,11 @@
+from dataclasses import replace
 from datetime import timedelta
 
+import pytest
+
 from app.dominio.berco import Berco
-from app.dominio.escala import TipoCarga
-from app.dominio.plano import planejar
+from app.dominio.escala import Escala, TipoCarga
+from app.dominio.plano import MotivoSemBerco, SemBerco, planejar
 from tests.dominio.fabricas import CHEGADA, escala
 
 AGORA = CHEGADA + timedelta(hours=10)
@@ -53,5 +56,24 @@ def test_navio_sem_berco_em_uso_fica_fora_do_plano() -> None:
 
     plano = planejar([longo, comum], bercos, {}, AGORA)
 
-    assert plano.sem_berco == [longo]
+    assert plano.sem_berco == [SemBerco(longo, MotivoSemBerco.FORA_DE_USO)]
     assert [o.escala for o in plano.ocupacoes] == [comum]
+
+
+@pytest.mark.parametrize(
+    ("navio", "motivo"),
+    [
+        (escala(tipo=TipoCarga.CONTEINERES), MotivoSemBerco.CARGA),
+        (escala(comprimento_m=301), MotivoSemBerco.COMPRIMENTO),
+        (escala(calado_m=12.1), MotivoSemBerco.CALADO),
+        (
+            replace(escala(), navio=replace(escala().navio, comprimento_m=None)),
+            MotivoSemBerco.COMPRIMENTO_NAO_INFORMADO,
+        ),
+        (replace(escala(), calado_m=None), MotivoSemBerco.CALADO_NAO_INFORMADO),
+    ],
+)
+def test_diz_por_que_o_navio_ficou_sem_berco(navio: Escala, motivo: MotivoSemBerco) -> None:
+    raso = replace(berco("B1"), calado_max_m=12.0)
+
+    assert planejar([navio], [raso], {}, AGORA).sem_berco == [SemBerco(navio, motivo)]

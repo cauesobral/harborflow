@@ -4,7 +4,7 @@ import { Botao } from '@/componentes/Botao'
 import { Campo } from '@/componentes/Campo'
 import { nomeDaCarga, TIPOS_DE_CARGA } from '@/componentes/formatos'
 import { type Opcao, SelecaoMultipla } from '@/componentes/SelecaoMultipla'
-import { type Filtros, nomeDaSituacao, SITUACOES } from './filtros'
+import { type Filtros, invertido, nomeDaSituacao, SITUACOES } from './filtros'
 
 export function BarraDeFiltros({
   opcoes,
@@ -55,6 +55,7 @@ export function BarraDeFiltros({
         type="date"
         min={filtros.de || undefined}
         value={filtros.ate}
+        erro={invertido(filtros) ? t('historico.antesDoInicio') : undefined}
         onChange={(e) => aoFiltrar({ ate: e.target.value })}
       />
       {aoLimpar && (

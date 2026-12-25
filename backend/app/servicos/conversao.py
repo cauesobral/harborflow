@@ -18,6 +18,7 @@ from app.dominio.escala import (
     SituacaoDaEscala,
     TipoCarga,
     TipoDeAtracacao,
+    atraso_da_chegada_h,
 )
 from app.dominio.manobra import manobra_minima
 from app.dominio.movimentacao import Evento, LinhaDoTempo, Marco
@@ -29,6 +30,20 @@ from app.dominio.operacao import (
     produtividade,
 )
 from app.dominio.risco import CondicaoClimatica, CondicoesDoPorto, JanelaDeMare, LimitesDeAlerta
+
+
+def chegada_informada(documento: Documento) -> datetime | None:
+    """A hora da chegada, ou None se ninguém a informou.
+
+    Os dados abertos repetem a da atracação quando o porto não registrou a chegada, como em
+    Paranaguá. Ela só serve para situar o navio no tempo: não quer dizer que ele não esperou.
+    """
+    chegou_em: datetime | None = documento.get("chegou_em")
+    if documento.get("importacao", {}).get("historico"):
+        _, primeira = _atracacoes(documento)[0]
+        if chegou_em == primeira["inicio"]:
+            return None
+    return chegou_em
 
 
 def para_escala(documento: Documento) -> Escala:
@@ -45,7 +60,7 @@ def para_escala(documento: Documento) -> Escala:
         carga=Carga(**{**carga, "tipo": carga["tipo"] and TipoCarga(carga["tipo"])}),
         calado_m=documento["calado_m"],
         chegou_em=chegada,
-        chegada_conhecida=documento.get("chegou_em") is not None
+        chegada_conhecida=chegada_informada(documento) is not None
         or documento["situacao"] == SituacaoDaEscala.ESPERADA,
         na_fila_desde=documento.get("na_fila_desde"),
         tipo_de_atracacao=TipoDeAtracacao(
@@ -73,7 +88,7 @@ def _atracacoes(documento: Documento) -> list[tuple[str, Documento]]:
 def _horarios(documento: Documento) -> list[tuple[Marco, tuple[str, ...]]]:
     """Os eventos da escala, em ordem, e os campos em que o horário de cada um está gravado."""
     horarios: list[tuple[Evento, datetime | None, tuple[str, ...]]] = [
-        (Evento.CHEGADA, documento.get("chegou_em"), ("chegou_em",)),
+        (Evento.CHEGADA, chegada_informada(documento), ("chegou_em",)),
         (Evento.PERDA_DA_VEZ, documento.get("na_fila_desde"), ("na_fila_desde",)),
     ]
     saida_anterior: tuple[str, ...] = ()
@@ -174,6 +189,7 @@ def com_andamento(documento: Documento) -> Documento:
     do_historico = importacao.get("historico", False)
     return {
         **documento,
+        "chegou_em": chegada_informada(documento),
         "do_historico": do_historico,
         "registros": [
             {**registro, "informado_pelo_porto": registro["usuario_id"] is None}
@@ -184,6 +200,11 @@ def com_andamento(documento: Documento) -> Documento:
         "tempos": linha.tempos(),
         "produtividade": _produtividade(documento),
         "manobra_minima": manobra_minima(Navio(**documento["navio"])),
+        "atraso_da_chegada_h": atraso_da_chegada_h(
+            documento.get("chegada_prevista"), datetime.now(UTC)
+        )
+        if documento["situacao"] == SituacaoDaEscala.ESPERADA
+        else None,
         "a_completar": para_escala(documento).a_completar,
         "anuncio": {
             **importacao,

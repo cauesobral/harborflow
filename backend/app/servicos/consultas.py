@@ -7,6 +7,7 @@ from bson import ObjectId
 from app.banco import Documento
 from app.dominio.berco import Berco
 from app.dominio.escala import SituacaoDaEscala
+from app.dominio.impedimentos import SemSugestao, explicar
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto
 from app.repositorios.bercos import RepositorioDeBercos
@@ -74,11 +75,8 @@ class ServicoDeConsultas:
         bercos_do_dominio = _para_bercos(bercos, atracadas)
         clima, mare = self._previsoes.obter(porto, agora)
         condicoes = para_condicoes(porto, clima, mare)
-        sugestao = POLITICAS[politica].sugerir(
-            [para_escala(escala) for escala in fila],
-            bercos_do_dominio,
-            condicoes,
-        )
+        escalas = [para_escala(escala) for escala in fila]
+        sugestao = POLITICAS[politica].sugerir(escalas, bercos_do_dominio, condicoes)
         return {
             "porto": porto,
             "clima": clima
@@ -110,7 +108,28 @@ class ServicoDeConsultas:
                 "berco": sugestao[1].identificador,
                 "politica": politica,
             },
+            "sem_sugestao": None
+            if sugestao or not fila
+            else _sem_sugestao(
+                explicar(POLITICAS[politica].ordenar(escalas), bercos_do_dominio, condicoes)
+            ),
         }
+
+
+def _sem_sugestao(explicacao: SemSugestao) -> dict[str, Any]:
+    perto = explicacao.mais_perto
+    return {
+        "impedimentos": [
+            {"tipo": tipo, "navios": navios} for tipo, navios in explicacao.navios.items()
+        ],
+        "mais_perto": perto
+        and {
+            "escala_id": perto.escala.id,
+            "navio": perto.escala.navio.nome,
+            "faltas": perto.faltas,
+            "berco": perto.berco and perto.berco.identificador,
+        },
+    }
 
 
 def _com_andamento(escalas: list[Documento]) -> list[Documento]:

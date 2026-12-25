@@ -244,7 +244,21 @@
     "semClima": "Sem previsão do tempo: confira o vento antes de atracar.",
     "semBercos": "Este porto ainda não tem berços cadastrados.",
     "semBercoLivre": "Não há berço livre: a próxima atracação espera a saída de um navio.",
-    "nenhumServe": "Os navios da fila não cabem nos berços livres, esperam o vento ou a maré, ou ainda faltam as anuências ou os dados deles."
+    "oQueImpede": "O que impede os navios da fila ({{total}}): {{lista}}.",
+    "impedimento": "{{motivo}} ({{total}})",
+    "maisPerto": "O mais perto de atracar é o <forte>{{navio}}</forte>. O que falta resolver: {{faltas}}.",
+    "bercoLivre": "Há um berço livre que o aceita: {{berco}}.",
+    "informadoPeloOperador": "O que o porto não publica, como as anuências, precisa ser informado por um operador.",
+    "impedimentos": {
+      "SEM_BERCO_COMPATIVEL": "sem berço compatível",
+      "ANUENCIAS": "anuências pendentes",
+      "CAPACIDADE": "capacidade não informada",
+      "COMPRIMENTO": "comprimento não informado",
+      "CALADO": "calado não informado",
+      "VENTO": "vento acima do limite",
+      "MARE": "calado alto demais para a maré",
+      "SEM_BERCO_LIVRE": "nenhum berço compatível livre"
+    }
   },
   "fila": {
     "titulo_zero": "0 navios na fila",
@@ -403,7 +417,8 @@
     "para": "Para {{destino}}",
     "imo": "IMO {{numero}}",
     "semImo": "IMO não informado",
-    "naFilaLegenda": "Navios na fila"
+    "naFilaLegenda": "Navios na fila",
+    "atrasado": "Atrasado há {{tempo}}"
   },
   "plano": {
     "previsto": "Previsto",
@@ -420,7 +435,15 @@
     "ordem": "Ordem prevista",
     "legenda": "Atracações previstas",
     "entrada": "Entrada",
-    "saida": "Saída estimada"
+    "saida": "Saída estimada",
+    "motivosSemBerco": {
+      "FORA_DE_USO": "Os berços que servem estão em manutenção ou ocupados por um navio sem previsão de saída",
+      "CARGA": "Nenhum berço aceita a carga",
+      "COMPRIMENTO": "Comprimento acima do limite dos berços que aceitam a carga",
+      "CALADO": "Calado acima do limite dos berços que aceitam a carga",
+      "COMPRIMENTO_NAO_INFORMADO": "O porto não informou o comprimento, e os berços que aceitam a carga têm limite",
+      "CALADO_NAO_INFORMADO": "O porto não informou o calado, e os berços que aceitam a carga têm limite"
+    }
   },
   "bercos": {
     "descricao": "Cadastro do {{porto}}. Um berço em manutenção não recebe navios.",
@@ -572,7 +595,10 @@
     "saiu": "Saiu",
     "espera": "Espera",
     "tempoAtracado": "Atracado",
-    "depois": ", depois"
+    "depois": ", depois",
+    "semChegada": "Nesses dados, o navio sem a hora da chegada aparece na data em que atracou.",
+    "periodoInvalido": "Período inválido: a chegada “até” vem antes da chegada “de”.",
+    "antesDoInicio": "Vem antes do início do período."
   },
   "conta": {
     "contaDe": "Conta de",

@@ -4,7 +4,7 @@ import type { Plano } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
 import { estiloDeBotao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { momento, momentoOuNada } from '@/componentes/formatos'
+import { enumerar, momento, momentoOuNada } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { EmPaginas } from '@/componentes/Paginacao'
 import { Tabela } from '@/componentes/Tabela'
@@ -29,6 +29,23 @@ export function PaginaDoPlano() {
   )
 }
 
+/** Um item por motivo, com os navios que ficaram de fora por causa dele. */
+function SemBerco({ navios }: { navios: Plano['sem_berco'] }) {
+  const motivos = [...new Set(navios.map(({ motivo }) => motivo))]
+  return (
+    <dl className="mt-1.5 grid gap-2">
+      {motivos.map((motivo) => (
+        <div key={motivo}>
+          <dt className="font-medium">{t(`plano.motivosSemBerco.${motivo}`)}</dt>
+          <dd className="text-suave">
+            {enumerar(navios.filter((n) => n.motivo === motivo).map((n) => n.navio))}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function Previsao({ plano }: { plano: Plano }) {
   const atracacoes = plano.bercos
     .flatMap(({ identificador, ocupacoes }) =>
@@ -44,7 +61,7 @@ function Previsao({ plano }: { plano: Plano }) {
       {plano.sem_berco.length > 0 && (
         <section aria-labelledby="sem-berco">
           <h2 id="sem-berco">{t('plano.semBerco', { total: plano.sem_berco.length })}</h2>
-          <p className="mt-1.5 text-suave">{plano.sem_berco.join(', ')}.</p>
+          <SemBerco navios={plano.sem_berco} />
         </section>
       )}
       <section aria-labelledby="ordem-prevista">

@@ -15,6 +15,7 @@ import {
 import { ListaPorSituacao } from '@/componentes/ListaPorSituacao'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
+import { Atraso } from '@/funcionalidades/escalas/Atraso'
 import { useSemInformacao } from '@/funcionalidades/importacao/consultas'
 import { EstadoDaImportacao } from '@/funcionalidades/importacao/EstadoDaImportacao'
 import { atracou } from './atracou'
@@ -124,7 +125,13 @@ function Listas({ painel }: { painel: Painel }) {
                   carga,
                   {
                     nome: t('movimentacao.previsao'),
-                    valor: (e) => e.chegada_prevista && momento(e.chegada_prevista),
+                    valor: (e) =>
+                      e.chegada_prevista && (
+                        <>
+                          {momento(e.chegada_prevista)}
+                          <Atraso atraso_da_chegada_h={e.atraso_da_chegada_h} />
+                        </>
+                      ),
                     resumo: 'lado',
                   },
                 ]}

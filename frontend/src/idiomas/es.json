@@ -244,7 +244,21 @@
     "semClima": "Sin previsión del tiempo: compruebe el viento antes de atracar.",
     "semBercos": "Este puerto aún no tiene muelles registrados.",
     "semBercoLivre": "No hay ningún muelle libre: el próximo atraque espera la salida de un buque.",
-    "nenhumServe": "Los buques en cola no caben en los muelles libres, esperan el viento o la marea, o aún les faltan autorizaciones o datos."
+    "oQueImpede": "Lo que impide atracar a los buques en cola ({{total}}): {{lista}}.",
+    "impedimento": "{{motivo}} ({{total}})",
+    "maisPerto": "El más cerca de atracar es <forte>{{navio}}</forte>. Lo que falta resolver: {{faltas}}.",
+    "bercoLivre": "Hay un muelle libre que lo acepta: {{berco}}.",
+    "informadoPeloOperador": "Lo que el puerto no publica, como las autorizaciones, debe indicarlo un operador.",
+    "impedimentos": {
+      "SEM_BERCO_COMPATIVEL": "sin muelle compatible",
+      "ANUENCIAS": "autorizaciones pendientes",
+      "CAPACIDADE": "capacidad no informada",
+      "COMPRIMENTO": "eslora no informada",
+      "CALADO": "calado no informado",
+      "VENTO": "viento por encima del límite",
+      "MARE": "calado excesivo para la marea",
+      "SEM_BERCO_LIVRE": "ningún muelle compatible libre"
+    }
   },
   "fila": {
     "titulo_zero": "0 buques en cola",
@@ -403,7 +417,8 @@
     "para": "Con destino a {{destino}}",
     "imo": "IMO {{numero}}",
     "semImo": "IMO no informado",
-    "naFilaLegenda": "Buques en cola"
+    "naFilaLegenda": "Buques en cola",
+    "atrasado": "Con {{tempo}} de retraso"
   },
   "plano": {
     "previsto": "Previsto",
@@ -420,7 +435,15 @@
     "ordem": "Orden previsto",
     "legenda": "Atraques previstos",
     "entrada": "Entrada",
-    "saida": "Salida estimada"
+    "saida": "Salida estimada",
+    "motivosSemBerco": {
+      "FORA_DE_USO": "Los muelles adecuados están en mantenimiento u ocupados por un buque sin previsión de salida",
+      "CARGA": "Ningún muelle acepta la carga",
+      "COMPRIMENTO": "Eslora por encima del límite de los muelles que aceptan la carga",
+      "CALADO": "Calado por encima del límite de los muelles que aceptan la carga",
+      "COMPRIMENTO_NAO_INFORMADO": "El puerto no informó la eslora, y los muelles que aceptan la carga tienen límite",
+      "CALADO_NAO_INFORMADO": "El puerto no informó el calado, y los muelles que aceptan la carga tienen límite"
+    }
   },
   "bercos": {
     "descricao": "Muelles de {{porto}}. Un muelle en mantenimiento no recibe buques.",
@@ -572,7 +595,10 @@
     "saiu": "Salió",
     "espera": "Espera",
     "tempoAtracado": "Atracado",
-    "depois": ", después"
+    "depois": ", después",
+    "semChegada": "En estos datos, el buque sin hora de llegada aparece en la fecha en que atracó.",
+    "periodoInvalido": "Período no válido: la fecha final es anterior a la inicial.",
+    "antesDoInicio": "Es anterior al inicio del período."
   },
   "conta": {
     "contaDe": "Cuenta de",

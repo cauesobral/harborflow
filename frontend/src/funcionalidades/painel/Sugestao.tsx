@@ -1,8 +1,9 @@
 import { t } from 'i18next'
-import type { EscalaNaFila, Painel } from '@/api/cliente'
+import { Trans } from 'react-i18next'
+import type { EscalaNaFila, Impedimento, Painel } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
-import { metros, nomeDaPolitica, nomeDoBerco } from '@/componentes/formatos'
+import { enumerar, metros, nomeDaPolitica, nomeDoBerco } from '@/componentes/formatos'
 
 type Props = {
   painel: Painel
@@ -13,6 +14,7 @@ type Props = {
 export function Sugestao({ painel, sugerido, aoAtracar }: Props) {
   const podeOperar = usePodeOperar()
   const { sugestao } = painel
+  const texto = explicacao(painel, sugerido)
   return (
     <section aria-labelledby="titulo-da-sugestao" className="bg-creme">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 py-6">
@@ -22,7 +24,10 @@ export function Sugestao({ painel, sugerido, aoAtracar }: Props) {
               ? t('sugestao.titulo', { navio: sugestao.navio, berco: nomeDoBerco(sugestao.berco) })
               : t('sugestao.nenhuma')}
           </h1>
-          <p className="mt-1.5 max-w-prose text-suave">{explicacao(painel, sugerido)}</p>
+          {texto && <p className="mt-1.5 max-w-prose text-suave">{texto}</p>}
+          {painel.sem_sugestao && (
+            <SemSugestao explicacao={painel.sem_sugestao} total={painel.fila.length} />
+          )}
         </div>
         {podeOperar && sugerido && (
           <Botao onClick={() => aoAtracar(sugerido)}>
@@ -31,6 +36,44 @@ export function Sugestao({ painel, sugerido, aoAtracar }: Props) {
         )}
       </div>
     </section>
+  )
+}
+
+/** O que os portos nem sempre publicam e alguém precisa informar. */
+const A_INFORMAR: Impedimento[] = ['ANUENCIAS', 'CAPACIDADE', 'COMPRIMENTO', 'CALADO']
+
+const nomeDoImpedimento = (tipo: Impedimento) => t(`sugestao.impedimentos.${tipo}`)
+
+function SemSugestao({
+  explicacao: { impedimentos, mais_perto },
+  total,
+}: {
+  explicacao: NonNullable<Painel['sem_sugestao']>
+  total: number
+}) {
+  const lista = impedimentos.map(({ tipo, navios }) =>
+    t('sugestao.impedimento', { motivo: nomeDoImpedimento(tipo), total: navios }),
+  )
+  return (
+    <div className="mt-1.5 grid max-w-prose gap-1.5 text-suave">
+      <p>{t('sugestao.oQueImpede', { total, lista: enumerar(lista) })}</p>
+      {mais_perto && (
+        <p>
+          <Trans
+            i18nKey="sugestao.maisPerto"
+            values={{
+              navio: mais_perto.navio,
+              faltas: enumerar(mais_perto.faltas.map(nomeDoImpedimento)),
+            }}
+            components={{ forte: <strong className="font-semibold text-tinta" /> }}
+          />{' '}
+          {mais_perto.berco && t('sugestao.bercoLivre', { berco: nomeDoBerco(mais_perto.berco) })}
+        </p>
+      )}
+      {impedimentos.some(({ tipo }) => A_INFORMAR.includes(tipo)) && (
+        <p>{t('sugestao.informadoPeloOperador')}</p>
+      )}
+    </div>
   )
 }
 
@@ -53,5 +96,5 @@ function explicacao(painel: Painel, sugerido?: EscalaNaFila): string {
   if (bercos.every((berco) => berco.escala || berco.ocupado_por || berco.em_manutencao)) {
     return t('sugestao.semBercoLivre')
   }
-  return t('sugestao.nenhumServe')
+  return ''
 }

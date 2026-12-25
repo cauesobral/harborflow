@@ -12,7 +12,7 @@ import { Diario } from '@/funcionalidades/movimentacao/Diario'
 import { PedirRelatorio } from '@/funcionalidades/relatorios/PedirRelatorio'
 import { BarraDeFiltros } from './BarraDeFiltros'
 import { useHistorico, useOpcoesDoHistorico } from './consultas'
-import { useFiltros } from './filtros'
+import { invertido, useFiltros } from './filtros'
 import { Grade } from './Grade'
 
 export function PaginaDeHistorico() {
@@ -33,27 +33,31 @@ export function PaginaDeHistorico() {
         aoFiltrar={filtrar}
         aoLimpar={filtrando ? limpar : undefined}
       />
-      <Consulta consulta={historico}>
-        {({ total, escalas }) => (
-          <>
-            <p role="status" className="mb-3 text-suave">
-              {t('historico.total', { count: total, total: quantidade(total) })}
-            </p>
-            {opcoes && <AvisoDeCobertura cobertura={opcoes.cobertura} />}
-            {escalas.length > 0 ? (
-              <Grade escalas={escalas} aoAbrir={setAberta} />
-            ) : (
-              <Vazio>{mensagemVazia(total, filtrando)}</Vazio>
-            )}
-            <Paginas
-              pagina={pagina}
-              haProxima={pagina * POR_PAGINA < total}
-              carregando={historico.isPlaceholderData}
-              aoMudar={irPara}
-            />
-          </>
-        )}
-      </Consulta>
+      {invertido(filtros) ? (
+        <Vazio>{t('historico.periodoInvalido')}</Vazio>
+      ) : (
+        <Consulta consulta={historico}>
+          {({ total, escalas }) => (
+            <>
+              <p role="status" className="mb-3 text-suave">
+                {t('historico.total', { count: total, total: quantidade(total) })}
+              </p>
+              {opcoes && <AvisoDeCobertura cobertura={opcoes.cobertura} />}
+              {escalas.length > 0 ? (
+                <Grade escalas={escalas} aoAbrir={setAberta} />
+              ) : (
+                <Vazio>{mensagemVazia(total, filtrando)}</Vazio>
+              )}
+              <Paginas
+                pagina={pagina}
+                haProxima={pagina * POR_PAGINA < total}
+                carregando={historico.isPlaceholderData}
+                aoMudar={irPara}
+              />
+            </>
+          )}
+        </Consulta>
+      )}
       {aberta && (
         <Diario
           escala={historico.data?.escalas.find(({ id }) => id === aberta.id) ?? aberta}
@@ -93,7 +97,8 @@ function AvisoDeCobertura({ cobertura }: { cobertura: Cobertura }) {
             />
           ),
         }}
-      />
+      />{' '}
+      {t('historico.semChegada')}
     </p>
   )
 }

@@ -79,6 +79,7 @@ export function escala(nome: string, campos: Partial<EscalaNaFila> = {}): Escala
     tempos: SEM_TEMPOS,
     volume_estimado: false,
     a_completar: false,
+    atraso_da_chegada_h: null,
     anuncio: null,
     risco: 'NORMAL',
     bloqueios: [],
@@ -126,6 +127,7 @@ export function painel(campos: Partial<Painel> = {}): Painel {
       berco: 'B1',
       politica: 'TIPO_DE_ATRACACAO',
     },
+    sem_sugestao: null,
     ...campos,
   }
 }
@@ -141,6 +143,7 @@ export const servidor = setupServer(
       recuperacao: false,
     }),
   ),
+  http.post(`${API}/contas/nova-senha/conferencia`, () => new HttpResponse(null, { status: 204 })),
   http.get(`${API}/portos`, () => HttpResponse.json([santos])),
   http.get(`${API}/relatorios`, () => HttpResponse.json({ disponivel: false, relatorios: [] })),
   http.get(`${API}/portos/santos/alertas`, () =>

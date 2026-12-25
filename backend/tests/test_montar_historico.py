@@ -142,3 +142,12 @@ def test_escreve_o_berco_como_nas_listas_dos_portos(
     porto: str, prefixo: str, antaq: str, nosso: str
 ) -> None:
     assert nome_do_berco(porto, prefixo, antaq) == nosso
+
+
+def test_chegada_repetida_da_atracacao_fica_vazia(tmp_path: Path) -> None:
+    repetida = {**ESTADIA, "Estadia - Chegada no Porto": ESTADIA["Estadia - Atracacao"]}
+
+    linhas = montar(tmp_path, repetida)
+
+    assert {linha["chegou_em"] for linha in linhas} == {""}
+    assert linhas[0]["atracou_em"] == "2026-01-10 20:00"

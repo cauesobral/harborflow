@@ -89,8 +89,14 @@ export function Grade({
           nome: t('historico.saiu'),
           valor: (e) => e.situacao === 'CONCLUIDA' && momentoOuNada(e.atracacao?.fim ?? null),
         },
-        { nome: t('historico.espera'), valor: (e) => tempo(e.tempos.espera_para_atracar_h) },
-        { nome: t('historico.tempoAtracado'), valor: (e) => tempo(e.tempos.atracado_h) },
+        {
+          nome: t('historico.espera'),
+          valor: (e) => tempo(e.tempos.espera_para_atracar_h, !!e.atracacao),
+        },
+        {
+          nome: t('historico.tempoAtracado'),
+          valor: (e) => tempo(e.tempos.atracado_h, e.situacao === 'CONCLUIDA'),
+        },
       ]}
       acoes={(e) => (
         <Botao
@@ -132,8 +138,9 @@ function Status({ situacao }: { situacao: SituacaoNoHistorico }) {
   )
 }
 
-/** Vazio enquanto a etapa não termina: a coluna já diz o que falta. */
-const tempo = (horas: number | null) => horas !== null && duracao(horas)
+/** Vazio enquanto a etapa não termina. Depois disso, falta um horário que ninguém informou. */
+const tempo = (horas: number | null, terminou: boolean) =>
+  horas === null ? terminou && naoInformado() : duracao(horas)
 
 /** Os berços por onde o navio passou, em ordem. */
 function bercos({ atracacoes_anteriores, atracacao }: EscalaDoHistorico): string {

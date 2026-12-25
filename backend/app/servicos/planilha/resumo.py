@@ -148,6 +148,7 @@ def escrever_resumo(
     escritor.como_ler(
         estimou=resumo.tem_estimativa,
         tem_historico=resumo.tem_historico,
+        sem_chegada=resumo.sem_chegada > 0,
     )
 
 
@@ -342,7 +343,7 @@ class _Escritor:
             self._avancar(20)
         self._avancar(12)
 
-    def como_ler(self, *, estimou: bool, tem_historico: bool) -> None:
+    def como_ler(self, *, estimou: bool, tem_historico: bool, sem_chegada: bool) -> None:
         self._secao(self._t("Como ler"))
         t = self._t
         notas = [
@@ -353,6 +354,13 @@ class _Escritor:
                 "da estadia contam só quem já saiu."
             ),
         ]
+        if sem_chegada:
+            notas.append(
+                t(
+                    "Sem a hora da chegada, o navio conta no dia em que atracou e fica fora das "
+                    "médias de espera e de estadia."
+                )
+            )
         if estimou:
             notas.append(
                 t(

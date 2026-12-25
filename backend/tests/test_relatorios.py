@@ -218,6 +218,7 @@ def test_o_que_o_porto_nao_publicou_vem_escrito(
     cabecalho, linha = linhas(operador, relatorio_id, "Navios")
     navio = dict(zip(cabecalho, linha, strict=True))
     assert navio["Comprimento (m)"] == navio["Atracação"] == "Não informado"
+    assert navio["Espera (h)"] == "Não informado"
     assert navio["Saída"] is None
     assert navio["Política"] == "Informado pelo porto"
 

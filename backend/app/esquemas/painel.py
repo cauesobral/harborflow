@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.dominio.escala import TipoCarga
+from app.dominio.impedimentos import Impedimento
 from app.dominio.politicas import NomeDaPolitica
 from app.esquemas.bercos import BercoComEscala
 from app.esquemas.escalas import EscalaNaFila, EscalaSaida
@@ -20,6 +21,25 @@ class SugestaoSaida(BaseModel):
     berco_id: str
     berco: str
     politica: NomeDaPolitica
+
+
+class ImpedimentoNaFila(BaseModel):
+    tipo: Impedimento
+    navios: int = Field(description="Quantos da fila o têm; um navio pode ter vários")
+
+
+class NavioMaisPerto(BaseModel):
+    escala_id: str
+    navio: str
+    faltas: list[Impedimento]
+    berco: str | None = Field(description="Berço livre que o aceita, se já houver")
+
+
+class SemSugestaoSaida(BaseModel):
+    impedimentos: list[ImpedimentoNaFila]
+    mais_perto: NavioMaisPerto | None = Field(
+        description="O navio a que faltam menos coisas; no empate, o primeiro da fila"
+    )
 
 
 class ClimaSaida(BaseModel):
@@ -48,3 +68,6 @@ class PainelSaida(BaseModel):
     fila: list[EscalaNaFila]
     bercos: list[BercoComEscala]
     sugestao: SugestaoSaida | None
+    sem_sugestao: SemSugestaoSaida | None = Field(
+        description="Por que ninguém da fila pode atracar. Nulo com sugestão ou com a fila vazia"
+    )

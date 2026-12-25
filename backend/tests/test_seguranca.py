@@ -97,6 +97,7 @@ def test_toda_rota_exige_login_menos_as_publicas(cliente: TestClient) -> None:
         "POST /contas/confirmacao",
         "POST /contas/recuperacao",
         "POST /contas/nova-senha",
+        "POST /contas/nova-senha/conferencia",
         "POST /sessao",
         "POST /sessao/google",
         "POST /sessao/visitante",

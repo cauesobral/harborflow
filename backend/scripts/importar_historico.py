@@ -135,7 +135,8 @@ def _escala(
             "origem": linha["origem"],
             "destino": linha["destino"],
         },
-        "chegou_em": _data(linha["chegou_em"]),
+        # Sem a chegada, a hora da atracação situa o navio no tempo (`chegada_informada`)
+        "chegou_em": _data(linha["chegou_em"] or linha["atracou_em"]),
         "situacao": SituacaoDaEscala.CONCLUIDA,
         "atracacao": atual,
         **({"atracacoes_anteriores": anteriores} if anteriores else {}),

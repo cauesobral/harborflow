@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
 import { abrir } from '@/testes/abrir'
-import { API, admin, marina, santos, servidor } from '@/testes/servidor'
+import { API, admin, marina, santos, servidor, visitante } from '@/testes/servidor'
 
 const PORTO = `${API}/portos/santos`
 
@@ -124,4 +124,16 @@ test('o operador não abre as telas do administrador', async () => {
 
   expect(await screen.findByRole('heading', { name: /Próxima atracação/ })).toBeVisible()
   expect(screen.queryByRole('link', { name: 'Berços' })).not.toBeInTheDocument()
+})
+
+test('sem permissão, a tela do administrador leva ao painel do mesmo porto', async () => {
+  const paranagua = { ...santos, id: 'paranagua', nome: 'Porto de Paranaguá' }
+  servidor.use(
+    http.get(`${API}/sessao`, () => HttpResponse.json(visitante)),
+    http.get(`${API}/portos`, () => HttpResponse.json([paranagua, santos])),
+  )
+  abrir('/portos/santos/administracao/limites')
+
+  expect(await screen.findByRole('heading', { name: /Próxima atracação/ })).toBeVisible()
+  expect(screen.getByLabelText('Porto')).toHaveValue('santos')
 })

@@ -8,6 +8,7 @@ from app.esquemas.usuarios import (
     CadastroEntrada,
     ConfirmacaoEntrada,
     ContaSaida,
+    LinkDaSenhaEntrada,
     NovaSenhaEntrada,
     OpcoesDeAcesso,
     RecuperacaoEntrada,
@@ -69,6 +70,12 @@ def pedir_recuperacao(
 ) -> None:
     """Envia o link de troca de senha. A resposta é a mesma quando o e-mail não tem conta."""
     contas.pedir_recuperacao(entrada.email, entrada.recaptcha, origem.ip, datetime.now(UTC), idioma)
+
+
+@rotas.post("/nova-senha/conferencia", status_code=status.HTTP_204_NO_CONTENT)
+def conferir_link_da_senha(entrada: LinkDaSenhaEntrada, contas: Contas) -> None:
+    """Diz se o link do e-mail ainda vale, sem gastá-lo. Se não vale, responde 422."""
+    contas.conferir_link_da_senha(entrada.token.get_secret_value(), datetime.now(UTC))
 
 
 @rotas.post("/nova-senha", response_model=ContaSaida)

@@ -3,9 +3,8 @@
 import re
 from datetime import UTC, datetime
 from unicodedata import normalize
-from zoneinfo import ZoneInfo
 
-BRASILIA = ZoneInfo("America/Sao_Paulo")
+from app.dominio.escala import BRASILIA
 
 
 def ler_data(texto: str) -> datetime:

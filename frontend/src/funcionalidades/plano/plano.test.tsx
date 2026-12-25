@@ -42,7 +42,11 @@ test('lista as atracações previstas na ordem de entrada', async () => {
         ocupacoes: [ocupacao('Boreal', '24T12:00', '24T20:00')],
       },
     ],
-    sem_berco: ['Gigante'],
+    sem_berco: [
+      { escala_id: 'g', navio: 'Gigante', motivo: 'COMPRIMENTO' },
+      { escala_id: 'q', navio: 'Químico', motivo: 'CARGA' },
+      { escala_id: 'l', navio: 'Longo', motivo: 'COMPRIMENTO' },
+    ],
   })
   abrir('/portos/santos/plano')
 
@@ -53,8 +57,11 @@ test('lista as atracações previstas na ordem de entrada', async () => {
     'Cometa',
   ])
   expect(linhas[0]).toHaveTextContent('Atracado')
-  expect(screen.getByRole('heading', { name: 'Sem berço previsto (1)' })).toBeVisible()
-  expect(screen.getByText('Gigante.')).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Sem berço previsto (3)' })).toBeVisible()
+  const [comprimento, carga] = screen.getAllByRole('definition')
+  expect(comprimento).toHaveTextContent('Gigante e Longo')
+  expect(comprimento?.previousElementSibling).toHaveTextContent(/^Comprimento acima do limite/)
+  expect(carga).toHaveTextContent('Químico')
 })
 
 test('sem navios, explica que não há o que planejar', async () => {

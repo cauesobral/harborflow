@@ -91,6 +91,19 @@ export function usePedirRecuperacao() {
   })
 }
 
+/** Confere o link antes de pedir a senha. Só um 422 diz que ele não vale mais. */
+export function useLinkDaSenha(token: string, conferir: boolean) {
+  return useQuery({
+    queryKey: ['link-da-senha', token],
+    enabled: conferir,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: async () => {
+      await ler(api.POST('/api/v1/contas/nova-senha/conferencia', { body: { token } }))
+      return true
+    },
+  })
+}
+
 /** Troca a senha com o código do e-mail e já entra na conta. */
 export function useDefinirNovaSenha() {
   const onSuccess = useAoAbrirSessao()

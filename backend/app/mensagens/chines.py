@@ -201,6 +201,7 @@ CHINES = {
     "Estadia, da chegada à saída": "在港时间（到港至离港）",
     "Como ler": "阅读说明",
     "Não informado: o porto não publicou o dado.": "未提供：港口未公布该数据。",
+    "Sem a hora da chegada, o navio conta no dia em que atracou e fica fora das médias de espera e de estadia.": "没有到港时间的船舶按靠泊当天计数，不计入等待时间和在港时间的平均值。",
     "Célula vazia: a etapa ainda não aconteceu.": "空白单元格：该阶段尚未发生。",
     "As médias usam só os navios com os horários registrados. As do tempo atracado e da estadia contam só quem já saiu.": "平均值仅统计有时间记录的船舶；在泊时间和在港时间仅统计已离港船舶。",
     "Estimado: o porto publica só o peso, e a quantidade de contêineres foi calculada a partir dele.": "估算：港口仅公布重量，集装箱数量据此计算。",

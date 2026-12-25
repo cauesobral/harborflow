@@ -140,7 +140,10 @@ class EscalaSaida(BaseModel):
     tipo_de_atracacao: TipoDeAtracacao = TipoDeAtracacao.SEQUENCIAL
     anuencias: list[Anuente]
     chegada_prevista: datetime | None = None
-    chegou_em: datetime | None = None
+    atraso_da_chegada_h: float | None = Field(
+        description="Horas desde a chegada prevista, se ela já venceu e o navio não chegou"
+    )
+    chegou_em: datetime | None = Field(None, description="Nula se ninguém a informou")
     na_fila_desde: datetime | None = Field(None, description="Preenchido se perdeu a vez")
     situacao: SituacaoDaEscala
     atracacao: AtracacaoSaida | None = None

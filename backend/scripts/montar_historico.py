@@ -94,6 +94,11 @@ class Estadia:
     volumes: dict[TipoCarga, float] = field(default_factory=dict)
 
     @property
+    def chegada_conhecida(self) -> bool:
+        """Muitos portos, como Paranaguá, repetem na chegada a hora da atracação."""
+        return self.chegou_em < self.atracou_em
+
+    @property
     def carga(self) -> tuple[TipoCarga, float] | None:
         """A escala tem um só tipo de carga: fica o que leva mais tempo para operar."""
         if not self.volumes:
@@ -278,7 +283,10 @@ def _berco_publico_de_santos(berco: str) -> str:
 
 
 def gravar(estadias: Iterable[Estadia], arquivo: Path) -> None:
-    """Uma linha por berço em que o navio atracou, ou uma só se os berços não são conhecidos."""
+    """Uma linha por berço em que o navio atracou, ou uma só se os berços não são conhecidos.
+
+    A chegada fica vazia quando a fonte só repete nela a hora da atracação.
+    """
     with arquivo.open("w", encoding="utf-8", newline="") as saida:
         escritor = csv.writer(saida, lineterminator="\n")
         escritor.writerow(COLUNAS)
@@ -292,7 +300,7 @@ def gravar(estadias: Iterable[Estadia], arquivo: Path) -> None:
                         " ".join(estadia.duvs),
                         estadia.imo,
                         estadia.navio,
-                        _escrita(estadia.chegou_em),
+                        _escrita(estadia.chegou_em if estadia.chegada_conhecida else None),
                         estadia.origem,
                         estadia.destino,
                         tipo,

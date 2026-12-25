@@ -495,7 +495,9 @@ def test_berco_ocupado_por_navio_sem_carga(
     assert no_berco(operador)["ocupado_por"] == "MSC MUSICA"
     assert painel(operador)["sugestao"] is None
     assert atracar(operador, escala["id"], bercos[0]) == 409
-    assert operador.get(f"{SANTOS}/plano").json()["sem_berco"] == ["AURORA"]
+    assert operador.get(f"{SANTOS}/plano").json()["sem_berco"] == [
+        {"escala_id": escala["id"], "navio": "AURORA", "motivo": "FORA_DE_USO"}
+    ]
 
     lista.sem_carga = {}
     importar(NA_FILA)

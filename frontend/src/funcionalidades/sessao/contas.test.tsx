@@ -194,7 +194,20 @@ test('troca a senha pelo link, mesmo com outra sessão aberta', async () => {
   expect(recebido).toEqual({ token: 'codigo-do-email', senha: 'senha-nova-123' })
 })
 
-test('link vencido oferece pedir outro', async () => {
+test('link vencido é avisado antes de pedir a senha', async () => {
+  servidor.use(
+    http.post(`${API}/contas/nova-senha/conferencia`, () =>
+      HttpResponse.json({ detail: 'Este link expirou ou já foi usado.' }, { status: 422 }),
+    ),
+  )
+  abrir('/nova-senha#velho')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Este link expirou')
+  expect(screen.getByRole('link', { name: 'Pedir outro link' })).toBeVisible()
+  expect(screen.queryByLabelText('Nova senha')).not.toBeInTheDocument()
+})
+
+test('link que vence enquanto a senha é digitada oferece pedir outro', async () => {
   servidor.use(
     http.post(`${API}/contas/nova-senha`, () =>
       HttpResponse.json({ detail: 'Este link expirou ou já foi usado.' }, { status: 422 }),

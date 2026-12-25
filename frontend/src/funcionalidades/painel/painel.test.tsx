@@ -205,3 +205,27 @@ test('o cais também aparece em grade, e a escolha vale na próxima visita', asy
   abrir('/portos/santos/painel')
   expect(await screen.findByRole('list', { name: 'Grade' })).toBeVisible()
 })
+
+test('sem sugestão, diz o que impede a fila e quem está mais perto de atracar', async () => {
+  comPainel({
+    fila: [escala('Aurora'), escala('Boreal')],
+    sugestao: null,
+    sem_sugestao: {
+      impedimentos: [
+        { tipo: 'ANUENCIAS', navios: 2 },
+        { tipo: 'CAPACIDADE', navios: 1 },
+      ],
+      mais_perto: { escala_id: 'Boreal', navio: 'Boreal', faltas: ['ANUENCIAS'], berco: '205' },
+    },
+  })
+  abrir('/portos/santos/painel')
+
+  const sugestao = await screen.findByRole('region', { name: 'Nenhuma atracação possível agora' })
+  expect(sugestao).toHaveTextContent(
+    'O que impede os navios da fila (2): anuências pendentes (2) e capacidade não informada (1).',
+  )
+  expect(sugestao).toHaveTextContent(
+    'O mais perto de atracar é o Boreal. O que falta resolver: anuências pendentes. Há um berço livre que o aceita: berço 205.',
+  )
+  expect(sugestao).toHaveTextContent('precisa ser informado por um operador')
+})

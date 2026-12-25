@@ -21,6 +21,7 @@ import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { EstadoDaImportacao } from '@/funcionalidades/importacao/EstadoDaImportacao'
 import { usePainel } from '@/funcionalidades/movimentacao/consultas'
+import { Atraso } from './Atraso'
 import { useCancelarEscala } from './consultas'
 import { FormularioDeNavio } from './FormularioDeNavio'
 
@@ -216,7 +217,8 @@ function carga({ carga, volume_estimado, anuncio }: Escala): ReactNode {
   )
 }
 
-function chegada({ situacao, chegou_em, chegada_prevista, anuncio }: Escala): ReactNode {
+function chegada(escala: Escala): ReactNode {
+  const { situacao, chegou_em, chegada_prevista, anuncio } = escala
   if (chegou_em) return momento(chegou_em)
   if (situacao !== 'ESPERADA') return t('geral.naoInformada')
   const informada = anuncio?.diferencas.chegada_prevista
@@ -225,6 +227,7 @@ function chegada({ situacao, chegou_em, chegada_prevista, anuncio }: Escala): Re
       {chegada_prevista
         ? t('navios.prevista', { momento: momento(chegada_prevista) })
         : t('geral.naoInformada')}
+      <Atraso atraso_da_chegada_h={escala.atraso_da_chegada_h} />
       {informada && <Detalhe>{t('navios.portoInforma', { valor: momento(informada) })}</Detalhe>}
     </>
   )

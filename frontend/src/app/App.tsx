@@ -104,6 +104,8 @@ function PrimeiroPorto() {
 /** Só esconde as telas; quem protege os dados é a API. */
 function SoAdministrador() {
   const contexto = usePorto()
-  if (contexto.usuario.perfil !== 'ADMINISTRADOR') return <Navigate to="/" replace />
+  if (contexto.usuario.perfil !== 'ADMINISTRADOR') {
+    return <Navigate to={`/portos/${contexto.porto.id}/painel`} replace />
+  }
   return <Outlet context={contexto} />
 }

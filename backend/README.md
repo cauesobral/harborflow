@@ -99,6 +99,7 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | `GET /contas/opcoes` | Saber se há cadastro, recuperação de senha, reCAPTCHA e entrada com o Google | Todos |
 | `POST /contas`, `POST /contas/confirmacao` | Pedir o link por e-mail e criar uma conta só para consulta | Todos |
 | `POST /contas/recuperacao`, `POST /contas/nova-senha` | Pedir o link por e-mail e trocar a senha | Todos |
+| `POST /contas/nova-senha/conferencia` | Saber se o link ainda vale, sem gastá-lo | Todos |
 | `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
 | `PATCH /conta`, `PUT /conta/senha` | Mudar o próprio nome e a senha | Conectados, menos o visitante |
 | `POST /conta/email`, `POST /conta/email/confirmacao` | Pedir o link que troca o próprio e-mail e confirmar a troca | Conectados, menos o visitante |
@@ -135,8 +136,8 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 
 | Rota | O que faz |
 | --- | --- |
-| `GET /painel` | Clima, maré, navios esperados, fila, berços e próxima atracação sugerida |
-| `GET /plano` | Previsão de quem ocupa cada berço e quando |
+| `GET /painel` | Clima, maré, navios esperados, fila, berços e próxima atracação sugerida ou, sem ela, o que impede os navios e qual está mais perto de atracar |
+| `GET /plano` | Previsão de quem ocupa cada berço e quando, e por que algum navio ficou sem berço |
 | `GET /plano/simulacao?escala_id=&atraso_h=` | O que muda se um navio atrasar, sem gravar nada; com `estadia_h` e `demurrage_por_dia`, estima o custo |
 | `GET /alertas` | Conflitos de berço, calados acima do limite e mudanças na chegada das próximas 48 horas |
 | `GET /fila?politica=` | Prévia da fila com outra política |
@@ -235,6 +236,7 @@ uv run python -m scripts.importar_historico --remover   # desfaz
 ```
 
 - **Só o que foi publicado.** De março a julho, a carga e o berço aparecem como "Não informado". De agosto até o começo do acompanhamento diário, não há dados. O Histórico e a planilha avisam.
+- **Paranaguá sem a hora da chegada.** Nas passagens desse porto, o Porto sem Papel repete a hora da atracação no lugar da chegada. A chegada e a espera aparecem como "Não informado" e ficam fora das médias, e o navio entra no período pela data em que atracou.
 - **Julho é parcial.** O Porto sem Papel só lista quem já atracou, então faltam navios que chegaram no fim do mês e ainda esperavam. As datas completas vão até 30 de junho.
 - **Só passado.** Esses navios entram como passagens concluídas. Não aparecem na fila, nos alertas nem no plano, e quem o sistema já acompanhava não é duplicado.
 - **Novos dados.** Quando saírem, baixe os arquivos e siga `scripts/montar_historico.py`, que refaz o CSV.

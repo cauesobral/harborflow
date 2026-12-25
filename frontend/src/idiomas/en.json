@@ -244,7 +244,21 @@
     "semClima": "No weather forecast: check the wind before berthing.",
     "semBercos": "This port has no berths registered yet.",
     "semBercoLivre": "No free berth: the next berthing is waiting for a vessel to leave.",
-    "nenhumServe": "The vessels in the queue do not fit the free berths, are waiting for the wind or tide, or still lack clearances or data."
+    "oQueImpede": "What is holding back the vessels in the queue ({{total}}): {{lista}}.",
+    "impedimento": "{{motivo}} ({{total}})",
+    "maisPerto": "The closest to berthing is <forte>{{navio}}</forte>. Still to be resolved: {{faltas}}.",
+    "bercoLivre": "There is a free berth that accepts it: {{berco}}.",
+    "informadoPeloOperador": "What the port does not publish, such as clearances, must be entered by an operator.",
+    "impedimentos": {
+      "SEM_BERCO_COMPATIVEL": "no compatible berth",
+      "ANUENCIAS": "pending clearances",
+      "CAPACIDADE": "capacity not reported",
+      "COMPRIMENTO": "length not reported",
+      "CALADO": "draught not reported",
+      "VENTO": "wind above the limit",
+      "MARE": "draught too deep for the tide",
+      "SEM_BERCO_LIVRE": "no compatible berth free"
+    }
   },
   "fila": {
     "titulo_zero": "0 vessels in the queue",
@@ -403,7 +417,8 @@
     "para": "Bound for {{destino}}",
     "imo": "IMO {{numero}}",
     "semImo": "IMO not reported",
-    "naFilaLegenda": "Queued vessels"
+    "naFilaLegenda": "Queued vessels",
+    "atrasado": "{{tempo}} late"
   },
   "plano": {
     "previsto": "Planned",
@@ -420,7 +435,15 @@
     "ordem": "Planned order",
     "legenda": "Planned berthings",
     "entrada": "Berthing",
-    "saida": "Estimated departure"
+    "saida": "Estimated departure",
+    "motivosSemBerco": {
+      "FORA_DE_USO": "The suitable berths are under maintenance or occupied by a vessel with no departure forecast",
+      "CARGA": "No berth accepts the cargo",
+      "COMPRIMENTO": "Length above the limit of the berths that accept the cargo",
+      "CALADO": "Draught above the limit of the berths that accept the cargo",
+      "COMPRIMENTO_NAO_INFORMADO": "The port did not report the length, and the berths that accept the cargo have a limit",
+      "CALADO_NAO_INFORMADO": "The port did not report the draught, and the berths that accept the cargo have a limit"
+    }
   },
   "bercos": {
     "descricao": "Berths of {{porto}}. A berth under maintenance does not receive vessels.",
@@ -572,7 +595,10 @@
     "saiu": "Departed",
     "espera": "Wait",
     "tempoAtracado": "At berth",
-    "depois": ", then"
+    "depois": ", then",
+    "semChegada": "In this data, a vessel without an arrival time appears on the date it berthed.",
+    "periodoInvalido": "Invalid period: the end date is before the start date.",
+    "antesDoInicio": "It is before the start of the period."
   },
   "conta": {
     "contaDe": "Account of",

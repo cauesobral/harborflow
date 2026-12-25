@@ -187,6 +187,7 @@ ARABE = {
     "Estadia, da chegada à saída": "البقاء، من الوصول إلى المغادرة",
     "Como ler": "كيفية القراءة",
     "Não informado: o porto não publicou o dado.": "غير مذكور: لم ينشر الميناء هذه المعلومة.",
+    "Sem a hora da chegada, o navio conta no dia em que atracou e fica fora das médias de espera e de estadia.": "عند عدم ذكر وقت الوصول، تُحسب السفينة في يوم رسوها ولا تدخل في متوسطي الانتظار والبقاء.",
     "Célula vazia: a etapa ainda não aconteceu.": "خلية فارغة: لم تحدث المرحلة بعد.",
     "As médias usam só os navios com os horários registrados. As do tempo atracado e da estadia contam só quem já saiu.": "تعتمد المتوسطات على السفن ذات الأوقات المسجلة فقط. ومتوسطا مدة الرسو والبقاء يشملان السفن المغادرة فقط.",
     "Estimado: o porto publica só o peso, e a quantidade de contêineres foi calculada a partir dele.": "تقديري: ينشر الميناء الوزن فقط، وحُسب عدد الحاويات بناءً عليه.",

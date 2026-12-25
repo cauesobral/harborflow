@@ -142,3 +142,40 @@ test('diz de que dias faltam navios e o que os dados abertos não informam', asy
   await usuario.click(within(zenite as HTMLElement).getByRole('button'))
   expect(await screen.findByText(/veio dos dados abertos/)).toBeVisible()
 })
+
+test('um período invertido é apontado, e não parece um porto sem navios', async () => {
+  abrir('/portos/santos/historico?de=2026-06-30&ate=2026-06-01')
+
+  expect(await screen.findByText(/^Período inválido/)).toBeVisible()
+  expect(screen.getByLabelText('Chegada até')).toBeInvalid()
+  expect(screen.queryByText('0 navios')).not.toBeInTheDocument()
+  expect(pedidos).toEqual([])
+})
+
+test('sem a hora da chegada, a espera não é informada', async () => {
+  servidor.use(
+    http.get(HISTORICO, () =>
+      HttpResponse.json({
+        total: 2,
+        escalas: [
+          {
+            ...escala('Aurora'),
+            situacao: 'CONCLUIDA',
+            chegou_em: null,
+            atracacao: { ...atracacao, fim: '2026-12-25T14:00:00Z' },
+            tempos: { espera_para_atracar_h: null, atracado_h: 24, total_no_porto_h: null },
+          },
+          escala('Boreal'),
+        ],
+      }),
+    ),
+  )
+  abrir('/portos/santos/historico')
+
+  const naoInformados = async (nome: RegExp) =>
+    within(await screen.findByRole('row', { name: nome })).queryAllByText('Não informado')
+  // Chegou e espera
+  expect(await naoInformados(/Aurora/)).toHaveLength(2)
+  // Quem está na fila ainda espera
+  expect(await naoInformados(/Boreal/)).toHaveLength(0)
+})

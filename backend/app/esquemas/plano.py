@@ -5,6 +5,7 @@ from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.dominio.plano import MotivoSemBerco
 from app.esquemas.comum import Entrada, IdRecebido
 
 
@@ -23,12 +24,18 @@ class BercoNoPlano(BaseModel):
     ocupacoes: list[OcupacaoPrevista]
 
 
+class NavioSemBerco(BaseModel):
+    escala_id: str
+    navio: str
+    motivo: MotivoSemBerco
+
+
 class PlanoSaida(BaseModel):
     """Previsão que não conta com vento, chuva nem maré."""
 
     calculado_em: datetime
     bercos: list[BercoNoPlano]
-    sem_berco: list[str] = Field(description="Navios que nenhum berço em uso comporta")
+    sem_berco: list[NavioSemBerco] = Field(description="Navios que nenhum berço em uso comporta")
 
 
 class ConsultaDaSimulacao(Entrada):

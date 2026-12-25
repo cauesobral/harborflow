@@ -136,19 +136,15 @@ class ServicoDeContas:
             self._recuperacoes.descartar(recuperacao_id)
             logger.error("E-mail de recuperação não enviado: %s", erro)
 
+    def conferir_link_da_senha(self, codigo: str, agora: datetime) -> None:
+        """Avisa que o link não vale antes de a pessoa escolher a senha. Não gasta o link."""
+        self._dono_do_link(self._recuperacoes.por_codigo(resumir_codigo(codigo), agora - VALIDADE))
+
     def redefinir_senha(self, codigo: str, senha: str, agora: datetime) -> Documento:
         """Troca a senha com o código do e-mail e encerra as sessões abertas."""
-        pedido = self._recuperacoes.consumir(resumir_codigo(codigo), agora - VALIDADE)
-        usuario = self._usuarios.por_id(pedido["usuario_id"]) if pedido else None
-        if (
-            pedido is None
-            or usuario is None
-            or not usuario["ativo"]
-            # O link perde a validade se o e-mail ou a senha mudarem depois do pedido
-            or usuario.get("email") != pedido["email"]
-            or usuario["senha_definida_em"] > pedido["criada_em"]
-        ):
-            raise DadosInvalidos("Este link expirou ou já foi usado. Peça outro.")
+        usuario = self._dono_do_link(
+            self._recuperacoes.consumir(resumir_codigo(codigo), agora - VALIDADE)
+        )
         alterado = self._servico_de_usuarios.redefinir_senha(
             usuario["_id"],
             senha,
@@ -161,3 +157,16 @@ class ServicoDeContas:
         )
         self._recuperacoes.descartar_do_usuario(usuario["_id"])
         return alterado
+
+    def _dono_do_link(self, pedido: Documento | None) -> Documento:
+        usuario = self._usuarios.por_id(pedido["usuario_id"]) if pedido else None
+        if (
+            pedido is None
+            or usuario is None
+            or not usuario["ativo"]
+            # O link perde a validade se o e-mail ou a senha mudarem depois do pedido
+            or usuario.get("email") != pedido["email"]
+            or usuario["senha_definida_em"] > pedido["criada_em"]
+        ):
+            raise DadosInvalidos("Este link expirou ou já foi usado. Peça outro.")
+        return usuario

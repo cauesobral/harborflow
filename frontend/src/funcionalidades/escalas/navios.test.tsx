@@ -160,3 +160,25 @@ test('marca a quantidade de contêineres que o sistema estimou', async () => {
     await screen.findByRole('cell', { name: /Contêineres, 700 unidades \(estimado\)/ }),
   ).toBeVisible()
 })
+
+test.each(['navios', 'movimentacao'])('em %s, avisa que a previsão venceu', async (tela) => {
+  const esperado = (nome: string, atraso_da_chegada_h: number | null) =>
+    escala(nome, {
+      situacao: 'ESPERADA',
+      chegou_em: null,
+      chegada_prevista: '2026-12-23T12:00:00Z',
+      atraso_da_chegada_h,
+    })
+  servidor.use(
+    http.get(`${PORTO}/painel`, () =>
+      HttpResponse.json(
+        painel({ fila: [], esperadas: [esperado('Aurora', 26.2), esperado('Boreal', null)] }),
+      ),
+    ),
+  )
+  abrir(`/portos/santos/${tela}`)
+
+  const aurora = await screen.findByRole('row', { name: /Aurora/ })
+  expect(aurora).toHaveTextContent('Atrasado há 26 h')
+  expect(screen.getByRole('row', { name: /Boreal/ })).not.toHaveTextContent('Atrasado')
+})

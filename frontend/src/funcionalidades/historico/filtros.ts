@@ -60,6 +60,10 @@ export function useFiltros() {
   }
 }
 
+/** Se o fim do período vem antes do começo. */
+export const invertido = ({ de, ate }: Pick<Filtros, 'de' | 'ate'>) =>
+  de !== '' && ate !== '' && ate < de
+
 /** Para a API, o período começa à zero hora do primeiro dia e vai até o fim do último. */
 export function paraConsulta({ de, ate, ...listas }: Filtros) {
   return {

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from app.dominio.anuncio import Anuncio, Leitura, Lote, juntar_viagens, tipo_da_mercadoria
-from app.dominio.escala import SituacaoDaEscala, TipoCarga, imo_valido
+from app.dominio.escala import BRASILIA, SituacaoDaEscala, TipoCarga, imo_valido
 from app.integracoes.listas_de_navios.base import (
     Linha,
     ListaDeNavios,
@@ -16,7 +16,6 @@ from app.integracoes.listas_de_navios.base import (
 )
 from app.integracoes.listas_de_navios.tabelas import Tabela
 from app.integracoes.listas_de_navios.valores import (
-    BRASILIA,
     descricao,
     exigir_positivo,
     exigir_preenchido,

@@ -20,6 +20,9 @@ class RepositorioDeRecuperacoes:
             {"usuario_id": usuario_id, "criada_em": {"$gte": desde}}
         )
 
+    def por_codigo(self, token_hash: str, desde: datetime) -> Documento | None:
+        return self._recuperacoes.find_one({"token_hash": token_hash, "criada_em": {"$gte": desde}})
+
     def consumir(self, token_hash: str, desde: datetime) -> Documento | None:
         """Lê e apaga em uma só operação, para que o link valha uma única vez."""
         return self._recuperacoes.find_one_and_delete(

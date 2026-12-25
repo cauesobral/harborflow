@@ -3,11 +3,13 @@ import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
+import { ErroDaApi } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
+import { Carregando } from '@/componentes/Estados'
 import { novaSenha, senhasDiferentes } from '@/componentes/validacao'
-import { useDefinirNovaSenha } from './sessao'
+import { useDefinirNovaSenha, useLinkDaSenha } from './sessao'
 import { ESTILO_DO_LINK, TelaDeAcesso } from './TelaDeAcesso'
 
 const esquema = z
@@ -18,6 +20,8 @@ const esquema = z
 export function PaginaDeNovaSenha() {
   const token = useLocation().hash.slice(1)
   const definir = useDefinirNovaSenha()
+  // Depois do envio, o link já foi gasto
+  const link = useLinkDaSenha(token, token !== '' && definir.isIdle)
   const avisar = useAvisar()
   const navegar = useNavigate()
   const { register, handleSubmit, formState } = useForm({
@@ -27,6 +31,22 @@ export function PaginaDeNovaSenha() {
   const { errors } = formState
 
   if (!token) return <Navigate to="/login" replace />
+
+  const pedirOutro = (
+    <Link to="/esqueci-a-senha" className={`justify-self-start ${ESTILO_DO_LINK}`}>
+      {t('acesso.pedirOutro')}
+    </Link>
+  )
+  // Se a conferência falhar por outro motivo, a pessoa ainda pode tentar trocar a senha
+  const vencido = link.error instanceof ErroDaApi && link.error.status === 422
+  if (link.isLoading || vencido) {
+    return (
+      <TelaDeAcesso titulo={t('conta.novaSenha')}>
+        {link.isLoading ? <Carregando /> : <MensagemDeErro>{link.error?.message}</MensagemDeErro>}
+        {vencido && pedirOutro}
+      </TelaDeAcesso>
+    )
+  }
 
   return (
     <TelaDeAcesso
@@ -62,11 +82,7 @@ export function PaginaDeNovaSenha() {
       <Botao type="submit" ocupado={definir.isPending}>
         {t('acesso.trocarEEntrar')}
       </Botao>
-      {definir.isError && (
-        <Link to="/esqueci-a-senha" className={`justify-self-start ${ESTILO_DO_LINK}`}>
-          {t('acesso.pedirOutro')}
-        </Link>
-      )}
+      {definir.isError && pedirOutro}
     </TelaDeAcesso>
   )
 }

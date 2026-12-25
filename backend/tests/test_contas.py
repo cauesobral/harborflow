@@ -54,6 +54,11 @@ def trocar(cliente: TestClient, codigo: str, senha: str = "senha-nova-123") -> i
     return cliente.post("/api/v1/contas/nova-senha", json=corpo).status_code
 
 
+def conferir(cliente: TestClient, codigo: str) -> int:
+    url = "/api/v1/contas/nova-senha/conferencia"
+    return cliente.post(url, json={"token": codigo}).status_code
+
+
 @pytest.fixture
 def marina(pronto: Database[Documento]) -> ObjectId:
     pronto["usuarios"].update_one(
@@ -556,3 +561,16 @@ def test_email_so_liga_com_a_configuracao_completa(
         monkeypatch.setenv(nome, valor)
 
     assert (criar_correio(Config(_env_file=None)) is not None) is ligado
+
+
+def test_conferir_o_link_da_senha_nao_o_gasta(
+    cliente: TestClient, correio: CorreioFalso, marina: ObjectId
+) -> None:
+    pedir(cliente)
+    codigo = codigo_de(correio)
+
+    assert conferir(cliente, "inventado") == 422
+    assert conferir(cliente, codigo) == conferir(cliente, codigo) == 204
+    assert "sessao" not in cliente.cookies
+    assert trocar(cliente, codigo) == 200
+    assert conferir(cliente, codigo) == 422

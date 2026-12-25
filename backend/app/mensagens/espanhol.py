@@ -187,6 +187,7 @@ ESPANHOL = {
     "Estadia, da chegada à saída": "Estancia, de la llegada a la salida",
     "Como ler": "Cómo leer",
     "Não informado: o porto não publicou o dado.": "No informado: el puerto no publicó el dato.",
+    "Sem a hora da chegada, o navio conta no dia em que atracou e fica fora das médias de espera e de estadia.": "Sin la hora de llegada, el buque cuenta en el día en que atracó y queda fuera de las medias de espera y de estancia.",
     "Célula vazia: a etapa ainda não aconteceu.": "Celda vacía: la etapa aún no ha ocurrido.",
     "As médias usam só os navios com os horários registrados. As do tempo atracado e da estadia contam só quem já saiu.": "Las medias usan solo los buques con horarios registrados. Las de tiempo atracado y estancia, solo los que ya salieron.",
     "Estimado: o porto publica só o peso, e a quantidade de contêineres foi calculada a partir dele.": "Estimado: el puerto publica solo el peso, y la cantidad de contenedores se calculó a partir de él.",

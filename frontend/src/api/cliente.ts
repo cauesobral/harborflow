@@ -20,6 +20,7 @@ export type Usuario = Esquemas['UsuarioSaida']
 export type Conta = Esquemas['ContaSaida']
 export type Porto = Esquemas['PortoSaida']
 export type Painel = Esquemas['PainelSaida']
+export type Impedimento = Esquemas['Impedimento']
 export type EscalaNaFila = Esquemas['EscalaNaFila']
 export type Escala = Esquemas['EscalaSaida']
 /** Os navios dos dados abertos podem não ter carga nem berço. */

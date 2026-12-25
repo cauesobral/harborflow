@@ -72,6 +72,7 @@ class Resumo:
     navios: int = 0
     por_situacao: Counter[SituacaoDaEscala] = field(default_factory=Counter)
     sem_carga: int = 0  # navios cuja carga ninguém publicou
+    sem_chegada: int = 0  # navios que contam no dia da atracação, sem a hora da chegada
     navios_por_carga: Counter[TipoCarga] = field(default_factory=Counter)
     volume_por_carga: defaultdict[TipoCarga, float] = field(
         default_factory=lambda: defaultdict(float)

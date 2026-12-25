@@ -12,6 +12,7 @@ from pymongo.errors import WriteError
 
 from app.banco import Documento
 from app.dominio.relatorio import Cobertura
+from app.servicos.conversao import chegada_informada
 from app.servicos.planilha import montar_planilha
 from scripts.importar_historico import importar, remover
 from scripts.montar_historico import COLUNAS
@@ -88,6 +89,43 @@ def test_o_que_a_fonte_nao_traz_fica_nulo(
     assert escala["navio"]["imo"] is None
     # A lista por situação também aceita quem não tem carga
     assert operador.get(f"{SANTOS}/escalas", params={"situacao": "CONCLUIDA"}).is_success
+
+
+def test_chegada_igual_a_atracacao_nao_foi_informada(
+    operador: TestClient, pronto: Database[Documento], pasta: Path
+) -> None:
+    direto = {**COMPLETA, "duvs": "302026", "imo": "", "navio": "DIRETO", "chegou_em": ""}
+    # Como o banco guardava antes de o arquivo deixar a chegada vazia
+    antigo = {**direto, "duvs": "402026", "navio": "ANTIGO", "chegou_em": direto["atracou_em"]}
+    gravar(pasta, COMPLETA, direto, antigo)
+    importar(pronto, pasta)
+
+    periodo = {"de": "2026-01-10T03:00:00Z", "ate": "2026-01-11T03:00:00Z"}
+    escalas = historico(operador, **periodo)
+    assert set(escalas) == {"GOOD PROSPECT", "DIRETO", "ANTIGO"}
+    for nome in ("DIRETO", "ANTIGO"):
+        assert escalas[nome]["chegou_em"] is None
+        assert escalas[nome]["tempos"]["espera_para_atracar_h"] is None
+        assert escalas[nome]["tempos"]["estadia_h"] is None
+        assert escalas[nome]["tempos"]["atracado_h"] == 14
+
+    arquivo, _ = montar_planilha(
+        "Porto de Santos",
+        date(2026, 1, 1),
+        date(2026, 1, 31),
+        pronto["escalas"].find().sort("navio.nome"),
+        datetime.now(UTC),
+        Cobertura(historico_de=date(2026, 1, 1), historico_ate=date(2026, 6, 30)),
+    )
+    abas = load_workbook(BytesIO(arquivo))
+    cabecalho, antiga, *_ = abas["Navios"].iter_rows(values_only=True)
+    navio = dict(zip(cabecalho, antiga, strict=True))
+    assert navio["Chegada"] == navio["Espera (h)"] == navio["Estadia (h)"] == "Não informado"
+    resumo = [[v for v in linha if v is not None] for linha in abas["Resumo"].values]
+    assert ["Espera para atracar", 12, 1, pytest.approx(1 / 3)] in resumo
+    assert ["Tempo atracado", 14, 3, 1] in resumo
+    assert any("fica fora das médias" in str(linha) for linha in resumo)
+    assert dict(abas["Chegadas"].values)["10/01"] == 3
 
 
 def test_nao_muda_o_que_esta_acontecendo_no_porto(
@@ -192,6 +230,10 @@ def test_o_arquivo_do_repositorio_esta_inteiro(pronto: Database[Documento]) -> N
             {"chegou_em": {"$lt": datetime(2026, 1, 1, 3, tzinfo=UTC)}}
         )
         == 0
+    )
+    # A fonte não registra a chegada em Paranaguá, só a atracação
+    assert not any(
+        chegada_informada(escala) for escala in pronto["escalas"].find({"porto_id": "paranagua"})
     )
     # Nenhum evento antes do anterior
     fora_de_ordem = {

@@ -194,6 +194,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contas/nova-senha/conferencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferir Link Da Senha
+         * @description Diz se o link do e-mail ainda vale, sem gastá-lo. Se não vale, responde 422.
+         */
+        post: operations["conferir_link_da_senha_api_v1_contas_nova_senha_conferencia_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contas/nova-senha": {
         parameters: {
             query?: never;
@@ -1513,7 +1533,15 @@ export interface components {
             anuencias: components["schemas"]["Anuente"][];
             /** Chegada Prevista */
             chegada_prevista?: string | null;
-            /** Chegou Em */
+            /**
+             * Atraso Da Chegada H
+             * @description Horas desde a chegada prevista, se ela já venceu e o navio não chegou
+             */
+            atraso_da_chegada_h: number | null;
+            /**
+             * Chegou Em
+             * @description Nula se ninguém a informou
+             */
             chegou_em?: string | null;
             /**
              * Na Fila Desde
@@ -1580,7 +1608,15 @@ export interface components {
             anuencias: components["schemas"]["Anuente"][];
             /** Chegada Prevista */
             chegada_prevista?: string | null;
-            /** Chegou Em */
+            /**
+             * Atraso Da Chegada H
+             * @description Horas desde a chegada prevista, se ela já venceu e o navio não chegou
+             */
+            atraso_da_chegada_h: number | null;
+            /**
+             * Chegou Em
+             * @description Nula se ninguém a informou
+             */
             chegou_em?: string | null;
             /**
              * Na Fila Desde
@@ -1665,7 +1701,15 @@ export interface components {
             anuencias: components["schemas"]["Anuente"][];
             /** Chegada Prevista */
             chegada_prevista?: string | null;
-            /** Chegou Em */
+            /**
+             * Atraso Da Chegada H
+             * @description Horas desde a chegada prevista, se ela já venceu e o navio não chegou
+             */
+            atraso_da_chegada_h: number | null;
+            /**
+             * Chegou Em
+             * @description Nula se ninguém a informou
+             */
             chegou_em?: string | null;
             /**
              * Na Fila Desde
@@ -1752,7 +1796,15 @@ export interface components {
             anuencias: components["schemas"]["Anuente"][];
             /** Chegada Prevista */
             chegada_prevista?: string | null;
-            /** Chegou Em */
+            /**
+             * Atraso Da Chegada H
+             * @description Horas desde a chegada prevista, se ela já venceu e o navio não chegou
+             */
+            atraso_da_chegada_h: number | null;
+            /**
+             * Chegou Em
+             * @description Nula se ninguém a informou
+             */
             chegou_em?: string | null;
             /**
              * Na Fila Desde
@@ -1904,6 +1956,20 @@ export interface components {
              */
             demurrage: number | null;
         };
+        /**
+         * Impedimento
+         * @enum {string}
+         */
+        Impedimento: "SEM_BERCO_COMPATIVEL" | "ANUENCIAS" | "CAPACIDADE" | "COMPRIMENTO" | "CALADO" | "VENTO" | "MARE" | "SEM_BERCO_LIVRE";
+        /** ImpedimentoNaFila */
+        ImpedimentoNaFila: {
+            tipo: components["schemas"]["Impedimento"];
+            /**
+             * Navios
+             * @description Quantos da fila o têm; um navio pode ter vários
+             */
+            navios: number;
+        };
         /** ImportacaoSaida */
         ImportacaoSaida: {
             /**
@@ -1947,6 +2013,14 @@ export interface components {
             /** Mare Minima M */
             mare_minima_m: number;
         };
+        /** LinkDaSenhaEntrada */
+        LinkDaSenhaEntrada: {
+            /**
+             * Token
+             * Format: password
+             */
+            token: string;
+        };
         /** ManobraSaida */
         ManobraSaida: {
             /** Praticos */
@@ -1987,6 +2061,11 @@ export interface components {
          * @enum {string}
          */
         MotivoDaParada: "CHUVA" | "VENTO" | "INFRAESTRUTURA_DO_PORTO" | "EQUIPAMENTO" | "FALTA_DE_CARGA" | "OUTRO";
+        /**
+         * MotivoSemBerco
+         * @enum {string}
+         */
+        MotivoSemBerco: "FORA_DE_USO" | "CARGA" | "COMPRIMENTO" | "CALADO" | "COMPRIMENTO_NAO_INFORMADO" | "CALADO_NAO_INFORMADO";
         /** MudancaEntrada */
         MudancaEntrada: {
             /** Berco Id */
@@ -2030,6 +2109,20 @@ export interface components {
              */
             arqueacao_bruta?: number | null;
         };
+        /** NavioMaisPerto */
+        NavioMaisPerto: {
+            /** Escala Id */
+            escala_id: string;
+            /** Navio */
+            navio: string;
+            /** Faltas */
+            faltas: components["schemas"]["Impedimento"][];
+            /**
+             * Berco
+             * @description Berço livre que o aceita, se já houver
+             */
+            berco: string | null;
+        };
         /**
          * NavioSaida
          * @description O porto pode publicar um navio atracado sem informar as medidas dele.
@@ -2047,6 +2140,14 @@ export interface components {
             boca_m?: number | null;
             /** Arqueacao Bruta */
             arqueacao_bruta?: number | null;
+        };
+        /** NavioSemBerco */
+        NavioSemBerco: {
+            /** Escala Id */
+            escala_id: string;
+            /** Navio */
+            navio: string;
+            motivo: components["schemas"]["MotivoSemBerco"];
         };
         /**
          * NomeDaPolitica
@@ -2128,6 +2229,8 @@ export interface components {
             /** Bercos */
             bercos: components["schemas"]["BercoComEscala"][];
             sugestao: components["schemas"]["SugestaoSaida"] | null;
+            /** @description Por que ninguém da fila pode atracar. Nulo com sugestão ou com a fila vazia */
+            sem_sugestao: components["schemas"]["SemSugestaoSaida"] | null;
         };
         /** ParadaSaida */
         ParadaSaida: {
@@ -2161,7 +2264,7 @@ export interface components {
              * Sem Berco
              * @description Navios que nenhum berço em uso comporta
              */
-            sem_berco: string[];
+            sem_berco: components["schemas"]["NavioSemBerco"][];
         };
         /** PortoSaida */
         PortoSaida: {
@@ -2307,6 +2410,13 @@ export interface components {
              * @enum {string}
              */
             banco: "ok" | "indisponivel";
+        };
+        /** SemSugestaoSaida */
+        SemSugestaoSaida: {
+            /** Impedimentos */
+            impedimentos: components["schemas"]["ImpedimentoNaFila"][];
+            /** @description O navio a que faltam menos coisas; no empate, o primeiro da fila */
+            mais_perto: components["schemas"]["NavioMaisPerto"] | null;
         };
         /** SimulacaoSaida */
         SimulacaoSaida: {
@@ -2796,6 +2906,37 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conferir_link_da_senha_api_v1_contas_nova_senha_conferencia_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkDaSenhaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

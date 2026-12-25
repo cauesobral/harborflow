@@ -11,7 +11,12 @@ from app.dominio.escala import Carga, SituacaoDaEscala, TipoDeAtracacao
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.relatorio import Resumo
 from app.mensagens import Tradutor
-from app.servicos.conversao import para_escala, para_linha_do_tempo, volume_estimado
+from app.servicos.conversao import (
+    chegada_informada,
+    para_escala,
+    para_linha_do_tempo,
+    volume_estimado,
+)
 from app.servicos.planilha.estilo import (
     CARGAS,
     FUSO,
@@ -127,8 +132,11 @@ def _linha(documento: Documento, resumo: Resumo, t: Tradutor) -> tuple[Any, ...]
     situacao = SituacaoDaEscala(documento["situacao"])
     tempos = para_linha_do_tempo(documento).tempos()
     estimado = volume_estimado(documento)
-    chegada = _local(documento.get("chegou_em"))
-    resumo.incluir(situacao, escala.carga, tempos, estimado, chegada and chegada.date())
+    chegada = _local(chegada_informada(documento))
+    # Sem a chegada, o navio conta no dia em que atracou
+    dia = chegada or _local(documento.get("chegou_em"))
+    resumo.incluir(situacao, escala.carga, tempos, estimado, dia and dia.date())
+    resumo.sem_chegada += chegada is None
     do_historico = documento.get("importacao", {}).get("historico", False)
     resumo.tem_historico |= do_historico
     atual = documento.get("atracacao")
@@ -155,7 +163,8 @@ def _linha(documento: Documento, resumo: Resumo, t: Tradutor) -> tuple[Any, ...]
         _ou(_local(inicios[0] if inicios else None), pendente),
         _ou(_local(atual.get("operacao_fim") if atual else None), pendente),
         _ou(_local(atual["fim"] if atual else None), pendente),
-        _ou(tempos.espera_para_atracar_h, pendente),
+        # Quem já atracou terminou de esperar
+        _ou(tempos.espera_para_atracar_h, nao_informado if atual else pendente),
         # Antes do fim, seriam só uma parte do tempo
         _ou(tempos.operacao_h, pendente) if saiu or operou else None,
         _ou(tempos.atracado_h, pendente) if saiu else None,

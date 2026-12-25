@@ -1,6 +1,7 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from enum import StrEnum
+from zoneinfo import ZoneInfo
 
 
 class TipoCarga(StrEnum):
@@ -52,6 +53,24 @@ TAXA_POR_HORA = {
     TipoCarga.GRANEL_LIQUIDO: 3000,
     TipoCarga.CARGA_GERAL: 200,
 }
+
+
+BRASILIA = ZoneInfo("America/Sao_Paulo")
+
+# Antes disso, o navio pode só não ter entrado ainda na lista de quem chegou
+ATRASO_TOLERADO = timedelta(hours=3)
+
+
+def atraso_da_chegada_h(prevista: datetime | None, agora: datetime) -> float | None:
+    """Há quantas horas venceu a previsão de um navio que ainda não chegou."""
+    if prevista is None:
+        return None
+    # Santos muitas vezes informa só o dia, que é gravado como meia-noite e vale até o fim
+    if prevista.astimezone(BRASILIA).time() == time.min:
+        prevista += timedelta(days=1)
+    if agora - prevista < ATRASO_TOLERADO:
+        return None
+    return (agora - prevista) / timedelta(hours=1)
 
 
 @dataclass(frozen=True, slots=True)

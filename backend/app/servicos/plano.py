@@ -8,7 +8,7 @@ from bson import ObjectId
 from app.banco import Documento
 from app.dominio.demurrage import Contrato
 from app.dominio.escala import Escala, SituacaoDaEscala
-from app.dominio.plano import Ocupacao, planejar
+from app.dominio.plano import Ocupacao, SemBerco, planejar
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.simulacao import Cenario, NavioForaDoPlano, Situacao, simular
 from app.repositorios.bercos import RepositorioDeBercos
@@ -100,7 +100,7 @@ def _entrada(ocupacao: Ocupacao) -> datetime | None:
 
 
 def _plano(
-    situacao: Situacao, ocupacoes: Sequence[Ocupacao], sem_berco: Sequence[Escala] = ()
+    situacao: Situacao, ocupacoes: Sequence[Ocupacao], sem_berco: Sequence[SemBerco] = ()
 ) -> dict[str, Any]:
     atracados = {ocupacao.escala.id for ocupacao in situacao.atracados}
     return {
@@ -124,7 +124,10 @@ def _plano(
             }
             for berco in situacao.bercos
         ],
-        "sem_berco": [escala.navio.nome for escala in sem_berco],
+        "sem_berco": [
+            {"escala_id": item.escala.id, "navio": item.escala.navio.nome, "motivo": item.motivo}
+            for item in sem_berco
+        ],
     }
 
 

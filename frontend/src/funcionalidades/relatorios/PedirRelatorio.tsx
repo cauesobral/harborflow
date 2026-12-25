@@ -5,6 +5,7 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo } from '@/componentes/Campo'
 import { DialogoDeFormulario } from '@/componentes/Dialogo'
+import { invertido } from '@/funcionalidades/historico/filtros'
 import { usePedirRelatorio, useRelatorios } from './consultas'
 
 /** Começa com o período do filtro do Histórico, se houver. */
@@ -28,13 +29,13 @@ function Janela({ aoFechar, ...inicial }: Periodo & { aoFechar: () => void }) {
   const avisar = useAvisar()
   const pedir = usePedirRelatorio(porto.id)
   const [{ de, ate }, setPeriodo] = useState(inicial)
-  const invertido = de !== '' && ate !== '' && ate < de
+  const invalido = invertido({ de, ate })
   return (
     <DialogoDeFormulario
       titulo={t('relatorios.pedir')}
       acao={t('relatorios.gerar')}
       ocupado={pedir.isPending}
-      desabilitado={!de || !ate || invertido}
+      desabilitado={!de || !ate || invalido}
       erro={pedir.error?.message}
       aoFechar={aoFechar}
       aoEnviar={() =>
@@ -61,7 +62,7 @@ function Janela({ aoFechar, ...inicial }: Periodo & { aoFechar: () => void }) {
           rotulo={t('relatorios.ultimoDia')}
           type="date"
           value={ate}
-          erro={invertido ? t('relatorios.invertido') : undefined}
+          erro={invalido ? t('relatorios.invertido') : undefined}
           onChange={(e) => setPeriodo({ de, ate: e.target.value })}
         />
       </div>

@@ -243,7 +243,21 @@
     "semClima": "暂无天气预报：靠泊前请核实风速。",
     "semBercos": "该港口尚未登记泊位。",
     "semBercoLivre": "没有空闲泊位：需等待一艘船离港后才能安排靠泊。",
-    "nenhumServe": "队列中的船舶不适合空闲泊位、正在等待风力或潮汐条件，或仍缺少许可或资料。"
+    "oQueImpede": "队列中的船舶（{{total}}）无法靠泊的原因：{{lista}}。",
+    "impedimento": "{{motivo}}（{{total}}）",
+    "maisPerto": "最接近可靠泊的船舶是 <forte>{{navio}}</forte>。尚待解决：{{faltas}}。",
+    "bercoLivre": "有可接纳该船的空闲泊位：{{berco}}。",
+    "informadoPeloOperador": "港口未公布的信息（如许可）需由操作员填写。",
+    "impedimentos": {
+      "SEM_BERCO_COMPATIVEL": "没有适合的泊位",
+      "ANUENCIAS": "许可待办",
+      "CAPACIDADE": "载货能力未提供",
+      "COMPRIMENTO": "船长未提供",
+      "CALADO": "吃水未提供",
+      "VENTO": "风力超过限值",
+      "MARE": "吃水超过当前潮位允许值",
+      "SEM_BERCO_LIVRE": "适合的泊位均不空闲"
+    }
   },
   "fila": {
     "titulo_zero": "队列中有 0 艘船舶",
@@ -401,7 +415,8 @@
     "para": "前往 {{destino}}",
     "imo": "IMO {{numero}}",
     "semImo": "IMO 未提供",
-    "naFilaLegenda": "排队中的船舶"
+    "naFilaLegenda": "排队中的船舶",
+    "atrasado": "已晚点 {{tempo}}"
   },
   "plano": {
     "previsto": "计划",
@@ -418,7 +433,15 @@
     "ordem": "计划顺序",
     "legenda": "计划靠泊",
     "entrada": "靠泊时间",
-    "saida": "预计离港"
+    "saida": "预计离港",
+    "motivosSemBerco": {
+      "FORA_DE_USO": "适合的泊位正在维护，或被没有离港预测的船舶占用",
+      "CARGA": "没有泊位接受该货物",
+      "COMPRIMENTO": "船长超过接受该货物的泊位的限值",
+      "CALADO": "吃水超过接受该货物的泊位的限值",
+      "COMPRIMENTO_NAO_INFORMADO": "港口未提供船长，而接受该货物的泊位有限值",
+      "CALADO_NAO_INFORMADO": "港口未提供吃水，而接受该货物的泊位有限值"
+    }
   },
   "bercos": {
     "descricao": "{{porto}} 的泊位登记。维护中的泊位不接受船舶。",
@@ -565,7 +588,10 @@
     "saiu": "离港",
     "espera": "等待时间",
     "tempoAtracado": "在泊时间",
-    "depois": "，随后"
+    "depois": "，随后",
+    "semChegada": "在这些数据中，没有到港时间的船舶按靠泊日期显示。",
+    "periodoInvalido": "时段无效：结束日期早于起始日期。",
+    "antesDoInicio": "早于时段的起始日期。"
   },
   "conta": {
     "contaDe": "账户：",

@@ -1,9 +1,10 @@
 from dataclasses import FrozenInstanceError, replace
+from datetime import UTC, datetime
 
 import pytest
 
 from app.dominio.berco import Berco
-from app.dominio.escala import Anuente, Carga, TipoCarga
+from app.dominio.escala import Anuente, Carga, TipoCarga, atraso_da_chegada_h
 from tests.dominio.fabricas import escala
 
 
@@ -73,3 +74,18 @@ def test_calado_do_berco_nao_conta_com_a_mare() -> None:
 def test_anuencias_pendentes() -> None:
     assert escala().anuencias_pendentes == []
     assert escala(anuencias=set(Anuente) - {Anuente.ANVISA}).anuencias_pendentes == [Anuente.ANVISA]
+
+
+@pytest.mark.parametrize(
+    ("prevista", "agora", "atraso"),
+    [
+        # Meia-noite em Brasília é 3 h em UTC: o porto só informou o dia 24
+        (datetime(2026, 12, 24, 3, tzinfo=UTC), datetime(2026, 12, 25, 2, tzinfo=UTC), None),
+        (datetime(2026, 12, 24, 3, tzinfo=UTC), datetime(2026, 12, 25, 8, tzinfo=UTC), 5),
+        (datetime(2026, 12, 24, 4, tzinfo=UTC), datetime(2026, 12, 24, 9, tzinfo=UTC), 5),
+    ],
+)
+def test_previsao_so_com_o_dia_vence_no_fim_dele(
+    prevista: datetime, agora: datetime, atraso: float | None
+) -> None:
+    assert atraso_da_chegada_h(prevista, agora) == atraso

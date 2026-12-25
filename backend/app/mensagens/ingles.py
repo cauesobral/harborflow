@@ -268,6 +268,7 @@ INGLES = {
     "Estadia, da chegada à saída": "Port stay, arrival to departure",
     "Como ler": "How to read",
     "Não informado: o porto não publicou o dado.": "Not reported: the port did not publish the data.",
+    "Sem a hora da chegada, o navio conta no dia em que atracou e fica fora das médias de espera e de estadia.": "Without an arrival time, the vessel counts on the day it berthed and is left out of the waiting and port stay averages.",
     "Célula vazia: a etapa ainda não aconteceu.": "Empty cell: the stage has not happened yet.",
     "As médias usam só os navios com os horários registrados. As do tempo atracado e da estadia contam só quem já saiu.": "Averages use only vessels with recorded times. Those for time at berth and port stay count only departed vessels.",
     "Estimado: o porto publica só o peso, e a quantidade de contêineres foi calculada a partir dele.": "Estimated: the port publishes only the weight, and the number of containers was calculated from it.",

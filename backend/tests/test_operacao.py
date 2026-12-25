@@ -42,6 +42,7 @@ def test_da_chegada_ao_historico(operador: TestClient, bercos: list[str]) -> Non
     assert painel["fila"] == []
     assert painel["bercos"][0]["escala"]["id"] == escala
     assert painel["sugestao"] is None
+    assert painel["sem_sugestao"] is None  # a fila está vazia: não há o que explicar
 
     for evento in ("INICIO_DA_OPERACAO", "FIM_DA_OPERACAO", "DESATRACACAO"):
         assert registrar(operador, escala, evento).status_code == 200
@@ -258,3 +259,33 @@ def test_configurar_porto(admin: TestClient) -> None:
     assert resposta.json()["limites"] == limites
     assert admin.get(f"{SANTOS}/painel").json()["porto"]["politica_padrao"] == "ORDEM_DE_CHEGADA"
     assert admin.get("/api/v1/portos/paranagua/painel").json()["porto"]["limites"] != limites
+
+
+def test_explica_por_que_nao_ha_sugestao(operador: TestClient, bercos: list[str]) -> None:
+    incluir(operador, "Sem nada", anuencias=[], navio={"nome": "Sem nada", "comprimento_m": 200})
+    perto = incluir(operador, "Perto", anuencias=[], chegou_em=ha(1))
+
+    painel = operador.get(f"{SANTOS}/painel").json()
+
+    assert painel["sugestao"] is None
+    assert painel["sem_sugestao"] == {
+        "impedimentos": [{"tipo": "ANUENCIAS", "navios": 2}, {"tipo": "CAPACIDADE", "navios": 1}],
+        "mais_perto": {
+            "escala_id": perto,
+            "navio": "Perto",
+            "faltas": ["ANUENCIAS"],
+            "berco": "B2",
+        },
+    }
+
+
+def test_avisa_que_a_previsao_de_chegada_venceu(operador: TestClient) -> None:
+    for nome, horas in {"Vencido": 26, "Recente": 2, "Futuro": -5}.items():
+        incluir(operador, nome, chegou_em=None, chegada_prevista=ha(horas))
+    incluir(operador, "Chegou", chegada_prevista=ha(30), chegou_em=ha(1))
+
+    painel = operador.get(f"{SANTOS}/painel").json()
+
+    atrasos = {e["navio"]["nome"]: e["atraso_da_chegada_h"] for e in painel["esperadas"]}
+    assert atrasos == {"Vencido": pytest.approx(26, abs=0.1), "Recente": None, "Futuro": None}
+    assert painel["fila"][0]["atraso_da_chegada_h"] is None

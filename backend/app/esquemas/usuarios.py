@@ -73,8 +73,11 @@ class RecuperacaoEntrada(Entrada):
     recaptcha: RespostaDoRecaptcha = None
 
 
-class NovaSenhaEntrada(Entrada):
+class LinkDaSenhaEntrada(Entrada):
     token: SecretStr = Field(min_length=1, max_length=128)
+
+
+class NovaSenhaEntrada(LinkDaSenhaEntrada):
     senha: Senha
 
 

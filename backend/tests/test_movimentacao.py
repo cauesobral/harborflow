@@ -249,7 +249,7 @@ def test_plano_de_bercos(operador: TestClient, bercos: list[str]) -> None:
     incluir(operador, "Da fila")
     incluir(operador, "Esperado", chegou_em=None, chegada_prevista=ha(-48))
     longo = {"nome": "Longo", "comprimento_m": 301, "capacidade": 9000}
-    incluir(operador, navio=longo)
+    longo_id = incluir(operador, navio=longo)
 
     plano = operador.get(f"{SANTOS}/plano").json()
 
@@ -260,4 +260,6 @@ def test_plano_de_bercos(operador: TestClient, bercos: list[str]) -> None:
         ("Esperado", False),
     ]
     assert b10["ocupacoes"] == []
-    assert plano["sem_berco"] == ["Longo"]
+    assert plano["sem_berco"] == [
+        {"escala_id": longo_id, "navio": "Longo", "motivo": "COMPRIMENTO"}
+    ]
