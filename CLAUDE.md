@@ -10,7 +10,7 @@ O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual b
 
 O repositório tem três partes:
 
-- **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON. A versão web já cobre tudo o que ele faz; só o remova se Cauê confirmar.
+- **`desktop/`**: o app desktop em Python + Tkinter, com dados em JSON, apresentado em `desktop/README.md`. A versão web já cobre tudo o que ele faz; só o remova se Cauê confirmar.
 - **`backend/`**: a API em FastAPI + MongoDB, com login, usuários, fila, berços, atracação, histórico, clima e maré.
 - **`frontend/`**: o site em React + TypeScript.
 
@@ -261,13 +261,9 @@ Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no me
 - Front-end separado do back-end, em React + TypeScript.
 - Docker para desenvolvimento local.
 - Custo zero: sem AWS; deploy no máximo na Vercel.
-- Facilitar o uso futuro de IA (Pandas, NumPy, Scikit-learn, PyTorch, LangChain/LlamaIndex, OpenAI API).
+- Sem IA neste projeto. A previsão do tempo no berço (Scikit-learn) e o assistente de conversa ficam só como melhorias futuras no `README.md`.
 
 Java/Spring, MySQL e PostgreSQL (com Neon, SQLAlchemy e Alembic) foram descartados. Não os proponha de novo.
-
-### Proposto, ainda sem confirmação
-
-Pergunte antes de adotar: IA só depois que API e banco estiverem prontos, com PyTorch fora da Vercel.
 
 ### Etapas
 

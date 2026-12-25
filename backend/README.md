@@ -202,7 +202,7 @@ A previsão vem da [Open-Meteo](https://open-meteo.com/), sem chave, com as coor
 
 ## Navios anunciados
 
-Em Santos e em Paranaguá, os navios esperados vêm das listas que as autoridades portuárias publicam: [Santos](https://www.portodesantos.com.br/informacoes-operacionais/operacoes-portuarias/navegacao-e-movimento-de-navios/navios-esperados-carga/) e [Paranaguá](https://www.appaweb.appa.pr.gov.br/appaweb/pesquisa.aspx?WCI=relLineUpRetroativo). São páginas HTML, porque não há API oficial. Rio e Suape não informam o comprimento nem o calado, e lá a inclusão continua à mão.
+Em Santos e em Paranaguá, os navios esperados vêm das listas que as autoridades portuárias publicam: [Santos](https://www.portodesantos.com.br/informacoes-operacionais/operacoes-portuarias/navegacao-e-movimento-de-navios/navios-esperados-carga/) e [Paranaguá](https://www.appaweb.appa.pr.gov.br/appaweb/pesquisa.aspx?WCI=relLineUpRetroativo). São páginas HTML, porque não há API oficial. O sistema só atende portos que publicam essa lista completa.
 
 - **Quando.** O site chama `POST /importacao` ao ser aberto, e a API consulta o porto no máximo uma vez por hora. Entram as chegadas dos próximos 7 dias.
 - **Navio e viagem.** A coleção `navios` guarda os dados de cada navio pelo número IMO. Se ele já existe, só entram os dados da viagem: carga, calado e previsão de chegada.

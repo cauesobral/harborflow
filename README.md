@@ -5,66 +5,92 @@
   </picture>
 </h1>
 
-**Sistema Inteligente de Gestão de Atracações de Navios**
+**Sistema web que ajuda o operador portuário a decidir qual navio atracar, em qual berço e quando.**
 
+[![API](https://github.com/cauesobral/harborflow/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/cauesobral/harborflow/actions/workflows/backend.yml)
+[![Site](https://github.com/cauesobral/harborflow/actions/workflows/frontend.yml/badge.svg?branch=main)](https://github.com/cauesobral/harborflow/actions/workflows/frontend.yml)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=cauesobral_harborflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=cauesobral_harborflow)
 [![Cobertura de testes](https://sonarcloud.io/api/project_badges/measure?project=cauesobral_harborflow&metric=coverage)](https://sonarcloud.io/summary/new_code?id=cauesobral_harborflow)
 
-**[Abrir a demonstração](https://harborflow-seven.vercel.app)**: clique em **Ver demonstração** na tela de login, sem cadastro nem senha.
+**[Abrir a demonstração](https://harborflow-seven.vercel.app)**: clique em **Ver demonstração** na tela de login. Não pede cadastro nem senha.
 
-Atividade apresentada no componente curricular **Programação Orientada a Objetos**.
+![Painel do Porto de Santos: corte do cais com cinco navios atracados em escala de calado, a próxima atracação sugerida, a maré, o vento, a chuva e a fila](docs/painel.png)
 
-## 👥 Autores
-
-- Cauê Sobral 
-  (Email: cauesobral@unisantos.br)
-- Gabriel Gonçalves 
-  (Email: gabrielgoncalves@unisantos.br)
-- João Otavio 
-  (Email: joaocunha@unisantos.br)
-
----
-
-## 📌 Sobre o projeto
-
-O HarborFlow apoia o operador portuário na decisão de **qual navio atracar, em qual berço e quando**. Nasceu como aplicação desktop em Python (Tkinter) e ganhou uma versão web, com site em React, API em FastAPI e banco MongoDB.
+O HarborFlow reúne os navios anunciados pelos portos de Santos e Paranaguá, a previsão de clima e maré e as regras de atracação. Com isso, sugere a próxima atracação, prevê a ocupação dos berços e mostra o efeito de um atraso antes que ele aconteça.
 
 > Projeto aplicável apenas a portos que mantêm um itinerário oficial de chegada de navios.
 
-![Painel do site: corte do cais com os navios atracados em escala de calado, a próxima atracação sugerida, as condições do porto e a fila](docs/painel.png)
+As imagens desta página são do sistema rodando localmente, com navios das listas oficiais. As chegadas e atracações foram registradas só para ilustrar.
 
-Ele cruza:
+## O que ele faz
 
-- a **fila de navios** (calado, tamanho, tipo e volume de carga);
-- os **berços** disponíveis (capacidade, tipos de carga aceitos, status);
-- os **eventos de risco** em tempo real: **clima** (vento e chuva) e **maré** (altura do nível do mar), obtidos da API [Open-Meteo](https://open-meteo.com/);
-- a **política de atracação** escolhida pelo operador.
+- **Sugere a próxima atracação** pelo tipo de atracação e pela ordem de chegada. Passar um navio à frente de outro exige um motivo, que fica registrado.
+- **Impede atracações inseguras ou irregulares**: vento acima do limite do porto, pouca água sob a quilha, berço incompatível ou falta de uma das seis anuências.
+- **Importa os navios esperados** das listas públicas dos portos, sem desfazer o que o operador corrigiu.
+- **Registra cada etapa com a hora real**, da chegada à saída, com paradas, mudança de berço e produtividade. As correções ficam em um diário que não pode ser editado.
+- **Prevê a ocupação dos berços** nos próximos dias.
+- **Simula atrasos**: mostra quais navios são afetados, sugere outra ordem ou outro berço e estima a demurrage, o custo de passar do tempo contratado.
+- **Avisa com até 48 horas de antecedência** sobre conflito de berço, calado acima do limite e mudança na previsão de chegada.
+- **Gera planilhas do histórico** em segundo plano e avisa quando ficam prontas.
+- **Controla o acesso por perfil**: administrador, operador de um porto, consulta e visitante. Dá para entrar com senha ou com o Google.
 
-Cada operação de atracação e liberação fica registrada em um histórico persistente.
+![Simulador: um atraso de 48 horas no BAO NING LING afeta outros dez navios; ajustar o plano reduz o atraso somado de 527,9 para 437,4 horas](docs/simulador.png)
 
-## 🌐 Versão web
+## Arquitetura
 
-No ar em **https://harborflow-seven.vercel.app**. O visitante vê os portos de Santos e Paranaguá, com clima e maré atuais, e só não altera nada.
+```mermaid
+flowchart LR
+    site["Site<br/>React + TypeScript"] -->|HTTP| api["API<br/>FastAPI"]
+    api --> banco[("MongoDB")]
+    api -->|pede relatório| fila[["RabbitMQ"]]
+    fila --> consumidor["Consumidores<br/>geram as planilhas"]
+    consumidor --> banco
+    api --> meteo["Open-Meteo<br/>clima e maré"]
+    api --> portos["Santos e Paranaguá<br/>navios esperados"]
+    prometheus["Prometheus"] -->|coleta métricas| api
+    grafana["Grafana"] --> prometheus
+```
 
-As regras seguem as dos portos brasileiros:
+A API é dividida em camadas: as rotas recebem o HTTP, os serviços conduzem cada operação, o domínio decide e os repositórios gravam. As regras portuárias ficam no domínio, sem depender do banco nem da web, e por isso são testadas sozinhas.
 
-- cada passo do navio, da chegada à saída, é registrado com a hora real, e as correções ficam em um diário;
-- a fila respeita o tipo de atracação e a ordem de chegada, e sair da ordem exige um motivo;
-- o navio só atraca com as anuências dos seis órgãos, calado compatível e vento dentro do limite do porto;
-- a operação tem paradas, produtividade mínima e mudança de berço;
-- o plano de berços prevê quem ocupa cada berço nos próximos dias;
-- o simulador de atrasos mostra quais navios um atraso arrasta, sugere outra ordem ou outro berço e estima a demurrage, sem alterar nada. O visitante também pode usá-lo;
-- o sino avisa com até 48 horas de antecedência de conflito de berço, calado acima do limite e mudança na previsão de chegada;
-- o histórico tem filtros combinados e gera planilhas por período, processadas em uma fila do RabbitMQ.
+| Parte | Tecnologias | Detalhes |
+|---|---|---|
+| Site | React, TypeScript, Vite, React Query, Tailwind | [`frontend/`](frontend/README.md) |
+| API | Python, FastAPI, Pydantic, PyMongo | [`backend/`](backend/README.md) |
+| Banco | MongoDB | [Modelo e consultas](backend/README.md#banco) |
+| Mensageria | RabbitMQ | [Relatórios](backend/README.md#relatórios) |
+| Segurança | JWT em cookie `HttpOnly`, Argon2, reCAPTCHA, entrada com o Google | [Acesso](backend/README.md#acesso) |
+| Monitoramento | Prometheus, Grafana, [página de status](https://harborflow-seven.vercel.app/status) | [Monitoramento](backend/README.md#monitoramento) |
+| Testes | pytest, Vitest, Playwright, axe | Rodam no GitHub Actions a cada push |
+| Qualidade | Ruff, Biome, SonarQube Cloud | [Análise do projeto](https://sonarcloud.io/project/overview?id=cauesobral_harborflow) |
+| Publicação | Docker, Vercel e MongoDB Atlas | [`docs/publicacao.md`](docs/publicacao.md) |
 
-Para rodar na sua máquina e operar o porto, basta o Docker. Na raiz do repositório:
+## Decisões técnicas
+
+- **Um navio por berço, sem transação.** Um índice único parcial no MongoDB recusa o segundo navio, mesmo com dois pedidos simultâneos. A escrita também confere a situação atual do navio, em vez de ler antes e gravar depois.
+- **Relatórios por mensageria.** A API grava o pedido, publica só o id e responde na hora. A mensagem só é confirmada depois que a planilha está gravada; se um consumidor cair, outro assume.
+- **Falha externa não derruba o sistema.** Sem a Open-Meteo, a API usa a última previsão, de até 6 horas atrás. Depois disso, o risco aparece como "não avaliado", nunca como "normal".
+- **Sugestão que mexe em poucos navios.** O simulador faz uma busca local, com até cinco mudanças, e nenhuma pode fazer outro navio sair mais tarde do que sairia sem o ajuste. Não garante o melhor plano possível, mas recalcular tudo trocava até 15 navios de berço.
+- **Regras só na API.** O site mostra o que ela decide, e os tipos em TypeScript são gerados do contrato OpenAPI. O CI recusa tipos desatualizados.
+- **Custo zero.** Site, API, banco e fila usam planos gratuitos. Como a Vercel não mantém um consumidor ligado, em produção a própria API processa a fila de relatórios.
+
+## Como executar
+
+Só precisa do Docker. Na raiz do repositório:
 
 ```bash
 docker compose up --build -d
 docker compose exec api python -m scripts.criar_admin admin   # escolha a senha
 ```
 
-Abra http://localhost:8080 e entre como `admin`. Os portos de Santos e Paranaguá já vêm com berços de demonstração. Os navios são lidos das listas públicas dos portos quando o site abre. Os e-mails de recuperação de senha não são entregues: aparecem em http://localhost:8025.
+Abra http://localhost:8080 e entre como `admin`. Os dois portos já vêm com berços de demonstração, e os navios são lidos das listas oficiais quando o site abre.
+
+| Endereço | O que é |
+|---|---|
+| http://localhost:8080 | Site |
+| http://localhost:8000/docs | Documentação interativa da API |
+| http://localhost:8025 | E-mails enviados pelo sistema, que não saem da sua máquina |
+| http://localhost:15672 | Painel do RabbitMQ, com `harborflow` no usuário e na senha |
 
 Para ver também os gráficos do Grafana, em http://localhost:3000, sem senha:
 
@@ -72,132 +98,38 @@ Para ver também os gráficos do Grafana, em http://localhost:3000, sem senha:
 docker compose --profile monitoramento up -d
 ```
 
-![Painel do Grafana: situação de cada parte, navios na fila e berços ocupados por porto, idade da lista de navios e acessos](docs/monitoramento.png)
+![Painel do Grafana: situação de cada parte do sistema, navios na fila e berços ocupados por porto, idade da lista de navios e acessos](docs/monitoramento.png)
 
-| Parte | Tecnologias | Detalhes |
-|---|---|---|
-| Site | React, TypeScript, Vite, React Query, Tailwind | [`frontend/`](frontend/README.md) |
-| API | Python, FastAPI, Pydantic, PyMongo | [`backend/`](backend/README.md) |
-| Banco | MongoDB | [Modelo e consultas](backend/README.md#banco) |
-| Mensageria | RabbitMQ, com vários consumidores | [Relatórios](backend/README.md#relatórios) |
-| Monitoramento | Prometheus, Grafana e GitHub Actions | [Painel e página de status](backend/README.md#monitoramento) |
-| Testes | pytest, Vitest, Playwright, axe | GitHub Actions |
-| Qualidade | Ruff, Biome, SonarQube Cloud | [Painel do projeto](https://sonarcloud.io/project/overview?id=cauesobral_harborflow) |
-| Publicação | Vercel e MongoDB Atlas, nos planos gratuitos | [`docs/publicacao.md`](docs/publicacao.md) |
+Para desenvolver e rodar os testes, veja os guias da [API](backend/README.md#desenvolver) e do [site](frontend/README.md#desenvolver).
 
-As seções abaixo descrevem o app desktop.
-
-## ✨ Funcionalidades
-
-- **Login por operador e porto**: cada usuário está vinculado a um porto e só acessa os dados dele.
-- **Suporte a 4 portos**: Santos, Rio de Janeiro, Paranaguá e Suape, cada um com seu próprio arquivo de dados.
-- **Painel geral** com navios na fila, berços livres, alertas ativos e a **próxima atracação sugerida**.
-- **Três políticas de atracação**, trocáveis em tempo de execução:
-  - *Por ordem de chegada*: mantém a fila como está.
-  - *Por prioridade de carga*: petróleo → granel → contêineres.
-  - *Por maré*: prioriza navios que cabem com segurança na janela de maré atual.
-- **Avaliação de risco**: o status de cada navio aparece como *Normal*, *Atenção* ou *Risco Alto*, com bloqueio automático quando o clima ou a folga sob a quilha não permitem a atracação.
-- **CRUD de navios e berços** com validação dos campos.
-- **Histórico de operações** (atracações e liberações) com data e hora.
-- **Configurações**: limites de vento, chuva e maré mínima, política padrão e notificações.
-
-## 🧱 Conceitos de POO aplicados
-
-| Conceito | Onde aparece |
-|---|---|
-| **Abstração** | `EventoDeRisco` e `PoliticaDeAtracacao` são classes abstratas (`ABC`) com métodos `@abstractmethod`. |
-| **Herança** | `CondicaoClimatica` e `JanelaDeMare` herdam de `EventoDeRisco`; `PorOrdemDeChegada`, `PorPrioridadeDeCarga` e `PorMare` herdam de `PoliticaDeAtracacao`; `App` herda de `tk.Tk`. |
-| **Polimorfismo** | `bloqueia_atracacao()` e `descricao()` têm comportamentos diferentes para clima e maré; `chave_de_ordenacao()` muda conforme a política. |
-| **Encapsulamento** | Atributos privados/protegidos (`__tipo`, `_status`, `_navio_atual`) acessados por getters e setters com validação. |
-| **Composição** | `Navio` contém uma `Carga`; `Historico` contém vários `RegistroOperacional`; `App` contém `Historico` e `GerenciadorDeAtracacao`. |
-| **Agregação** | `Berco` referencia o `Navio` atracado; `App` mantém a fila de navios, os berços e os eventos. |
-| **Enumerações** | `StatusOperacional` (LIVRE, OCUPADO, MANUTENCAO) e `NivelDeImpacto` (BAIXO a CRITICO). |
-| **Padrão Strategy** | As políticas de atracação são estratégias intercambiáveis usadas pela mesma interface. |
-
-## 🗺️ Diagrama de classes
-
-![Diagrama de classes do HarborFlow](docs/diagrama_classes.jpg)
-
-### Principais classes
-
-| Classe | Responsabilidade |
-|---|---|
-| `App` | Interface gráfica (Tkinter): login, telas, navegação e configurações. |
-| `GerenciadorDeAtracacao` | Executa atracações, liberações e o avanço de turno, e calcula o status de risco de cada navio. |
-| `Navio` / `Carga` | Dados do navio (calado, tamanho, capacidade) e da carga transportada. |
-| `Berco` | Recebe navios compatíveis em tipo de carga e tamanho; controla o status operacional. |
-| `PoliticaDeAtracacao` | Ordena a fila e encontra a próxima atracação possível. |
-| `EventoDeRisco` | Base dos eventos que podem bloquear uma atracação. |
-| `CondicaoClimatica` | Classifica vento e chuva em níveis de impacto. |
-| `JanelaDeMare` | Calcula a profundidade disponível e a folga sob a quilha. |
-| `ApiClima` / `ApiMare` | Consultam a Open-Meteo com cache e novas tentativas automáticas. |
-| `Historico` / `RegistroOperacional` | Registram e persistem as operações em JSON. |
-| `Repositorio` | Carrega e salva navios e berços de cada porto em JSON. |
-
-## 📁 Estrutura do projeto
+## Estrutura
 
 ```
 .
-├── desktop/                 # Aplicativo em Tkinter
-│   ├── main.py              # Interface gráfica (App) e ponto de entrada
-│   ├── Usuarios.py          # Cadastro de usuários e hash de senhas
-│   ├── Navio.py, Berco.py…  # Uma classe por arquivo
-│   ├── configuracoes.json   # Preferências do operador
-│   ├── historico.json       # Atracações e liberações
-│   ├── info.json            # Porto de Santos
-│   ├── info_rio.json        # Porto do Rio de Janeiro
-│   ├── info_paranagua.json  # Porto de Paranaguá
-│   ├── info_suape.json      # Porto de Suape
-│   └── tests/
-├── backend/                 # API em FastAPI e MongoDB
-├── frontend/                # Site em React e TypeScript
-├── docs/                    # Diagrama de classes, marca e publicação
-├── monitoramento/           # Configuração do Prometheus e painel do Grafana
-├── compose.yaml             # Site, API e MongoDB
-└── vercel.json              # Publicação do site e da API
+├── backend/          # API em FastAPI
+├── frontend/         # Site em React e TypeScript
+├── monitoramento/    # Configuração do Prometheus e painel do Grafana
+├── docs/             # Publicação, marca e imagens
+├── desktop/          # Primeira versão, em Tkinter
+├── compose.yaml      # Ambiente completo no Docker
+└── vercel.json       # Publicação do site e da API
 ```
 
-## ⚙️ Requisitos
+## Limitações
 
-- Python **3.10+**
-- Tkinter (já vem com a maioria das instalações do Python)
-- Bibliotecas externas:
+- Os berços são de demonstração, e a profundidade dos canais é aproximada. O sistema não serve para navegação.
+- Santos e Paranaguá não oferecem uma API oficial, então os navios são lidos das páginas públicas. Se uma página mudar de formato, ficam os últimos navios importados até o leitor ser ajustado.
+- As listas não trazem todos os dados. Um navio sem capacidade informada só atraca depois que o operador a preenche.
 
-```bash
-pip install requests-cache retry-requests
-```
+## Melhorias futuras
 
-## ▶️ Como executar
+Duas ideias com inteligência artificial, que não fazem parte desta versão:
 
-Na primeira vez, crie os usuários de demonstração. As senhas são aleatórias e aparecem uma única vez no terminal:
+- **Prever quanto tempo cada navio ficará no berço**, com um modelo do Scikit-learn treinado fora do site. Ele aprenderia com operações passadas, a partir de dados como tipo de carga, quantidade e porto. A ANTAQ publica dados de atracações que podem servir para o treino, mas isso ainda precisa ser conferido.
+- **Assistente de conversa**, para responder a perguntas como "quais navios chegam amanhã?" com os dados do sistema. Usaria um modelo de linguagem externo, que normalmente cobra por uso.
 
-```bash
-cd desktop
-python Usuarios.py demo
-```
+## Origem
 
-Para criar um usuário ou trocar uma senha:
+O HarborFlow nasceu como um [app desktop em Tkinter](desktop/README.md), feito por Cauê Sobral, Gabriel Gonçalves e João Otavio para o componente curricular Programação Orientada a Objetos. A versão web foi desenvolvida depois, por [Cauê Sobral](https://github.com/cauesobral).
 
-```bash
-python Usuarios.py definir operador --porto "Porto de Santos"
-```
-
-Depois, abra o sistema:
-
-```bash
-python main.py
-```
-
-> O `usuarios.json` guarda apenas o hash das senhas (scrypt com salt) e está no `.gitignore`. Não o envie para o repositório.
-
-1. Na tela de login, informe **operador**, **senha** e o **porto** vinculado ao usuário.
-2. No **Painel geral**, confira a próxima atracação sugerida e clique em **Atracar**.
-3. Use **Avançar turno** para liberar os berços ocupados.
-4. Em **Política de Atracação**, compare a prévia da fila de cada política antes de confirmar.
-
-> Os dados de clima e maré dependem de conexão com a internet. Sem conexão, o sistema continua funcionando, mas sem os eventos de risco.
-
-
----
-
-Projeto acadêmico desenvolvido para o componente **Programação Orientada a Objetos**.
+Clima e maré: [Open-Meteo](https://open-meteo.com/), sob licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
