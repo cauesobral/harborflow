@@ -23,10 +23,23 @@ class CredenciaisEntrada(Entrada):
     recaptcha: RespostaDoRecaptcha = None
 
 
+class GoogleEntrada(Entrada):
+    credencial: SecretStr = Field(
+        min_length=1, max_length=8192, description="Token de identidade entregue pelo Google"
+    )
+    senha: SecretStr | None = Field(
+        None,
+        min_length=1,
+        max_length=SENHA_MAX,
+        description="Só para ligar ao Google uma conta que já existe com o mesmo e-mail",
+    )
+
+
 class OpcoesDeAcesso(BaseModel):
     """O que a tela de login pode oferecer, conforme a configuração da API."""
 
     recaptcha_chave: str | None = Field(description="Chave pública; nula se não for exigido")
+    google_cliente_id: str | None = Field(description="ID público; nulo se desligado")
     cadastro: bool
     recuperacao: bool
 

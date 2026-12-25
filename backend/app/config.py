@@ -19,6 +19,8 @@ class Config(BaseSettings):
     recaptcha_chave_secreta: SecretStr | None = Field(
         None, validation_alias="RECAPTCHA_CHAVE_SECRETA"
     )
+    # Sem o ID do cliente, o botão "Continuar com o Google" não aparece. Ele é público
+    google_cliente_id: str | None = Field(None, validation_alias="GOOGLE_CLIENTE_ID")
     smtp_servidor: str | None = Field(None, validation_alias="SMTP_SERVIDOR")
     smtp_porta: int = Field(465, gt=0, validation_alias="SMTP_PORTA")
     # Com usuário, a conexão usa TLS e login. Sem ele, só serve para o Mailpit local.

@@ -91,8 +91,9 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 | Rota em `/api/v1` | O que faz | Quem pode |
 | --- | --- | --- |
 | `POST /sessao` | Entrar | Todos |
+| `POST /sessao/google` | Entrar com a conta do Google | Todos |
 | `POST /sessao/visitante` | Abrir a demonstração | Todos |
-| `GET /contas/opcoes` | Saber se há cadastro, recuperação de senha e reCAPTCHA | Todos |
+| `GET /contas/opcoes` | Saber se há cadastro, recuperação de senha, reCAPTCHA e entrada com o Google | Todos |
 | `POST /contas` | Criar uma conta só para consulta | Todos |
 | `POST /contas/recuperacao`, `POST /contas/nova-senha` | Pedir o link por e-mail e trocar a senha | Todos |
 | `GET /sessao`, `DELETE /sessao` | Ver quem está conectado, sair | Conectados |
@@ -107,6 +108,8 @@ Coordenadas, profundidades e nível médio do mar de cada porto estão em `scrip
 - Com as chaves do reCAPTCHA configuradas, o login, o cadastro e o pedido de recuperação exigem a caixa "Não sou um robô". Se o Google estiver fora do ar, o login continua, protegido pelo limite de falhas, e os outros dois respondem `503`. Sem as chaves, o cadastro e a recuperação ficam desligados.
 - O link de recuperação vale por 1 hora e uma única vez, e o banco guarda só o hash do código. São no máximo três e-mails por hora para cada conta. A resposta é a mesma quando o e-mail não tem conta.
 - O e-mail do cadastro não é confirmado.
+- Com `GOOGLE_CLIENTE_ID`, o login mostra o botão do Google. A API confere a assinatura do token com as chaves públicas do Google e reconhece a pessoa pelo identificador da conta, não pelo e-mail. A primeira entrada cria uma conta `CONSULTA` sem senha.
+- Se o e-mail do Google já tiver conta no HarborFlow, `POST /sessao/google` responde `409` e pede a senha dela uma vez. Como o cadastro não confirma o e-mail, ligar as duas sem a senha deixaria entrar na conta quem tivesse cadastrado o e-mail de outra pessoa.
 - Os acessos são apagados após 90 dias. O nome digitado em uma tentativa não é gravado, porque pode ser uma senha no campo errado; fica só um código (HMAC) que permite contar as falhas.
 - `JWT_SEGREDO` assina as sessões. O valor do `compose.yaml` e do `.env.example` é público e serve apenas para desenvolvimento.
 

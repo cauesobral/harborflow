@@ -54,6 +54,15 @@ export function useEntrar() {
   })
 }
 
+/** Entra com a conta do Google. A senha só é pedida para ligá-la a uma conta que já existe. */
+export function useEntrarComGoogle() {
+  const onSuccess = useAoAbrirSessao()
+  return useMutation({
+    mutationFn: (body: Corpos['GoogleEntrada']) => ler(api.POST('/api/v1/sessao/google', { body })),
+    onSuccess,
+  })
+}
+
 /** Cria a conta e já entra nela. */
 export function useCadastrar() {
   const onSuccess = useAoAbrirSessao()

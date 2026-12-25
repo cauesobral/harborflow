@@ -24,7 +24,12 @@ beforeEach(() => {
   servidor.use(
     http.get(`${API}/sessao`, () => HttpResponse.json({ detail: '' }, { status: 401 })),
     http.get(`${API}/contas/opcoes`, () =>
-      HttpResponse.json({ recaptcha_chave: 'chave', cadastro: true, recuperacao: true }),
+      HttpResponse.json({
+        recaptcha_chave: 'chave',
+        google_cliente_id: null,
+        cadastro: true,
+        recuperacao: true,
+      }),
     ),
   )
 })
@@ -33,7 +38,12 @@ afterEach(() => vi.restoreAllMocks())
 test('sem as chaves na API, o login não mostra o que está desligado', async () => {
   servidor.use(
     http.get(`${API}/contas/opcoes`, () =>
-      HttpResponse.json({ recaptcha_chave: null, cadastro: false, recuperacao: false }),
+      HttpResponse.json({
+        recaptcha_chave: null,
+        google_cliente_id: null,
+        cadastro: false,
+        recuperacao: false,
+      }),
     ),
   )
   abrir('/cadastro') // também leva ao login

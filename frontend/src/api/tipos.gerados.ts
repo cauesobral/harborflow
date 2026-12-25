@@ -52,6 +52,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessao/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar Com Google
+         * @description Entra com a conta do Google. Na primeira vez, cria uma conta só para consulta.
+         *
+         *     Responde 409 se o e-mail já tiver conta: repita o pedido com a senha dela para ligá-la.
+         */
+        post: operations["entrar_com_google_api_v1_sessao_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessao/visitante": {
         parameters: {
             query?: never;
@@ -81,7 +103,7 @@ export interface paths {
         };
         /**
          * Ver Opcoes
-         * @description Diz se o login exige o reCAPTCHA e se há cadastro e recuperação de senha.
+         * @description Diz o que a tela de login pode oferecer e se ela exige o reCAPTCHA.
          */
         get: operations["ver_opcoes_api_v1_contas_opcoes_get"];
         put?: never;
@@ -1140,6 +1162,20 @@ export interface components {
          * @enum {string}
          */
         Fonte: "CLIMA" | "MARE";
+        /** GoogleEntrada */
+        GoogleEntrada: {
+            /**
+             * Credencial
+             * Format: password
+             * @description Token de identidade entregue pelo Google
+             */
+            credencial: string;
+            /**
+             * Senha
+             * @description Só para ligar ao Google uma conta que já existe com o mesmo e-mail
+             */
+            senha?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1297,6 +1333,11 @@ export interface components {
              * @description Chave pública; nula se não for exigido
              */
             recaptcha_chave: string | null;
+            /**
+             * Google Cliente Id
+             * @description ID público; nulo se desligado
+             */
+            google_cliente_id: string | null;
             /** Cadastro */
             cadastro: boolean;
             /** Recuperacao */
@@ -1745,6 +1786,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entrar_com_google_api_v1_sessao_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioSaida"];
+                };
             };
             /** @description Validation Error */
             422: {

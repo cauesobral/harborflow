@@ -95,7 +95,7 @@ def cliente(pronto: Database[Documento], open_meteo: OpenMeteoFalsa) -> Iterator
     with TestClient(app, base_url="https://testserver") as cliente:
         app.state.previsoes = open_meteo.servico(pronto)
         # O .env do desenvolvedor pode ligar todos
-        app.state.recaptcha = app.state.correio = app.state.fila = None
+        app.state.recaptcha = app.state.google = app.state.correio = app.state.fila = None
         yield cliente
 
 

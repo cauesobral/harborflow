@@ -6,6 +6,7 @@ import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
 import { Consulta } from '@/componentes/Estados'
 import { email, nomeDeUsuario, novaSenha } from '@/componentes/validacao'
+import { useGoogle } from './Google'
 import { useRecaptcha } from './Recaptcha'
 import { useCadastrar, useOpcoesDeAcesso, useSessao } from './sessao'
 import { ESTILO_DO_LINK, TelaDeAcesso } from './TelaDeAcesso'
@@ -23,21 +24,28 @@ export function PaginaDeCadastro() {
   if (usuario) return <Navigate to="/" replace />
   return (
     <Consulta consulta={opcoes}>
-      {({ cadastro, recaptcha_chave }) =>
-        cadastro ? <Formulario chave={recaptcha_chave} /> : <Navigate to="/login" replace />
+      {({ cadastro, recaptcha_chave, google_cliente_id }) =>
+        cadastro ? (
+          <Formulario chave={recaptcha_chave} clienteId={google_cliente_id} />
+        ) : (
+          <Navigate to="/login" replace />
+        )
       }
     </Consulta>
   )
 }
 
-function Formulario({ chave }: { chave: string | null }) {
+function Formulario({ chave, clienteId }: { chave: string | null; clienteId: string | null }) {
   const cadastrar = useCadastrar()
   const recaptcha = useRecaptcha(chave)
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(esquema),
     defaultValues: { nome_usuario: '', email: '', senha: '', confirmacao: '' },
   })
+  const google = useGoogle(clienteId)
   const { errors } = formState
+
+  if (google.ligacao) return google.ligacao
 
   return (
     <TelaDeAcesso
@@ -89,6 +97,7 @@ function Formulario({ chave }: { chave: string | null }) {
       <Botao type="submit" ocupado={cadastrar.isPending}>
         Criar conta
       </Botao>
+      {google.botao}
       <p>
         Já tem conta?{' '}
         <Link to="/login" className={ESTILO_DO_LINK}>

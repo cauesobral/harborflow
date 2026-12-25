@@ -177,6 +177,8 @@ O operador só acessa o próprio porto; o administrador acessa todos e gerencia 
 - Quem se cadastra pelo site nasce com o perfil `CONSULTA`, decisão de Cauê: só consulta até um administrador lhe dar o perfil de operador. As permissões são as do visitante (`PERFIS_DE_CONSULTA`), mas a conta tem senha e pode mudar de perfil.
 - As rotas de `/contas` são públicas. O cadastro só abre com o reCAPTCHA configurado, e a recuperação, com o reCAPTCHA e o SMTP. O site lê `GET /contas/opcoes` para saber o que mostrar, então a `main` funciona sem as chaves.
 - Se o Google cair, o login segue sem a verificação e o cadastro responde 503 (`tolerar_queda`).
+- Entrar com o Google: o botão do Google entrega um token de identidade, e `integracoes/google.py` confere a assinatura. Só usa o ID do cliente, que é público; não há chave secreta. A pessoa é reconhecida por `google_id`, nunca pelo e-mail.
+- Conta nova pelo Google nasce `CONSULTA` e com `senha_hash` nulo. Se o e-mail já tiver conta, a API responde 409 e só liga as duas com a senha dela, porque o e-mail do cadastro não é confirmado. Não troque isso por ligação automática.
 - O e-mail de recuperação é enviado antes da resposta: não use `BackgroundTasks`, que não é confiável na Vercel.
 - `usuarios.email` é opcional e não é confirmado. O link de recuperação perde a validade se o e-mail ou a senha mudarem.
 - O perfil `VISITANTE` não pode ser trocado por outro: as sessões abertas sem senha ganhariam as permissões.
@@ -259,5 +261,7 @@ Pedido seguinte de Cauê (F5), em duas partes:
 
 1. ~~Histórico em grade, com status, horários e filtros de várias opções.~~ Concluída.
 2. ~~Relatório entre datas por mensageria (RabbitMQ), com aviso no sino do cabeçalho e download.~~ Concluída e ligada em produção.
+
+F7, entrar com o Google: ~~API e site~~ concluídos; falta criar o ID do cliente e ligar em produção (`docs/publicacao.md`, seção 7).
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

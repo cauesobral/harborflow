@@ -3,7 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, Response, status
 
-from app.dependencias import Contas, OrigemDaRequisicao, Robos, Sessoes
+from app.dependencias import Contas, EntradaPeloGoogle, OrigemDaRequisicao, Robos, Sessoes
 from app.esquemas.usuarios import (
     ContaEntrada,
     NovaSenhaEntrada,
@@ -17,10 +17,11 @@ rotas = APIRouter(prefix="/contas", tags=["contas"])
 
 
 @rotas.get("/opcoes")
-def ver_opcoes(contas: Contas, robos: Robos) -> OpcoesDeAcesso:
-    """Diz se o login exige o reCAPTCHA e se há cadastro e recuperação de senha."""
+def ver_opcoes(contas: Contas, robos: Robos, google: EntradaPeloGoogle) -> OpcoesDeAcesso:
+    """Diz o que a tela de login pode oferecer e se ela exige o reCAPTCHA."""
     return OpcoesDeAcesso(
         recaptcha_chave=robos.chave_do_site,
+        google_cliente_id=google.cliente_id,
         cadastro=contas.aceita_cadastro,
         recuperacao=contas.aceita_recuperacao,
     )

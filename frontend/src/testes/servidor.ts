@@ -123,7 +123,12 @@ export function painel(campos: Partial<Painel> = {}): Painel {
 export const servidor = setupServer(
   http.get(`${API}/sessao`, () => HttpResponse.json(marina)),
   http.get(`${API}/contas/opcoes`, () =>
-    HttpResponse.json({ recaptcha_chave: null, cadastro: false, recuperacao: false }),
+    HttpResponse.json({
+      recaptcha_chave: null,
+      google_cliente_id: null,
+      cadastro: false,
+      recuperacao: false,
+    }),
   ),
   http.get(`${API}/portos`, () => HttpResponse.json([santos])),
   http.get(`${API}/relatorios`, () => HttpResponse.json({ disponivel: false, relatorios: [] })),

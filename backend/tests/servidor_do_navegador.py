@@ -14,6 +14,7 @@ from app import main as api
 from app.banco import criar_cliente
 from app.config import Config
 from app.dominio.usuario import Perfil
+from app.integracoes.google import IdentidadeDoGoogle
 from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.usuarios import ServicoDeUsuarios
@@ -25,10 +26,20 @@ DESKTOP = Path(__file__).parents[2] / "desktop"
 SENHA_DO_ADMIN = "senha-so-dos-testes"
 
 
+class BotaoDoGoogleFalso:
+    """Aceita o próprio e-mail como credencial, no lugar do token assinado pelo Google."""
+
+    cliente_id = "cliente-de-teste"
+
+    def identificar(self, credencial: str) -> IdentidadeDoGoogle:
+        return IdentidadeDoGoogle(id=credencial, email=credencial)
+
+
 def main() -> None:
     os.environ["MONGODB_BANCO"] = BANCO
     os.environ["RECAPTCHA_CHAVE_DO_SITE"] = "chave-do-site"
     os.environ["RECAPTCHA_CHAVE_SECRETA"] = "chave-secreta"
+    os.environ["GOOGLE_CLIENTE_ID"] = "cliente-de-teste"
     os.environ["VERCEL"] = "1"  # sem consumidor ligado, a própria API gera os relatórios
     agora = datetime.now(UTC)
     with criar_cliente(Config()) as cliente:
@@ -36,7 +47,9 @@ def main() -> None:
         banco = cliente[BANCO]
         importar(banco, DESKTOP, agora)
         usuarios = ServicoDeUsuarios(RepositorioDeUsuarios(banco), RepositorioDePortos(banco))
-        usuarios.criar("admin", SENHA_DO_ADMIN, Perfil.ADMINISTRADOR, None, agora)
+        usuarios.criar(
+            "admin", SENHA_DO_ADMIN, Perfil.ADMINISTRADOR, None, agora, email="admin@example.com"
+        )
         usuarios.criar("visitante", SENHA_DO_ADMIN, Perfil.VISITANTE, None, agora)
 
     open_meteo = OpenMeteoFalsa()
@@ -48,6 +61,7 @@ def main() -> None:
         return servico.responder(pedido)
 
     api.criar_cliente_http = lambda: httpx2.Client(transport=httpx2.MockTransport(responder))
+    api.criar_google = lambda _: BotaoDoGoogleFalso()
     api.criar_fila = lambda _: FilaFalsa()
     api.criar_correio = lambda _: CorreioFalso()
     uvicorn.run(api.app, port=8001, log_level="warning")

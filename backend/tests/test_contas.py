@@ -50,6 +50,7 @@ def marina(pronto: Database[Documento]) -> ObjectId:
 def test_sem_as_chaves_so_o_login_funciona(cliente: TestClient) -> None:
     assert cliente.get("/api/v1/contas/opcoes").json() == {
         "recaptcha_chave": None,
+        "google_cliente_id": None,
         "cadastro": False,
         "recuperacao": False,
     }
@@ -61,6 +62,7 @@ def test_sem_as_chaves_so_o_login_funciona(cliente: TestClient) -> None:
 def test_opcoes_com_as_chaves(cliente: TestClient, correio: CorreioFalso) -> None:
     assert cliente.get("/api/v1/contas/opcoes").json() == {
         "recaptcha_chave": "chave-do-site",
+        "google_cliente_id": None,
         "cadastro": True,
         "recuperacao": True,
     }

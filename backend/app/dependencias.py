@@ -19,6 +19,7 @@ from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.servicos.bercos import ServicoDeBercos
 from app.servicos.contas import ServicoDeContas
 from app.servicos.erros import NaoEncontrado, SemPermissao
+from app.servicos.google import ServicoDoGoogle
 from app.servicos.operacao import ServicoDeOperacao
 from app.servicos.relatorios import ServicoDeRelatorios
 from app.servicos.robos import ProtecaoContraRobos
@@ -107,6 +108,15 @@ def obter_servico_de_contas(
     )
 
 
+def obter_servico_do_google(
+    banco: Banco, usuarios: Usuarios, sessoes: Sessoes, request: Request
+) -> ServicoDoGoogle:
+    return ServicoDoGoogle(
+        request.app.state.google, RepositorioDeUsuarios(banco), usuarios, sessoes
+    )
+
+
+EntradaPeloGoogle = Annotated[ServicoDoGoogle, Depends(obter_servico_do_google)]
 Contas = Annotated[ServicoDeContas, Depends(obter_servico_de_contas)]
 
 

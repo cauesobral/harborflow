@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { z } from 'zod'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
+import { useGoogle } from './Google'
 import { useRecaptcha } from './Recaptcha'
 import { useEntrar, useOpcoesDeAcesso, useSessao } from './sessao'
 import { ESTILO_DO_LINK, TelaDeAcesso } from './TelaDeAcesso'
@@ -18,6 +19,7 @@ export function PaginaDeLogin() {
   const entrar = useEntrar()
   const opcoes = useOpcoesDeAcesso()
   const recaptcha = useRecaptcha(opcoes.data?.recaptcha_chave)
+  const google = useGoogle(opcoes.data?.google_cliente_id)
   const destino = useLocation().state as { de?: string } | null
   const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(esquema),
@@ -25,6 +27,7 @@ export function PaginaDeLogin() {
   })
 
   if (usuario) return <Navigate to={destino?.de ?? '/'} replace />
+  if (google.ligacao) return google.ligacao
 
   return (
     <TelaDeAcesso
@@ -62,6 +65,7 @@ export function PaginaDeLogin() {
       <Botao type="submit" ocupado={entrar.isPending || opcoes.isPending}>
         Entrar
       </Botao>
+      {google.botao}
       {opcoes.data?.cadastro && (
         <p>
           Ainda não tem conta?{' '}

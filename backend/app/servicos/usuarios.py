@@ -28,17 +28,20 @@ class ServicoDeUsuarios:
     def criar(
         self,
         nome: str,
-        senha: str,
+        senha: str | None,
         perfil: Perfil,
         porto_id: str | None,
         agora: datetime,
         *,
         email: str | None = None,
+        google_id: str | None = None,
     ) -> Documento:
+        """Sem senha, a conta só entra com o Google, até a pessoa definir uma pela recuperação."""
         nome_usuario = normalizar_nome(nome)
         usuario = {
             "nome_usuario": nome_usuario,
             "email": email,
+            "google_id": google_id,
             **self._senha(senha, agora),
             "perfil": perfil,
             "porto_id": self._porto_do_perfil(perfil, porto_id),
@@ -111,6 +114,9 @@ class ServicoDeUsuarios:
         return porto_id
 
     @staticmethod
-    def _senha(senha: str, agora: datetime) -> Documento:
+    def _senha(senha: str | None, agora: datetime) -> Documento:
         # Sem frações: a emissão do JWT só tem segundos, e as duas datas são comparadas
-        return {"senha_hash": gerar_hash(senha), "senha_definida_em": agora.replace(microsecond=0)}
+        return {
+            "senha_hash": gerar_hash(senha) if senha is not None else None,
+            "senha_definida_em": agora.replace(microsecond=0),
+        }

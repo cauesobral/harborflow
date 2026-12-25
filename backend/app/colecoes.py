@@ -213,14 +213,15 @@ USUARIO = objeto(
     {
         "nome_usuario": TEXTO,
         "email": ou_nulo(TEXTO),
-        "senha_hash": TEXTO,
+        "google_id": ou_nulo(TEXTO),
+        "senha_hash": ou_nulo(TEXTO),  # nulo em quem só entra com o Google
         "senha_definida_em": DATA,
         "perfil": {"enum": list(Perfil)},
         "porto_id": ou_nulo(TEXTO),
         "ativo": BOOLEANO,
         "criado_em": DATA,
     },
-    opcionais=("email",),  # as contas anteriores ao cadastro pelo site não têm
+    opcionais=("email", "google_id"),  # as contas mais antigas não têm
 ) | {
     "anyOf": [
         {"properties": {"perfil": {"enum": [Perfil.ADMINISTRADOR, *PERFIS_DE_CONSULTA]}}},
@@ -315,6 +316,12 @@ COLECOES: dict[str, tuple[dict[str, Any], list[IndexModel]]] = {
                 unique=True,
                 # Várias contas podem não ter e-mail
                 partialFilterExpression={"email": {"$type": "string"}},
+            ),
+            IndexModel(
+                "google_id",
+                name="google_unico",
+                unique=True,
+                partialFilterExpression={"google_id": {"$type": "string"}},
             ),
         ],
     ),

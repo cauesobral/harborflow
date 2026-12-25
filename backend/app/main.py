@@ -7,6 +7,7 @@ from app.banco import criar_cliente
 from app.config import Config
 from app.integracoes.correio import criar_correio
 from app.integracoes.fila import criar_fila
+from app.integracoes.google import criar_google
 from app.integracoes.open_meteo import OpenMeteo, criar_cliente_http
 from app.integracoes.recaptcha import criar_recaptcha
 from app.repositorios.previsoes import RepositorioDePrevisoes
@@ -24,6 +25,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         app.state.banco = banco
         app.state.previsoes = ServicoDePrevisao(RepositorioDePrevisoes(banco), OpenMeteo(http))
         app.state.recaptcha = criar_recaptcha(config, http)
+        app.state.google = criar_google(config)
         app.state.correio = criar_correio(config)
         app.state.fila = criar_fila(config)
         yield

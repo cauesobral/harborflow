@@ -10,7 +10,7 @@ dependencies = [
     "pika",
     "pwdlib[argon2]",
     "pydantic-settings",
-    "pyjwt",
+    "pyjwt[crypto]",
     "pymongo",
     "tzdata ; sys_platform == 'win32'",
     "uvicorn",

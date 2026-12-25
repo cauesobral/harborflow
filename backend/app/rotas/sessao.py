@@ -3,8 +3,15 @@ from typing import Any
 
 from fastapi import APIRouter, Response, status
 
-from app.dependencias import COOKIE_DA_SESSAO, OrigemDaRequisicao, Robos, Sessoes, UsuarioAtual
-from app.esquemas.usuarios import CredenciaisEntrada, UsuarioSaida
+from app.dependencias import (
+    COOKIE_DA_SESSAO,
+    EntradaPeloGoogle,
+    OrigemDaRequisicao,
+    Robos,
+    Sessoes,
+    UsuarioAtual,
+)
+from app.esquemas.usuarios import CredenciaisEntrada, GoogleEntrada, UsuarioSaida
 from app.seguranca import DURACAO_DA_SESSAO
 
 # Strict: o navegador não envia o cookie em pedidos vindos de outros sites (CSRF).
@@ -34,6 +41,27 @@ def entrar(
     usuario, token = sessoes.entrar(
         credenciais.nome_usuario,
         credenciais.senha.get_secret_value(),
+        origem,
+        datetime.now(UTC),
+    )
+    gravar_cookie(resposta, token)
+    return usuario
+
+
+@rotas.post("/google", response_model=UsuarioSaida)
+def entrar_com_google(
+    entrada: GoogleEntrada,
+    google: EntradaPeloGoogle,
+    origem: OrigemDaRequisicao,
+    resposta: Response,
+) -> Any:
+    """Entra com a conta do Google. Na primeira vez, cria uma conta só para consulta.
+
+    Responde 409 se o e-mail já tiver conta: repita o pedido com a senha dela para ligá-la.
+    """
+    usuario, token = google.entrar(
+        entrada.credencial.get_secret_value(),
+        entrada.senha.get_secret_value() if entrada.senha else None,
         origem,
         datetime.now(UTC),
     )
