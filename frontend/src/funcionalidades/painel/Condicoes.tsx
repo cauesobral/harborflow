@@ -1,7 +1,20 @@
+import { t } from 'i18next'
+import { Trans } from 'react-i18next'
+import { Link } from 'react-router'
 import type { Painel } from '@/api/cliente'
-import { CARGAS, decimal, metros, metrosExatos, momento } from '@/componentes/formatos'
+import {
+  decimal,
+  enumerar,
+  metros,
+  metrosExatos,
+  momento,
+  nomeDaCarga,
+} from '@/componentes/formatos'
 
-const ALERTA = { BAIXO: '', MEDIO: 'Atenção', ALTO: 'Alerta' } as const
+function alertaDaMare(nivel: 'BAIXO' | 'MEDIO' | 'ALTO'): string {
+  if (nivel === 'BAIXO') return ''
+  return nivel === 'MEDIO' ? t('condicoes.atencao') : t('condicoes.alerta')
+}
 
 export function Condicoes({ painel }: { painel: Painel }) {
   const { clima, mare, porto } = painel
@@ -10,43 +23,54 @@ export function Condicoes({ painel }: { painel: Painel }) {
     .sort((a, b) => a.localeCompare(b))
 
   return (
-    <section aria-label="Condições do porto" className="mx-auto max-w-7xl px-5 py-6">
+    <section aria-label={t('condicoes.titulo')} className="mx-auto max-w-7xl px-5 py-6">
       <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         <Medida
-          nome="Maré"
+          nome={t('condicoes.mare')}
           valor={mare && metrosExatos(mare.altura_m)}
-          alerta={mare ? ALERTA[mare.nivel] : ''}
-          nota={`alerta abaixo de ${metros(porto.limites.mare_minima_m)}`}
+          alerta={mare ? alertaDaMare(mare.nivel) : ''}
+          nota={t('condicoes.notaDaMare', { limite: metros(porto.limites.mare_minima_m) })}
         />
         <Medida
-          nome="Maior calado que passa"
+          nome={t('condicoes.maiorCalado')}
           valor={mare && metros(mare.calado_maximo_m)}
-          nota={mare ? `com ${metrosExatos(mare.profundidade_disponivel_m)} de profundidade` : ''}
+          nota={
+            mare
+              ? t('condicoes.notaDoCalado', {
+                  profundidade: metrosExatos(mare.profundidade_disponivel_m),
+                })
+              : ''
+          }
         />
         <Medida
-          nome="Vento"
+          nome={t('geral.vento')}
           valor={clima && `${decimal(clima.vento_ms)} m/s`}
-          alerta={clima && clima.vento_ms >= porto.limites.vento_critico_ms ? 'Alerta' : ''}
-          nota={`limite do porto: ${decimal(porto.limites.vento_critico_ms)} m/s`}
+          alerta={
+            clima && clima.vento_ms >= porto.limites.vento_critico_ms ? t('condicoes.alerta') : ''
+          }
+          nota={t('condicoes.notaDoVento', { limite: decimal(porto.limites.vento_critico_ms) })}
         />
         <Medida
-          nome="Chuva"
+          nome={t('geral.chuva')}
           valor={clima && `${decimal(clima.chuva_mm)} mm`}
-          alerta={clima && clima.cargas_paradas.length > 0 ? 'Alerta' : ''}
+          alerta={clima && clima.cargas_paradas.length > 0 ? t('condicoes.alerta') : ''}
           nota={
             clima && clima.cargas_paradas.length > 0
-              ? `operação parada: ${clima.cargas_paradas.map((c) => CARGAS[c].toLowerCase()).join(', ')}`
-              : `granel sólido para com ${decimal(porto.limites.chuva_critica_mm)} mm`
+              ? t('condicoes.operacaoParada', {
+                  cargas: enumerar(clima.cargas_paradas.map((c) => nomeDaCarga(c).toLowerCase())),
+                })
+              : t('condicoes.notaDaChuva', { limite: decimal(porto.limites.chuva_critica_mm) })
           }
         />
       </dl>
       <p className="mt-4 text-sm text-suave">
-        {consultas[0] && `Previsão obtida em ${momento(consultas[0])}. `}
-        Dados da{' '}
-        <a className="underline" href="https://open-meteo.com/">
-          Open-Meteo
-        </a>
-        , apenas para demonstração.
+        {consultas[0] && `${t('condicoes.obtidaEm', { momento: momento(consultas[0]) })} `}
+        <Trans
+          i18nKey="condicoes.fonte"
+          components={{
+            fonte: <Link className="underline" to="https://open-meteo.com/" />,
+          }}
+        />
       </p>
     </section>
   )
@@ -59,9 +83,13 @@ function Medida({ nome, valor, nota, alerta }: MedidaProps) {
     <div>
       <dt className="text-suave">{nome}</dt>
       <dd>
-        <span className="font-bold font-titulo text-2xl">{valor ?? 'Não avaliado'}</span>
+        <span className="font-bold font-titulo text-2xl">
+          {valor ?? t('condicoes.naoAvaliado')}
+        </span>
         {alerta && <span className="ml-2 font-semibold text-erro">{alerta}</span>}
-        <span className="block text-sm text-suave">{valor ? nota : 'previsão indisponível'}</span>
+        <span className="block text-sm text-suave">
+          {valor ? nota : t('condicoes.indisponivel')}
+        </span>
       </dd>
     </div>
   )

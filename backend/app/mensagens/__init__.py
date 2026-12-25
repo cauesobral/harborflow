@@ -1,0 +1,51 @@
+"""As mensagens da API no idioma da tela.
+
+O código guarda a mensagem em português, que também é a chave das traduções. O que muda a cada
+erro, como o nome de um navio, fica em `{chaves}` e nunca é traduzido.
+"""
+
+from collections.abc import Mapping
+from typing import Annotated
+
+from fastapi import Depends, Header
+
+from app.mensagens.chines import CHINES
+from app.mensagens.ingles import INGLES
+
+TRADUCOES: dict[str, Mapping[str, str]] = {"en": INGLES, "zh": CHINES}
+
+
+def idioma_pedido(aceitos: str | None) -> str | None:
+    """O idioma do cabeçalho Accept-Language, ou None para o português.
+
+    O site manda um só. Nos navegadores que mandam uma lista, vale o primeiro.
+    """
+    primeiro = (aceitos or "").split(",")[0].split(";")[0]
+    codigo = primeiro.split("-")[0].strip().lower()
+    return codigo if codigo in TRADUCOES else None
+
+
+def _idioma_do_cabecalho(
+    accept_language: Annotated[str | None, Header(include_in_schema=False)] = None,
+) -> str | None:
+    return idioma_pedido(accept_language)
+
+
+IdiomaPedido = Annotated[str | None, Depends(_idioma_do_cabecalho)]
+
+
+def traduzir(
+    mensagem: str, idioma: str | None = None, valores: Mapping[str, object] | None = None
+) -> str:
+    """Sem tradução, a mensagem sai em português: é melhor do que não explicar o erro."""
+    textos = TRADUCOES.get(idioma or "", {})
+    if not valores:
+        return textos.get(mensagem, mensagem)
+    # Uma tupla traz nomes do próprio sistema, como os dos órgãos, que também são traduzidos
+    prontos = {
+        nome: ", ".join(textos.get(item, item) for item in valor)
+        if isinstance(valor, tuple)
+        else valor
+        for nome, valor in valores.items()
+    }
+    return textos.get(mensagem, mensagem).format(**prontos)

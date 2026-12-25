@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { t } from 'i18next'
 import { useState } from 'react'
 import { api, ler, type Usuario } from '@/api/cliente'
 import { usePortos } from '@/app/porto'
@@ -6,7 +7,7 @@ import { Botao } from '@/componentes/Botao'
 import { Consulta } from '@/componentes/Estados'
 import { momento } from '@/componentes/formatos'
 import { Tabela } from '@/componentes/Tabela'
-import { CHAVE_DOS_USUARIOS, FormularioDeUsuario, PERFIS } from './FormularioDeUsuario'
+import { CHAVE_DOS_USUARIOS, FormularioDeUsuario, nomeDoPerfil } from './FormularioDeUsuario'
 
 export function Usuarios() {
   const usuarios = useQuery({
@@ -19,37 +20,37 @@ export function Usuarios() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-suave">
-          Quem se cadastra pelo site só consulta, até você trocar o perfil para operador e escolher
-          o porto. O administrador acessa todos os portos e gerencia os cadastros.
-        </p>
-        <Botao onClick={() => setJanela({})}>Criar usuário</Botao>
+        <p className="max-w-prose text-suave">{t('usuarios.descricao')}</p>
+        <Botao onClick={() => setJanela({})}>{t('usuario.criar')}</Botao>
       </div>
       <Consulta consulta={usuarios}>
         {(lista) => (
           <Tabela
-            legenda="Usuários"
+            legenda={t('administracao.secoes.usuarios')}
             itens={lista}
             chave={(usuario) => usuario.id}
             colunas={[
-              { nome: 'Usuário', valor: (u) => u.nome_usuario },
-              { nome: 'E-mail', valor: (u) => u.email ?? '—' },
-              { nome: 'Perfil', valor: (u) => PERFIS[u.perfil] },
+              { nome: t('acessos.usuario'), valor: (u) => u.nome_usuario },
+              { nome: t('conta.email'), valor: (u) => u.email ?? '—' },
+              { nome: t('usuario.perfil'), valor: (u) => nomeDoPerfil(u.perfil) },
               {
-                nome: 'Porto',
-                valor: (u) => portos.find((p) => p.id === u.porto_id)?.nome ?? 'Todos',
+                nome: t('geral.porto'),
+                valor: (u) => portos.find((p) => p.id === u.porto_id)?.nome ?? t('geral.todos'),
               },
-              { nome: 'Situação', valor: (u) => (u.ativo ? 'Ativo' : 'Desativado') },
-              { nome: 'Criado em', valor: (u) => momento(u.criado_em) },
+              {
+                nome: t('geral.situacao'),
+                valor: (u) => (u.ativo ? t('usuarios.ativo') : t('usuarios.desativado')),
+              },
+              { nome: t('usuarios.criadoEm'), valor: (u) => momento(u.criado_em) },
             ]}
             acoes={(usuario) => (
               <Botao
                 variante="secundario"
                 tamanho="pequeno"
-                aria-label={`Editar ${usuario.nome_usuario}`}
+                aria-label={t('geral.editarItem', { nome: usuario.nome_usuario })}
                 onClick={() => setJanela({ usuario })}
               >
-                Editar
+                {t('geral.editar')}
               </Botao>
             )}
           />

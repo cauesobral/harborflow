@@ -1,17 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation } from 'react-router'
 import { z } from 'zod'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
+import { erro, informeSenha } from '@/componentes/validacao'
 import { useGoogle } from './Google'
 import { useRecaptcha } from './Recaptcha'
 import { useEntrar, useOpcoesDeAcesso, useSessao } from './sessao'
 import { ESTILO_DO_LINK, TelaDeAcesso } from './TelaDeAcesso'
 
 const esquema = z.object({
-  nome_usuario: z.string().trim().min(1, 'Informe o usuário.'),
-  senha: z.string().min(1, 'Informe a senha.'),
+  nome_usuario: z.string().trim().min(1, erro('acesso.informeUsuario')),
+  senha: informeSenha,
 })
 
 export function PaginaDeLogin() {
@@ -31,7 +33,7 @@ export function PaginaDeLogin() {
 
   return (
     <TelaDeAcesso
-      titulo="Entrar"
+      titulo={t('acesso.entrar')}
       aoEnviar={handleSubmit((credenciais) =>
         recaptcha.comResposta((resposta) =>
           entrar.mutate(
@@ -42,14 +44,14 @@ export function PaginaDeLogin() {
       )}
     >
       <Campo
-        rotulo="Usuário"
+        rotulo={t('conta.nomeDeUsuarioCurto')}
         autoComplete="username"
         autoCapitalize="none"
         erro={formState.errors.nome_usuario?.message}
         {...register('nome_usuario')}
       />
       <Campo
-        rotulo="Senha"
+        rotulo={t('conta.senha')}
         type="password"
         autoComplete="current-password"
         erro={formState.errors.senha?.message}
@@ -57,31 +59,31 @@ export function PaginaDeLogin() {
       />
       {opcoes.data?.recuperacao && (
         <Link to="/esqueci-a-senha" className={`justify-self-start ${ESTILO_DO_LINK}`}>
-          Esqueci a senha
+          {t('acesso.esqueci')}
         </Link>
       )}
       {recaptcha.caixa}
       <MensagemDeErro>{entrar.error?.message ?? opcoes.error?.message}</MensagemDeErro>
       <Botao type="submit" ocupado={entrar.isPending || opcoes.isPending}>
-        Entrar
+        {t('acesso.entrar')}
       </Botao>
       {google.botao}
       {opcoes.data?.cadastro && (
         <p>
-          Ainda não tem conta?{' '}
+          {t('acesso.semConta')}{' '}
           <Link to="/cadastro" className={ESTILO_DO_LINK}>
-            Criar nova conta
+            {t('acesso.criarNova')}
           </Link>
         </p>
       )}
       <div className="mt-2 grid gap-2 border-linha border-t pt-5">
-        <p className="text-suave">Só quer conhecer o sistema? Entre sem senha, para consulta.</p>
+        <p className="text-suave">{t('acesso.soConhecer')}</p>
         <Botao
           variante="secundario"
           ocupado={entrar.isPending}
           onClick={() => entrar.mutate(undefined)}
         >
-          Ver demonstração
+          {t('acesso.demonstracao')}
         </Botao>
       </div>
     </TelaDeAcesso>

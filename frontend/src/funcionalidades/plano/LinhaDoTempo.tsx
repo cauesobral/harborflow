@@ -1,11 +1,15 @@
+import { t } from 'i18next'
 import type { Plano } from '@/api/cliente'
 import { momento, nomeDoBerco } from '@/componentes/formatos'
+import { porIdioma } from '@/idiomas'
 
 const HORA = 3_600_000
 const DIA = 24 * HORA
 const PIXELS_POR_HORA = 5
 const COLUNA_DOS_BERCOS = 156
-const dia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+const diaEMes = porIdioma(
+  (formato) => new Intl.DateTimeFormat(formato, { day: '2-digit', month: '2-digit' }),
+)
 
 /** Uma linha por berço. A tabela abaixo dela traz os mesmos dados em texto. */
 export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: string }) {
@@ -20,16 +24,18 @@ export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: str
   return (
     <div>
       <p className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-suave">
-        <Legenda estilo={ATRACADO} texto="Atracado" />
-        <Legenda estilo={PREVISTO} texto="Previsto" />
-        {destaque && <Legenda estilo={`${PREVISTO} ${DESTACADO}`} texto="Navio simulado" />}
+        <Legenda estilo={ATRACADO} texto={t('situacoes.ATRACADA')} />
+        <Legenda estilo={PREVISTO} texto={t('plano.previsto')} />
+        {destaque && (
+          <Legenda estilo={`${PREVISTO} ${DESTACADO}`} texto={t('plano.navioSimulado')} />
+        )}
         <span className="flex items-center gap-2">
           <span className="h-4 w-0.75 bg-laranja" />
-          Agora
+          {t('plano.agora')}
         </span>
       </p>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a região rola na horizontal pelo teclado */}
-      <section aria-label="Linha do tempo dos berços" tabIndex={0} className="overflow-x-auto">
+      <section aria-label={t('plano.linhaDoTempo')} tabIndex={0} className="overflow-x-auto">
         <div aria-hidden="true" className="relative" style={{ width: x(comeco + dias * DIA) }}>
           <div className="h-7 text-sm text-suave">
             {Array.from({ length: dias }, (_, i) => comeco + i * DIA).map((inicio) => (
@@ -38,7 +44,7 @@ export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: str
                 className="absolute inset-y-0 border-linha border-l pl-1.5"
                 style={{ left: x(inicio) }}
               >
-                {dia.format(inicio)}
+                {diaEMes().format(inicio)}
               </span>
             ))}
           </div>
@@ -57,7 +63,7 @@ export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: str
                   className="absolute inset-y-0 flex items-center pl-1.5 text-sm text-suave"
                   style={{ left: COLUNA_DOS_BERCOS }}
                 >
-                  Em manutenção
+                  {t('geral.emManutencao')}
                 </span>
               )}
               {berco.ocupacoes.map(({ escala_id, navio, inicio, fim, atracado }) => {
@@ -66,7 +72,11 @@ export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: str
                 return (
                   <span
                     key={escala_id}
-                    title={`${navio}: ${inicio ? `de ${momento(inicio)} ` : ''}até ${momento(fim)}`}
+                    title={
+                      inicio
+                        ? t('plano.de', { navio, inicio: momento(inicio), fim: momento(fim) })
+                        : t('plano.ate', { navio, fim: momento(fim) })
+                    }
                     className={`absolute inset-y-1.5 truncate rounded-sm px-1.5 text-sm/8 ${atracado ? ATRACADO : PREVISTO} ${escala_id === destaque ? DESTACADO : ''}`}
                     style={{ left: esquerda, width: Math.max(x(Date.parse(fim)) - esquerda, 4) }}
                   >

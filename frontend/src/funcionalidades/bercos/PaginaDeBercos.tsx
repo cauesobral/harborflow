@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { useState } from 'react'
 import { api, type Berco, ler } from '@/api/cliente'
 import { useOperacao, usePorto } from '@/app/porto'
@@ -5,7 +6,7 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Confirmacao } from '@/componentes/Dialogo'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { CARGAS, comprimento, metros } from '@/componentes/formatos'
+import { comprimento, metros, nomeDaCarga } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
 import { usePainel } from '@/funcionalidades/movimentacao/consultas'
@@ -28,52 +29,55 @@ export function PaginaDeBercos() {
 
   return (
     <Pagina
-      titulo="Berços"
-      descricao={`Cadastro do ${porto.nome}. Um berço em manutenção não recebe navios.`}
-      acao={<Botao onClick={() => setJanela({ tipo: 'criar' })}>Cadastrar berço</Botao>}
+      titulo={t('menu.bercos')}
+      descricao={t('bercos.descricao', { porto: porto.nome })}
+      acao={<Botao onClick={() => setJanela({ tipo: 'criar' })}>{t('bercos.cadastrar')}</Botao>}
     >
       <Consulta consulta={painel}>
         {({ bercos }) =>
           bercos.length === 0 ? (
-            <Vazio>Nenhum berço cadastrado. Sem berços, nenhum navio pode atracar.</Vazio>
+            <Vazio>{t('bercos.vazio')}</Vazio>
           ) : (
             <Tabela
-              legenda="Berços do porto"
+              legenda={t('bercos.legenda')}
               itens={bercos}
               chave={(berco) => berco.id}
               colunas={[
-                { nome: 'Berço', valor: (b) => b.identificador },
-                { nome: 'Navios até', valor: (b) => comprimento(b.comprimento_max_m ?? null) },
+                { nome: t('geral.berco'), valor: (b) => b.identificador },
                 {
-                  nome: 'Calado até',
-                  valor: (b) => (b.calado_max_m ? metros(b.calado_max_m) : 'O do canal'),
+                  nome: t('bercos.naviosAte'),
+                  valor: (b) => comprimento(b.comprimento_max_m ?? null),
                 },
                 {
-                  nome: 'Cargas',
-                  valor: (b) => b.tipos_carga.map((tipo) => CARGAS[tipo]).join(', '),
+                  nome: t('bercos.caladoAte'),
+                  valor: (b) => (b.calado_max_m ? metros(b.calado_max_m) : t('bercos.oDoCanal')),
                 },
-                { nome: 'Situação', valor: situacao },
+                {
+                  nome: t('bercos.cargas'),
+                  valor: (b) => b.tipos_carga.map((tipo) => nomeDaCarga(tipo)).join(', '),
+                },
+                { nome: t('geral.situacao'), valor: situacao },
               ]}
               acoes={(berco) => (
                 <>
                   <Botao
                     variante="secundario"
                     tamanho="pequeno"
-                    aria-label={`Editar ${berco.identificador}`}
+                    aria-label={t('geral.editarItem', { nome: berco.identificador })}
                     onClick={() => setJanela({ tipo: 'editar', berco })}
                   >
-                    Editar
+                    {t('geral.editar')}
                   </Botao>
                   <Botao
                     variante="secundario"
                     tamanho="pequeno"
-                    aria-label={`Excluir ${berco.identificador}`}
+                    aria-label={t('bercos.excluirBerco', { nome: berco.identificador })}
                     onClick={() => {
                       excluir.reset()
                       setJanela({ tipo: 'excluir', berco })
                     }}
                   >
-                    Excluir
+                    {t('bercos.excluir')}
                   </Botao>
                 </>
               )}
@@ -90,8 +94,8 @@ export function PaginaDeBercos() {
       )}
       {janela?.tipo === 'excluir' && (
         <Confirmacao
-          titulo={`Excluir o ${janela.berco.identificador}?`}
-          acao="Excluir berço"
+          titulo={t('bercos.excluirTitulo', { nome: janela.berco.identificador })}
+          acao={t('bercos.excluirAcao')}
           perigo
           ocupado={excluir.isPending}
           erro={excluir.error?.message}
@@ -100,13 +104,12 @@ export function PaginaDeBercos() {
             excluir.mutate(janela.berco.id, {
               onSuccess: () => {
                 setJanela(null)
-                avisar(`${janela.berco.identificador} excluído.`)
+                avisar(t('bercos.excluido', { nome: janela.berco.identificador }))
               },
             })
           }
         >
-          Isso não pode ser desfeito. Só é possível excluir um berço que nunca recebeu navios; para
-          os outros, use a manutenção.
+          {t('bercos.excluirAviso')}
         </Confirmacao>
       )}
     </Pagina>
@@ -114,7 +117,7 @@ export function PaginaDeBercos() {
 }
 
 function situacao({ escala, ocupado_por, em_manutencao }: Berco): string {
-  if (ocupado_por && !escala) return `Ocupado por ${ocupado_por}`
-  if (escala) return `Ocupado por ${escala.navio.nome}`
-  return em_manutencao ? 'Em manutenção' : 'Livre'
+  if (ocupado_por && !escala) return t('bercos.ocupadoPor', { navio: ocupado_por })
+  if (escala) return t('bercos.ocupadoPor', { navio: escala.navio.nome })
+  return em_manutencao ? t('geral.emManutencao') : t('geral.livre')
 }

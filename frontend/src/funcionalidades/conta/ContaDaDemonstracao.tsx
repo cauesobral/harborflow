@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { Link } from 'react-router'
 import { estiloDeBotao } from '@/componentes/Botao'
 import { useOpcoesDeAcesso } from '@/funcionalidades/sessao/sessao'
@@ -8,12 +9,12 @@ export function ContaDaDemonstracao() {
   return (
     <>
       <p>
-        Todos os visitantes usam esta mesma conta, por isso ela não pode ser alterada nem excluída.
-        {opcoes?.cadastro && ' Com uma conta só sua, você pode mudar a imagem, os dados e a senha.'}
+        {t('conta.demonstracao')}
+        {opcoes?.cadastro && ` ${t('conta.demonstracaoCadastro')}`}
       </p>
       {opcoes?.cadastro && (
         <Link to="/cadastro" className={`mt-4 ${estiloDeBotao()}`}>
-          Criar minha conta
+          {t('conta.criarMinha')}
         </Link>
       )}
     </>

@@ -71,7 +71,7 @@ class ServicoDeRelatorios:
         # Conta depois de gravar: assim, pedidos simultâneos não passam do limite
         if excesso := self._excesso(solicitante, agora):
             self._relatorios.descartar(relatorio["_id"])
-            raise MuitasTentativas(excesso)
+            raise excesso
         try:
             self._fila.publicar(str(relatorio["_id"]))
         except FalhaNaFila as erro:
@@ -80,19 +80,24 @@ class ServicoDeRelatorios:
             raise Indisponivel("Não foi possível pedir o relatório. Tente mais tarde.") from erro
         return relatorio
 
-    def _excesso(self, solicitante: Solicitante, agora: datetime) -> str | None:
-        """O motivo para recusar o pedido que acabou de ser gravado, ou None."""
+    def _excesso(self, solicitante: Solicitante, agora: datetime) -> MuitasTentativas | None:
+        """O erro para recusar o pedido que acabou de ser gravado, ou None."""
         if solicitante.visita:
             if self._relatorios.contar(solicitante) > PEDIDOS_POR_VISITA:
-                return f"Na demonstração, cada visita pode pedir {PEDIDOS_POR_VISITA} relatórios."
+                return MuitasTentativas(
+                    "Na demonstração, cada visita pode pedir {limite} relatórios.",
+                    limite=PEDIDOS_POR_VISITA,
+                )
             desde = agora - JANELA_DOS_VISITANTES
             if (
                 self._relatorios.contar_da_conta(solicitante.usuario_id, desde)
                 > PEDIDOS_DE_VISITANTES
             ):
-                return "A demonstração chegou ao limite de relatórios por dia. Tente amanhã."
+                return MuitasTentativas(
+                    "A demonstração chegou ao limite de relatórios por dia. Tente amanhã."
+                )
         elif self._pendentes(solicitante, agora) > PENDENTES_POR_USUARIO:
-            return "Espere um dos seus relatórios ficar pronto."
+            return MuitasTentativas("Espere um dos seus relatórios ficar pronto.")
         return None
 
     def _pendentes(self, solicitante: Solicitante, agora: datetime) -> int:

@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import type { ReactNode } from 'react'
 
 type Coluna<T> = { nome: string; valor: (item: T) => ReactNode }
@@ -24,7 +25,7 @@ export function Tabela<T>({ legenda, colunas, itens, chave, acoes }: Props<T>) {
           ))}
           {acoes && (
             <th scope="col">
-              <span className="sr-only">Ações</span>
+              <span className="sr-only">{t('geral.acoes')}</span>
             </th>
           )}
         </tr>

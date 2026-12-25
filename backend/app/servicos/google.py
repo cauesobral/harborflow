@@ -105,8 +105,9 @@ class ServicoDoGoogle:
             raise DadosInvalidos("Este e-mail já está ligado a outra conta do Google.")
         if senha is None:
             raise Conflito(
-                f"Já existe uma conta com o e-mail {identidade.email}. "
-                "Informe a senha dela uma vez para passar a entrar com o Google."
+                "Já existe uma conta com o e-mail {email}. "
+                "Informe a senha dela uma vez para passar a entrar com o Google.",
+                email=identidade.email,
             )
         # Com o mesmo limite de falhas do login comum
         usuario, token = self._sessoes.entrar(usuario["nome_usuario"], senha, origem, agora)

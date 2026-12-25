@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { Link } from 'react-router'
 import { usePorto } from '@/app/porto'
 import { estiloDeBotao } from '@/componentes/Botao'
@@ -14,11 +15,11 @@ export function PaginaDeSimulacao() {
   const { pedido, simular, limpar } = usePedido()
   return (
     <Pagina
-      titulo="Simular atraso"
-      descricao="Veja o que um atraso causa nos outros navios e se vale ajustar o plano de berços. Os horários são estimados pelo tipo e pela quantidade da carga. Simular não altera nada no porto."
+      titulo={t('simulacao.titulo')}
+      descricao={t('simulacao.descricao')}
       acao={
         <Link to=".." relative="path" className={estiloDeBotao('secundario')}>
-          Voltar ao plano
+          {t('simulacao.voltar')}
         </Link>
       }
     >
@@ -34,7 +35,7 @@ export function PaginaDeSimulacao() {
               })),
             )
             .sort((a, b) => a.nome.localeCompare(b.nome))
-          if (navios.length === 0) return <Vazio>Não há navios no plano para simular.</Vazio>
+          if (navios.length === 0) return <Vazio>{t('simulacao.semNavios')}</Vazio>
           return (
             <div className="grid grid-cols-1 gap-10">
               <FormularioDeAtraso navios={navios} pedido={pedido} aoSimular={simular} />

@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { useState } from 'react'
 import { usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
@@ -16,7 +17,7 @@ export function PedirRelatorio(periodo: Periodo) {
   if (!data?.disponivel) return null
   return (
     <>
-      <Botao onClick={() => setAberto(true)}>Gerar relatório</Botao>
+      <Botao onClick={() => setAberto(true)}>{t('relatorios.pedir')}</Botao>
       {aberto && <Janela {...periodo} aoFechar={() => setAberto(false)} />}
     </>
   )
@@ -30,8 +31,8 @@ function Janela({ aoFechar, ...inicial }: Periodo & { aoFechar: () => void }) {
   const invertido = de !== '' && ate !== '' && ate < de
   return (
     <DialogoDeFormulario
-      titulo="Gerar relatório"
-      acao="Gerar"
+      titulo={t('relatorios.pedir')}
+      acao={t('relatorios.gerar')}
       ocupado={pedir.isPending}
       desabilitado={!de || !ate || invertido}
       erro={pedir.error?.message}
@@ -42,28 +43,25 @@ function Janela({ aoFechar, ...inicial }: Periodo & { aoFechar: () => void }) {
           {
             onSuccess: () => {
               aoFechar()
-              avisar('Relatório pedido. O sino avisa quando ficar pronto.')
+              avisar(t('relatorios.pedido'))
             },
           },
         )
       }
     >
-      <p>
-        Uma planilha do Excel com todos os navios que chegaram ao {porto.nome} no período. Os outros
-        filtros da tela não contam.
-      </p>
+      <p>{t('relatorios.explicacao', { porto: porto.nome })}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo
-          rotulo="Primeiro dia"
+          rotulo={t('relatorios.primeiroDia')}
           type="date"
           value={de}
           onChange={(e) => setPeriodo({ de: e.target.value, ate })}
         />
         <Campo
-          rotulo="Último dia"
+          rotulo={t('relatorios.ultimoDia')}
           type="date"
           value={ate}
-          erro={invertido ? 'Vem antes do primeiro dia.' : undefined}
+          erro={invertido ? t('relatorios.invertido') : undefined}
           onChange={(e) => setPeriodo({ de, ate: e.target.value })}
         />
       </div>

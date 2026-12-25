@@ -1,27 +1,38 @@
+import { type ParseKeys, t } from 'i18next'
 import { z } from 'zod'
 
+/** A mensagem de um campo recusado, no idioma de quem a vê, e não no de quando o site abriu. */
+export const erro = (chave: ParseKeys) => ({ error: () => t(chave) })
+
+export const informeSenha = z.string().min(1, erro('validacao.informeSenha'))
+export const senhasDiferentes = {
+  path: ['confirmacao'],
+  ...erro('validacao.senhasDiferentes'),
+}
+
 /** Para campos `type="number"` registrados com `valueAsNumber`: vazio chega como NaN. */
-export const numero = z.number({ error: 'Informe um número.' })
-export const positivo = numero.positive('Use um valor maior que zero.')
+export const numero = z.number(erro('validacao.numero'))
+export const positivo = numero.positive(erro('validacao.positivo'))
 export const positivoOpcional = positivo.nullish()
 /** Para `setValueAs` de um campo numérico que pode ficar vazio. */
 export const numeroOpcional = (valor: string | number | null) =>
   valor === '' || valor === null ? null : Number(valor)
-export const texto = z.string().trim().min(1, 'Preencha este campo.').max(100, 'Até 100 letras.')
-export const email = z.email('Informe um e-mail válido.')
+export const texto = z
+  .string()
+  .trim()
+  .min(1, erro('validacao.obrigatorio'))
+  .max(100, erro('validacao.ate100'))
+export const email = z.email(erro('validacao.email'))
 export const nomeDeUsuario = z
   .string()
   .trim()
-  .regex(
-    /^[A-Za-z0-9._-]{3,40}$/,
-    'De 3 a 40 letras sem acento, números, ponto, hífen ou sublinhado.',
-  )
+  .regex(/^[A-Za-z0-9._-]{3,40}$/, erro('validacao.nomeDeUsuario'))
 export const novaSenha = z
   .string()
-  .min(8, 'Use ao menos 8 caracteres.')
-  .max(128, 'Até 128 caracteres.')
-export const horario = z.string().min(1, 'Informe a data e a hora.')
-export const textoOpcional = z.string().trim().max(100, 'Até 100 letras.')
+  .min(8, erro('validacao.senhaCurta'))
+  .max(128, erro('validacao.senhaLonga'))
+export const horario = z.string().min(1, erro('validacao.horario'))
+export const textoOpcional = z.string().trim().max(100, erro('validacao.ate100'))
 
 type Marcas = { readonly [campo: string]: unknown }
 

@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { useConfigurarPorto, usePorto } from '@/app/porto'
@@ -40,27 +41,27 @@ export function Limites() {
       noValidate
       className="grid max-w-md gap-5"
       onSubmit={handleSubmit((limites) =>
-        salvar.mutate({ limites }, { onSuccess: () => avisar(`Limites do ${porto.nome} salvos.`) }),
+        salvar.mutate(
+          { limites },
+          { onSuccess: () => avisar(t('limites.salvos', { porto: porto.nome })) },
+        ),
       )}
     >
-      <p className="text-suave">
-        Valem só para o {porto.nome}. O vento acima do limite impede a atracação, a chuva para a
-        operação de granel sólido e a maré abaixo do mínimo gera um alerta.
-      </p>
+      <p className="text-suave">{t('limites.descricao', { porto: porto.nome })}</p>
       <Campo
-        rotulo="Vento crítico (m/s)"
-        dica={vento > 0 ? `Equivale a ${decimal(vento * KMH_POR_MS)} km/h.` : undefined}
+        rotulo={t('limites.vento')}
+        dica={vento > 0 ? t('limites.equivale', { valor: decimal(vento * KMH_POR_MS) }) : undefined}
         {...campo('vento_critico_ms')}
       />
-      <Campo rotulo="Chuva que para a operação (mm por hora)" {...campo('chuva_critica_mm')} />
+      <Campo rotulo={t('limites.chuva')} {...campo('chuva_critica_mm')} />
       <Campo
-        rotulo="Maré mínima (m)"
-        dica="Acima do nível de redução, a referência das cartas náuticas."
+        rotulo={t('limites.mare')}
+        dica={t('limites.dicaDaMare')}
         {...campo('mare_minima_m')}
       />
       <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
       <Botao type="submit" className="justify-self-start" ocupado={salvar.isPending}>
-        Salvar limites
+        {t('limites.salvar')}
       </Botao>
     </form>
   )

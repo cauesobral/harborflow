@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { useEffect, useId } from 'react'
 import type { Porto, Usuario } from '@/api/cliente'
 import { usePainelSuspenso } from '@/componentes/usePainelSuspenso'
@@ -74,10 +75,10 @@ export function Sino({ porto, usuario }: { porto: Porto; usuario: Usuario }) {
       {aberto && (
         <section
           id={id}
-          aria-label="Notificações"
+          aria-label={t('notificacoes.titulo')}
           className="fixed inset-x-4 z-20 mt-1 max-h-[75vh] overflow-y-auto rounded-md border border-linha bg-white p-4 text-tinta shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:w-104"
         >
-          <h2 className="mb-2 text-xl">Alertas do {porto.nome}</h2>
+          <h2 className="mb-2 text-xl">{t('notificacoes.alertasDo', { porto: porto.nome })}</h2>
           {alertas.data ? (
             <ListaDeAlertas
               alertas={alertas.data}
@@ -86,12 +87,12 @@ export function Sino({ porto, usuario }: { porto: Porto; usuario: Usuario }) {
             />
           ) : (
             <p className="text-suave">
-              {alertas.isError ? 'Não foi possível buscar os alertas agora.' : 'Buscando…'}
+              {alertas.isError ? t('notificacoes.falhou') : t('notificacoes.buscando')}
             </p>
           )}
           {temRelatorios && (
             <>
-              <h2 className="mt-4 mb-2 text-xl">Relatórios</h2>
+              <h2 className="mt-4 mb-2 text-xl">{t('relatorios.titulo')}</h2>
               <ListaDeRelatorios
                 relatorios={relatorios}
                 visitante={usuario.perfil === 'VISITANTE'}
@@ -105,8 +106,8 @@ export function Sino({ porto, usuario }: { porto: Porto; usuario: Usuario }) {
 }
 
 function rotulo(novos: number): string {
-  if (novos === 0) return 'Notificações'
-  return novos === 1 ? 'Notificações, 1 nova' : `Notificações, ${quantos(novos)} novas`
+  if (novos === 0) return t('notificacoes.titulo')
+  return t('notificacoes.novas', { count: novos, quantas: quantos(novos) })
 }
 
 const quantos = (novos: number) => (novos > 9 ? '9+' : String(novos))

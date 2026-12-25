@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate } from 'react-router'
 import { z } from 'zod'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
 import { Consulta } from '@/componentes/Estados'
-import { email, nomeDeUsuario, novaSenha } from '@/componentes/validacao'
+import { email, nomeDeUsuario, novaSenha, senhasDiferentes } from '@/componentes/validacao'
 import { useGoogle } from './Google'
 import { useRecaptcha } from './Recaptcha'
 import { useCadastrar, useOpcoesDeAcesso, useSessao } from './sessao'
@@ -13,10 +14,7 @@ import { ESTILO_DO_LINK, TelaDeAcesso } from './TelaDeAcesso'
 
 const esquema = z
   .object({ nome_usuario: nomeDeUsuario, email, senha: novaSenha, confirmacao: z.string() })
-  .refine((dados) => dados.senha === dados.confirmacao, {
-    path: ['confirmacao'],
-    error: 'As senhas não são iguais.',
-  })
+  .refine((dados) => dados.senha === dados.confirmacao, senhasDiferentes)
 
 export function PaginaDeCadastro() {
   const { data: usuario } = useSessao()
@@ -50,7 +48,7 @@ function Formulario({ chave, clienteId }: { chave: string | null; clienteId: str
 
   return (
     <TelaDeAcesso
-      titulo="Criar nova conta"
+      titulo={t('acesso.criarNova')}
       aoEnviar={handleSubmit(({ confirmacao: _, ...conta }) =>
         recaptcha.comResposta((resposta) =>
           cadastrar.mutate(
@@ -60,34 +58,32 @@ function Formulario({ chave, clienteId }: { chave: string | null; clienteId: str
         ),
       )}
     >
-      <p className="text-suave">
-        A conta começa só para consulta. Para operar um porto, um administrador precisa liberar.
-      </p>
+      <p className="text-suave">{t('acesso.comecaSoConsulta')}</p>
       <Campo
-        rotulo="Nome de usuário"
+        rotulo={t('conta.nomeDeUsuario')}
         autoComplete="username"
         autoCapitalize="none"
         erro={errors.nome_usuario?.message}
         {...register('nome_usuario')}
       />
       <Campo
-        rotulo="E-mail"
+        rotulo={t('conta.email')}
         type="email"
         autoComplete="email"
-        dica="Usado para recuperar a senha."
+        dica={t('conta.dicaDoEmail')}
         erro={errors.email?.message}
         {...register('email')}
       />
       <Campo
-        rotulo="Senha"
+        rotulo={t('conta.senha')}
         type="password"
         autoComplete="new-password"
-        dica="Ao menos 8 caracteres."
+        dica={t('conta.dicaDaSenha')}
         erro={errors.senha?.message}
         {...register('senha')}
       />
       <Campo
-        rotulo="Repita a senha"
+        rotulo={t('acesso.repitaSenha')}
         type="password"
         autoComplete="new-password"
         erro={errors.confirmacao?.message}
@@ -96,13 +92,13 @@ function Formulario({ chave, clienteId }: { chave: string | null; clienteId: str
       {recaptcha.caixa}
       <MensagemDeErro>{cadastrar.error?.message}</MensagemDeErro>
       <Botao type="submit" ocupado={cadastrar.isPending}>
-        Criar conta
+        {t('acesso.criarConta')}
       </Botao>
       {google.botao}
       <p>
-        Já tem conta?{' '}
+        {t('acesso.jaTemConta')}{' '}
         <Link to="/login" className={ESTILO_DO_LINK}>
-          Entrar
+          {t('acesso.entrar')}
         </Link>
       </p>
     </TelaDeAcesso>

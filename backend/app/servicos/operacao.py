@@ -183,8 +183,10 @@ class ServicoDeOperacao:
         if escala.a_completar:
             raise Conflito("Faltam a capacidade, o comprimento ou o calado do navio.")
         if pendentes := escala.anuencias_pendentes:
-            orgaos = ", ".join(ANUENTES[anuente] for anuente in pendentes)
-            raise Conflito(f"O navio ainda não tem todas as anuências. Faltam: {orgaos}.")
+            orgaos = tuple(ANUENTES[anuente] for anuente in pendentes)
+            raise Conflito(
+                "O navio ainda não tem todas as anuências. Faltam: {orgaos}.", orgaos=orgaos
+            )
         em = _ao_minuto(pedido["ocorrido_em"] or agora)
         atracacao = self._ocupar(porto, documento, Evento.ATRACACAO, pedido, em, operador_id, agora)
         return self._gravar(
@@ -240,20 +242,24 @@ class ServicoDeOperacao:
         if berco["em_manutencao"]:
             raise Conflito("O berço está em manutenção.")
         if ocupante := berco.get("ocupado_por"):
-            raise Conflito(f"O berço está ocupado por {ocupante}.")
+            raise Conflito("O berço está ocupado por {navio}.", navio=ocupante)
         self._conferir_evento(documento, evento, em, agora)
         escala = para_escala(documento)
         if not para_berco(berco).aceita(escala):
             raise DadosInvalidos("O berço não aceita a carga, o comprimento ou o calado do navio.")
         minimo = manobra_minima(escala.navio).praticos
         if pedido["praticos"] is not None and pedido["praticos"] < minimo:
-            raise DadosInvalidos(f"O mínimo para este navio é de {minimo} prático(s).")
+            raise DadosInvalidos(
+                "O mínimo para este navio é de {minimo} prático(s).", minimo=minimo
+            )
         condicoes = CondicoesDoPorto(clima=None, mare=None)
         if agora - em < REGISTRO_TARDIO:
             condicoes = self._condicoes(porto, agora)
         if bloqueios := condicoes.bloqueios(escala):
-            motivos = " e ".join(MOTIVOS[bloqueio.fonte] for bloqueio in bloqueios)
-            raise Conflito(f"As condições do porto impedem esta atracação agora: {motivos}.")
+            motivos = tuple(MOTIVOS[bloqueio.fonte] for bloqueio in bloqueios)
+            raise Conflito(
+                "As condições do porto impedem esta atracação agora: {motivos}.", motivos=motivos
+            )
         if evento == Evento.ATRACACAO and not pedido["motivo"]:
             self._conferir_ordem(porto, escala, para_berco(berco), em, condicoes)
         atracacao = nova_atracacao(
@@ -345,8 +351,9 @@ class ServicoDeOperacao:
         ja_chegados = [outra for outra in fila if outra.chegou_em <= em]
         if preteridos := politica.preteridos(escala, berco, ja_chegados, condicoes):
             raise Conflito(
-                f"{preteridos[0].navio.nome} está à frente na fila e pode atracar neste berço. "
-                "Informe o motivo para atracar fora da ordem."
+                "{navio} está à frente na fila e pode atracar neste berço. "
+                "Informe o motivo para atracar fora da ordem.",
+                navio=preteridos[0].navio.nome,
             )
 
     def _conferir_ocupacao(self, escala_id: ObjectId, atracacao: Documento) -> None:

@@ -1,12 +1,13 @@
+import { t } from 'i18next'
 import type { Relatorio } from '@/api/cliente'
-import { dia } from '@/componentes/formatos'
+import { dia, quantidade } from '@/componentes/formatos'
 import { estaPendente } from './consultas'
 
 type Props = { relatorios: Relatorio[]; visitante: boolean }
 
 export function ListaDeRelatorios({ relatorios, visitante }: Props) {
   if (relatorios.length === 0) {
-    return <p className="text-suave">Nenhum relatório. Peça um na tela Histórico.</p>
+    return <p className="text-suave">{t('relatorios.nenhum')}</p>
   }
   return (
     <>
@@ -16,7 +17,7 @@ export function ListaDeRelatorios({ relatorios, visitante }: Props) {
         ))}
       </ul>
       <p className="mt-2 text-sm text-suave">
-        {visitante ? 'Só você os vê, até sair da demonstração.' : 'Ficam disponíveis por 7 dias.'}
+        {visitante ? t('relatorios.soVoce') : t('relatorios.porSeteDias')}
       </p>
     </>
   )
@@ -24,12 +25,13 @@ export function ListaDeRelatorios({ relatorios, visitante }: Props) {
 
 function Item({ relatorio }: { relatorio: Relatorio }) {
   const { id, porto_nome, de, ate, situacao, navios, motivo_da_falha } = relatorio
-  const periodo = `${dia(de)} a ${dia(ate)}`
+  const periodo = t('relatorios.periodo', { de: dia(de), ate: dia(ate) })
   return (
     <li className="border-linha border-t py-2.5">
       <strong className="block font-semibold">{porto_nome}</strong>
-      <span className="block text-sm text-suave">Chegadas de {periodo}</span>
-      {estaPendente(relatorio) && (situacao === 'NA_FILA' ? 'Na fila…' : 'Gerando…')}
+      <span className="block text-sm text-suave">{t('relatorios.chegadasDe', { periodo })}</span>
+      {estaPendente(relatorio) &&
+        (situacao === 'NA_FILA' ? t('relatorios.naFila') : t('relatorios.gerando'))}
       {situacao === 'FALHOU' && <span className="text-erro">{motivo_da_falha}</span>}
       {situacao === 'PRONTO' && (
         <a
@@ -37,7 +39,7 @@ function Item({ relatorio }: { relatorio: Relatorio }) {
           download
           className="inline-flex min-h-9 items-center font-semibold text-agua-funda underline"
         >
-          Baixar planilha ({navios === 1 ? '1 navio' : `${navios?.toLocaleString('pt-BR')} navios`})
+          {t('relatorios.baixar', { count: navios ?? 0, total: quantidade(navios ?? 0) })}
           <span className="sr-only">
             : {porto_nome}, {periodo}
           </span>

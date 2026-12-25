@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { useId, useState } from 'react'
 import { MarcarOpcao } from './Campo'
 import { usePainelSuspenso } from './usePainelSuspenso'
@@ -67,8 +68,8 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
           {opcoes.length > MUITAS_OPCOES && (
             <input
               type="search"
-              aria-label={`Buscar em ${rotulo}`}
-              placeholder="Buscar"
+              aria-label={t('selecao.buscarEm', { rotulo })}
+              placeholder={t('selecao.buscar')}
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               className="mb-2 min-h-10 w-full rounded-md border border-suave px-3 placeholder:text-suave"
@@ -83,10 +84,10 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
                 onChange={() => alternar(valor)}
               />
             ))}
-            {visiveis.length === 0 && <p className="text-suave">Nenhuma opção.</p>}
+            {visiveis.length === 0 && <p className="text-suave">{t('selecao.nenhuma')}</p>}
             {encontradas.length > visiveis.length && (
               <p className="text-sm text-suave">
-                Mais {encontradas.length - visiveis.length}. Busque pelo nome.
+                {t('selecao.mais', { total: encontradas.length - visiveis.length })}
               </p>
             )}
           </div>
@@ -97,9 +98,11 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
 }
 
 function resumo(opcoes: Opcao[], escolhidas: string[]): string {
-  if (escolhidas.length === 0) return 'Todos'
-  if (escolhidas.length > 1) return `${escolhidas.length} selecionados`
-  return opcoes.find(({ valor }) => valor === escolhidas[0])?.nome ?? '1 selecionado'
+  if (escolhidas.length === 0) return t('geral.todos')
+  const selecionados = t('selecao.selecionados', { count: escolhidas.length })
+  if (escolhidas.length > 1) return selecionados
+
+  return opcoes.find(({ valor }) => valor === escolhidas[0])?.nome ?? selecionados
 }
 
 const semAcento = (texto: string) =>

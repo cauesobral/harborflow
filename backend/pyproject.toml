@@ -45,6 +45,10 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+# Cada ideograma conta como duas colunas, e a pontuação do chinês é outra
+"app/mensagens/chines.py" = ["E501", "RUF001"]
+
 [tool.mypy]
 files = ["app", "scripts"]
 plugins = ["pydantic.mypy"]

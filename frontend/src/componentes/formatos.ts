@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import type {
   Anuente,
   Evento,
@@ -6,38 +7,50 @@ import type {
   TipoCarga,
   TipoDeAtracacao,
 } from '@/api/cliente'
+import { porIdioma } from '@/idiomas'
 
 const numero = (casas: number) =>
-  new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
+  porIdioma(
+    (formato) =>
+      new Intl.NumberFormat(formato, {
+        minimumFractionDigits: casas,
+        maximumFractionDigits: casas,
+      }),
+  )
 const uma = numero(1)
 const duas = numero(2)
 const inteiro = numero(0)
-const dataHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-export const NAO_INFORMADO = 'Não informado'
+export const naoInformado = () => t('geral.naoInformado')
 
 export const metros = (valor: number | null) =>
-  valor === null ? NAO_INFORMADO : `${uma.format(valor)} m`
-export const metrosExatos = (valor: number) => `${duas.format(valor)} m`
-export const decimal = (valor: number) => uma.format(valor)
+  valor === null ? naoInformado() : `${uma().format(valor)} m`
+export const metrosExatos = (valor: number) => `${duas().format(valor)} m`
+export const decimal = (valor: number) => uma().format(valor)
+/** Uma quantidade sem casas decimais, com o separador de milhar do idioma. */
+export const quantidade = (valor: number) => inteiro().format(valor)
 export const comprimento = (valor: number | null) =>
-  valor === null ? NAO_INFORMADO : `${inteiro.format(valor)} m`
-export const horas = (valor: number) => (valor < 1 ? 'menos de 1 h' : `${inteiro.format(valor)} h`)
+  valor === null ? naoInformado() : `${quantidade(valor)} m`
+export const horas = (valor: number) =>
+  valor < 1 ? t('formatos.menosDeUmaHora') : t('formatos.horas', { valor: quantidade(valor) })
 export const duracao = (valor: number | null) =>
-  valor === null ? 'Sem registro' : `${uma.format(valor)} h`
+  valor === null ? t('formatos.semRegistro') : t('formatos.horas', { valor: uma().format(valor) })
 
-const comSinal = new Intl.NumberFormat('pt-BR', {
-  maximumFractionDigits: 1,
-  signDisplay: 'exceptZero',
-})
-const dolar = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-  signDisplay: 'exceptZero',
-})
-export const diferenca = (valor: number) => `${comSinal.format(valor)} h`
-export const diferencaEmDolares = (valor: number) => dolar.format(valor)
+const comSinal = porIdioma(
+  (formato) =>
+    new Intl.NumberFormat(formato, { maximumFractionDigits: 1, signDisplay: 'exceptZero' }),
+)
+const dolar = porIdioma(
+  (formato) =>
+    new Intl.NumberFormat(formato, {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0,
+      signDisplay: 'exceptZero',
+    }),
+)
+export const diferenca = (valor: number) => t('formatos.horas', { valor: comSinal().format(valor) })
+export const diferencaEmDolares = (valor: number) => dolar().format(valor)
 
 /** Valor de um campo `datetime-local`, no fuso de quem usa. */
 export function paraCampo(data: Date): string {
@@ -46,78 +59,75 @@ export function paraCampo(data: Date): string {
 }
 export const doCampo = (valor: string) => new Date(valor).toISOString()
 
-export const momento = (iso: string) => dataHora.format(new Date(iso))
+const dataHora = porIdioma(
+  (formato) => new Intl.DateTimeFormat(formato, { dateStyle: 'short', timeStyle: 'short' }),
+)
+export const momento = (iso: string) => dataHora().format(new Date(iso))
 /** Para os horários que o porto nem sempre publica. */
-export const momentoOuNada = (iso: string | null) => (iso ? momento(iso) : NAO_INFORMADO)
+export const momentoOuNada = (iso: string | null) => (iso ? momento(iso) : naoInformado())
 
-/** Em Paranaguá, os berços são só números. */
+/** Em Paranaguá, os berços são só números. Os que têm nome aparecem como o porto os escreve. */
 export const nomeDoBerco = (identificador: string) =>
-  /^\d/.test(identificador) ? `berço ${identificador}` : identificador
+  /^\d/.test(identificador) ? t('formatos.berco', { nome: identificador }) : identificador
 
-/** Um dia sem hora, como 2026-12-24. Sem passar por Date, que o leria em UTC. */
-export const dia = (iso: string) => iso.split('-').reverse().join('/')
+const soData = porIdioma(
+  (formato) => new Intl.DateTimeFormat(formato, { dateStyle: 'short', timeZone: 'UTC' }),
+)
+/** Um dia sem hora, como 2026-12-24: lido e escrito em UTC, para não mudar com o fuso. */
+export const dia = (iso: string) => soData().format(new Date(iso))
 
-export const CARGAS: Record<TipoCarga, string> = {
-  CONTEINERES: 'Contêineres',
-  GRANEL_SOLIDO: 'Granel sólido',
-  GRANEL_LIQUIDO: 'Granel líquido',
-  CARGA_GERAL: 'Carga geral',
-}
+/** Os nomes juntos em uma frase: "A, B e C". */
+const lista = porIdioma((formato) => new Intl.ListFormat(formato))
+export const enumerar = (nomes: string[]) => lista().format(nomes)
 
-/** Nome de cada evento e a ação que o registra. */
-export const EVENTOS: Record<Evento, { nome: string; acao: string }> = {
-  CHEGADA: { nome: 'Chegada', acao: 'Registrar chegada' },
-  PERDA_DA_VEZ: { nome: 'Perda da vez', acao: 'Perdeu a vez' },
-  ATRACACAO: { nome: 'Atracação', acao: 'Atracar' },
-  MUDANCA_DE_BERCO: { nome: 'Mudança de berço', acao: 'Mudar de berço' },
-  INICIO_DA_OPERACAO: { nome: 'Início da operação', acao: 'Iniciar operação' },
-  PARADA: { nome: 'Parada', acao: 'Parar operação' },
-  RETOMADA: { nome: 'Retomada', acao: 'Retomar operação' },
-  FIM_DA_OPERACAO: { nome: 'Fim da operação', acao: 'Encerrar operação' },
-  DESATRACACAO: { nome: 'Saída', acao: 'Registrar saída' },
-}
+export const TIPOS_DE_CARGA = [
+  'CONTEINERES',
+  'GRANEL_SOLIDO',
+  'GRANEL_LIQUIDO',
+  'CARGA_GERAL',
+] as const satisfies TipoCarga[]
+export const nomeDaCarga = (tipo: TipoCarga) => t(`cargas.${tipo}`)
 
-export const MOTIVOS_DE_PARADA: Record<MotivoDaParada, string> = {
-  CHUVA: 'Chuva',
-  VENTO: 'Vento',
-  INFRAESTRUTURA_DO_PORTO: 'Infraestrutura do porto',
-  EQUIPAMENTO: 'Equipamento do terminal',
-  FALTA_DE_CARGA: 'Falta de carga',
-  OUTRO: 'Outro motivo',
-}
+export const nomeDoEvento = (evento: Evento) => t(`eventos.${evento}.nome`)
+/** O que se faz para registrar o evento, para os botões. */
+export const acaoDoEvento = (evento: Evento) => t(`eventos.${evento}.acao`)
 
-export const TIPOS_DE_CARGA = Object.keys(CARGAS) as [TipoCarga, ...TipoCarga[]]
+export const MOTIVOS_DE_PARADA = [
+  'CHUVA',
+  'VENTO',
+  'INFRAESTRUTURA_DO_PORTO',
+  'EQUIPAMENTO',
+  'FALTA_DE_CARGA',
+  'OUTRO',
+] as const satisfies MotivoDaParada[]
+export const nomeDoMotivo = (motivo: MotivoDaParada) => t(`motivosDeParada.${motivo}`)
 
 /** `estimado` marca a quantidade que o sistema calculou, e não o porto. */
-export const volume = (valor: number, tipo: TipoCarga, estimado = false) =>
-  `${inteiro.format(valor)} ${tipo === 'CONTEINERES' ? 'unidades' : 't'}${estimado ? ' (estimado)' : ''}`
+export const volume = (valor: number, tipo: TipoCarga, estimado = false) => {
+  const unidade = tipo === 'CONTEINERES' ? t('geral.unidades') : 't'
+  const texto = `${quantidade(valor)} ${unidade}`
+  return estimado ? t('formatos.estimado', { valor: texto }) : texto
+}
 
 /** Da maior para a menor prioridade. */
-export const TIPOS_DE_ATRACACAO: Record<TipoDeAtracacao, string> = {
-  IMEDIATA: 'Imediata',
-  PREFERENCIAL: 'Preferencial',
-  PRIORITARIA: 'Prioritária',
-  SEQUENCIAL: 'Sequencial',
-}
+export const TIPOS_DE_ATRACACAO = [
+  'IMEDIATA',
+  'PREFERENCIAL',
+  'PRIORITARIA',
+  'SEQUENCIAL',
+] as const satisfies TipoDeAtracacao[]
+export const nomeDoTipoDeAtracacao = (tipo: TipoDeAtracacao) => t(`tiposDeAtracacao.${tipo}`)
 
 /** Órgãos que liberam a escala antes da atracação. */
-export const ANUENTES: Record<Anuente, string> = {
-  ANVISA: 'Anvisa',
-  AUTORIDADE_PORTUARIA: 'Autoridade Portuária',
-  MARINHA: 'Marinha',
-  POLICIA_FEDERAL: 'Polícia Federal',
-  RECEITA_FEDERAL: 'Receita Federal',
-  VIGIAGRO: 'Vigiagro',
-}
+export const ANUENTES = [
+  'ANVISA',
+  'AUTORIDADE_PORTUARIA',
+  'MARINHA',
+  'POLICIA_FEDERAL',
+  'RECEITA_FEDERAL',
+  'VIGIAGRO',
+] as const satisfies Anuente[]
+export const nomeDoAnuente = (orgao: Anuente) => t(`anuentes.${orgao}`)
 
-export const POLITICAS: Record<Politica, { nome: string; descricao: string }> = {
-  TIPO_DE_ATRACACAO: {
-    nome: 'Tipo de atracação',
-    descricao:
-      'Imediata, preferencial, prioritária e sequencial. No mesmo tipo, quem chegou antes.',
-  },
-  ORDEM_DE_CHEGADA: {
-    nome: 'Ordem de chegada',
-    descricao: 'Quem chegou primeiro atraca primeiro, qualquer que seja o tipo.',
-  },
-}
+export const POLITICAS = ['TIPO_DE_ATRACACAO', 'ORDEM_DE_CHEGADA'] as const satisfies Politica[]
+export const nomeDaPolitica = (politica: Politica) => t(`politicas.${politica}.nome`)

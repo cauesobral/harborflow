@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api, type Berco, ler, type TipoCarga } from '@/api/cliente'
@@ -7,14 +8,14 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MarcarOpcao, MensagemDeErro } from '@/componentes/Campo'
 import { Dialogo } from '@/componentes/Dialogo'
-import { CARGAS, TIPOS_DE_CARGA } from '@/componentes/formatos'
-import { numeroOpcional, positivoOpcional, soAlterados, texto } from '@/componentes/validacao'
+import { nomeDaCarga, TIPOS_DE_CARGA } from '@/componentes/formatos'
+import { erro, numeroOpcional, positivoOpcional, soAlterados, texto } from '@/componentes/validacao'
 
 const esquema = z.object({
   identificador: texto,
   comprimento_max_m: positivoOpcional,
   calado_max_m: positivoOpcional,
-  tipos_carga: z.array(z.enum(TIPOS_DE_CARGA)).min(1, 'Escolha ao menos uma carga.'),
+  tipos_carga: z.array(z.enum(TIPOS_DE_CARGA)).min(1, erro('berco.umaCarga')),
   pranchas_minimas: z.partialRecord(z.enum(TIPOS_DE_CARGA), positivoOpcional),
   em_manutencao: z.boolean(),
 })
@@ -62,7 +63,7 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
 
   return (
     <Dialogo
-      titulo={berco ? `Editar ${berco.identificador}` : 'Cadastrar berço'}
+      titulo={berco ? t('geral.editarItem', { nome: berco.identificador }) : t('bercos.cadastrar')}
       aoFechar={aoFechar}
     >
       <form
@@ -72,20 +73,22 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
           salvar.mutate(dados, {
             onSuccess: () => {
               aoFechar()
-              avisar(`${dados.identificador} ${berco ? 'atualizado' : 'cadastrado'}.`)
+              avisar(
+                t(berco ? 'geral.atualizado' : 'berco.cadastrado', { nome: dados.identificador }),
+              )
             },
           }),
         )}
       >
         <Campo
-          rotulo="Identificador"
-          dica="O nome usado no cais, como B1."
+          rotulo={t('berco.identificador')}
+          dica={t('berco.dicaDoIdentificador')}
           erro={errors.identificador?.message}
           {...register('identificador')}
         />
         <Campo
-          rotulo="Maior navio que recebe (m)"
-          dica="Opcional. Vazio, o comprimento não é conferido."
+          rotulo={t('berco.maiorNavio')}
+          dica={t('berco.dicaDoNavio')}
           type="number"
           step="any"
           inputMode="decimal"
@@ -93,8 +96,8 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
           {...register('comprimento_max_m', { setValueAs: numeroOpcional })}
         />
         <Campo
-          rotulo="Maior calado (m)"
-          dica="Opcional. Sem contar com a maré. Vazio, vale só o limite do canal."
+          rotulo={t('berco.maiorCalado')}
+          dica={t('berco.dicaDoCalado')}
           type="number"
           step="any"
           inputMode="decimal"
@@ -102,11 +105,11 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
           {...register('calado_max_m', { setValueAs: numeroOpcional })}
         />
         <fieldset>
-          <legend className="font-medium">Cargas aceitas</legend>
+          <legend className="font-medium">{t('berco.cargasAceitas')}</legend>
           {TIPOS_DE_CARGA.map((tipo) => (
             <MarcarOpcao
               key={tipo}
-              rotulo={CARGAS[tipo]}
+              rotulo={nomeDaCarga(tipo)}
               value={tipo}
               {...register('tipos_carga')}
             />
@@ -116,8 +119,10 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
         {TIPOS_DE_CARGA.filter((tipo) => watch('tipos_carga').includes(tipo)).map((tipo) => (
           <Campo
             key={tipo}
-            rotulo={`Produtividade mínima de ${CARGAS[tipo].toLowerCase()}`}
-            dica={`Opcional. Em ${tipo === 'CONTEINERES' ? 'unidades' : 'toneladas'} por dia.`}
+            rotulo={t('berco.produtividade', { carga: nomeDaCarga(tipo).toLowerCase() })}
+            dica={t('berco.dicaDaProdutividade', {
+              unidade: tipo === 'CONTEINERES' ? t('geral.unidades') : t('geral.toneladas'),
+            })}
             type="number"
             step="any"
             inputMode="decimal"
@@ -125,14 +130,14 @@ export function FormularioDeBerco({ berco, aoFechar }: { berco?: Berco; aoFechar
             {...register(`pranchas_minimas.${tipo}`, { setValueAs: numeroOpcional })}
           />
         ))}
-        <MarcarOpcao rotulo="Em manutenção" {...register('em_manutencao')} />
+        <MarcarOpcao rotulo={t('geral.emManutencao')} {...register('em_manutencao')} />
         <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
         <div className="flex flex-wrap justify-end gap-3">
           <Botao variante="secundario" onClick={aoFechar}>
-            Voltar
+            {t('geral.voltar')}
           </Botao>
           <Botao type="submit" ocupado={salvar.isPending}>
-            {berco ? 'Salvar' : 'Cadastrar'}
+            {berco ? t('geral.salvar') : t('berco.acao')}
           </Botao>
         </div>
       </form>

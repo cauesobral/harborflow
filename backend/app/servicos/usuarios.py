@@ -53,7 +53,7 @@ class ServicoDeUsuarios:
         except DuplicateKeyError as erro:
             if _email_repetido(erro):
                 raise Conflito(EMAIL_REPETIDO) from erro
-            raise Conflito(f"Já existe um usuário chamado {nome_usuario}.") from erro
+            raise Conflito("Já existe um usuário chamado {nome}.", nome=nome_usuario) from erro
 
     def alterar(
         self,
@@ -110,7 +110,7 @@ class ServicoDeUsuarios:
         if porto_id is None:
             raise DadosInvalidos("O operador precisa de um porto.")
         if not self._portos.existe(porto_id):
-            raise DadosInvalidos(f"O porto {porto_id} não existe.")
+            raise DadosInvalidos("O porto {porto} não existe.", porto=porto_id)
         return porto_id
 
     @staticmethod

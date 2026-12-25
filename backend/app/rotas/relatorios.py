@@ -17,6 +17,7 @@ from app.esquemas.relatorios import (
     RelatoriosSaida,
     VistosEntrada,
 )
+from app.mensagens import IdiomaPedido, traduzir
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARTE = 256 * 1024
@@ -37,12 +38,15 @@ def pedir_relatorio(
 
 
 @rotas.get("/relatorios", response_model=RelatoriosSaida)
-def listar_relatorios(solicitante: SolicitanteAtual, relatorios: Relatorios) -> Any:
+def listar_relatorios(
+    solicitante: SolicitanteAtual, relatorios: Relatorios, idioma: IdiomaPedido
+) -> Any:
     """Os últimos relatórios de quem está conectado, de todos os portos."""
-    return {
-        "disponivel": relatorios.disponivel,
-        "relatorios": relatorios.listar(solicitante),
-    }
+    listados = relatorios.listar(solicitante)
+    for relatorio in listados:
+        if motivo := relatorio.get("motivo_da_falha"):
+            relatorio["motivo_da_falha"] = traduzir(motivo, idioma)
+    return {"disponivel": relatorios.disponivel, "relatorios": listados}
 
 
 @rotas.post("/relatorios/vistos", status_code=status.HTTP_204_NO_CONTENT)

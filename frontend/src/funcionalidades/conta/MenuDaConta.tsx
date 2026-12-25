@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import type { Conta } from '@/api/cliente'
@@ -43,7 +44,7 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
         <Avatar conta={conta} />
         {/* No celular, o nome fica só para leitores de tela */}
         <span className="sr-only sm:not-sr-only">
-          <span className="sr-only">Conta de</span>{' '}
+          <span className="sr-only">{t('conta.contaDe')}</span>{' '}
           <span className="block max-w-40 truncate xl:max-2xl:max-w-16">{conta.nome_usuario}</span>
         </span>
         <svg
@@ -57,7 +58,7 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
       {aberto && (
         <section
           id={id}
-          aria-label="Opções da conta"
+          aria-label={t('conta.opcoes')}
           className="fixed inset-x-4 z-20 mt-1 rounded-md border border-linha bg-white p-2 text-tinta shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:w-72"
         >
           <div className="mb-1 border-linha border-b px-3 pt-1 pb-2">
@@ -67,17 +68,17 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
           <ul>
             <li>
               <button type="button" className={ITEM} onClick={() => abrirJanela('foto')}>
-                Alterar imagem da conta
+                {t('conta.alterarImagem')}
               </button>
             </li>
             <li>
               <Link to="configuracoes" className={ITEM} onClick={() => setAberto(false)}>
-                Configurações
+                {t('conta.configuracoes')}
               </Link>
             </li>
             <li>
               <Link to="/privacidade" className={ITEM}>
-                Termos de privacidade
+                {t('conta.termos')}
               </Link>
             </li>
             <li>
@@ -86,7 +87,7 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
                 className={`${ITEM} text-erro`}
                 onClick={() => abrirJanela('exclusao')}
               >
-                Excluir minha conta
+                {t('conta.excluirMinha')}
               </button>
             </li>
             <li className="mt-1 border-linha border-t pt-1">
@@ -96,17 +97,17 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
                 disabled={sair.isPending}
                 onClick={() => sair.mutate(undefined, { onError: (erro) => avisar(erro.message) })}
               >
-                Sair
+                {t('conta.sair')}
               </button>
             </li>
           </ul>
         </section>
       )}
       {janela && conta.perfil === 'VISITANTE' && (
-        <Dialogo titulo="Conta da demonstração" aoFechar={fecharJanela}>
+        <Dialogo titulo={t('conta.contaDaDemonstracao')} aoFechar={fecharJanela}>
           <ContaDaDemonstracao />
           <Botao variante="secundario" className="mt-4 ml-3" onClick={fecharJanela}>
-            Voltar
+            {t('geral.voltar')}
           </Botao>
         </Dialogo>
       )}

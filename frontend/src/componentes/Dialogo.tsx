@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { Botao } from './Botao'
 import { MensagemDeErro } from './Campo'
@@ -63,7 +64,7 @@ export function DialogoDeFormulario({
         <MensagemDeErro>{erro}</MensagemDeErro>
         <div className="flex flex-wrap justify-end gap-3">
           <Botao variante="secundario" onClick={aoFechar}>
-            Voltar
+            {t('geral.voltar')}
           </Botao>
           <Botao type="submit" ocupado={ocupado} disabled={desabilitado}>
             {acao}
@@ -96,7 +97,7 @@ export function Confirmacao({
       <MensagemDeErro>{erro}</MensagemDeErro>
       <div className="mt-5 flex flex-wrap justify-end gap-3">
         <Botao variante="secundario" onClick={aoFechar}>
-          Voltar
+          {t('geral.voltar')}
         </Botao>
         <Botao variante={perigo ? 'perigo' : 'principal'} ocupado={ocupado} onClick={aoConfirmar}>
           {acao}

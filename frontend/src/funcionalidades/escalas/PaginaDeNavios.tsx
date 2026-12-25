@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { type ReactNode, useState } from 'react'
 import type { Escala } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
@@ -7,11 +8,11 @@ import { Confirmacao } from '@/componentes/Dialogo'
 import { Consulta, Vazio } from '@/componentes/Estados'
 import {
   ANUENTES,
-  CARGAS,
   comprimento,
   metros,
   momento,
-  TIPOS_DE_ATRACACAO,
+  nomeDaCarga,
+  nomeDoTipoDeAtracacao,
   volume,
 } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
@@ -33,32 +34,40 @@ export function PaginaDeNavios() {
 
   return (
     <Pagina
-      titulo="Navios"
-      descricao="Navios na fila, na mesma ordem do Painel, e os que ainda vão chegar."
+      titulo={t('menu.navios')}
+      descricao={t('navios.descricao')}
       acao={
-        podeOperar && <Botao onClick={() => setJanela({ tipo: 'incluir' })}>Incluir navio</Botao>
+        podeOperar && (
+          <Botao onClick={() => setJanela({ tipo: 'incluir' })}>{t('navio.incluir')}</Botao>
+        )
       }
     >
       <EstadoDaImportacao porto={porto} />
       <Consulta consulta={painel}>
         {({ fila, esperadas }) =>
           fila.length + esperadas.length === 0 ? (
-            <Vazio>Nenhum navio na fila nem anunciado.</Vazio>
+            <Vazio>{t('navios.nenhum')}</Vazio>
           ) : (
             <Tabela
-              legenda="Navios na fila e esperados"
+              legenda={t('navios.legenda')}
               itens={[...fila, ...esperadas]}
               chave={(escala: Escala) => escala.id}
               colunas={[
-                { nome: 'Navio', valor: navio },
-                { nome: 'IMO', valor: (e) => e.navio.imo ?? 'Não informado' },
-                { nome: 'Comprimento', valor: (e) => comprimento(e.navio.comprimento_m) },
-                { nome: 'Calado', valor: calado },
-                { nome: 'Carga', valor: carga },
-                { nome: 'Destino', valor: (e) => e.carga.destino || 'Não informado' },
-                { nome: 'Chegada', valor: chegada },
-                { nome: 'Atracação', valor: (e) => TIPOS_DE_ATRACACAO[e.tipo_de_atracacao] },
-                { nome: 'Anuências', valor: anuencias },
+                { nome: t('geral.navio'), valor: navio },
+                { nome: 'IMO', valor: (e) => e.navio.imo ?? t('geral.naoInformado') },
+                { nome: t('navios.comprimento'), valor: (e) => comprimento(e.navio.comprimento_m) },
+                { nome: t('navios.calado'), valor: calado },
+                { nome: t('geral.carga'), valor: carga },
+                {
+                  nome: t('navio.destino'),
+                  valor: (e) => e.carga.destino || t('geral.naoInformado'),
+                },
+                { nome: t('eventos.CHEGADA.nome'), valor: chegada },
+                {
+                  nome: t('eventos.ATRACACAO.nome'),
+                  valor: (e) => nomeDoTipoDeAtracacao(e.tipo_de_atracacao),
+                },
+                { nome: t('navios.anuencias'), valor: anuencias },
               ]}
               acoes={
                 podeOperar
@@ -67,21 +76,21 @@ export function PaginaDeNavios() {
                         <Botao
                           variante="secundario"
                           tamanho="pequeno"
-                          aria-label={`Editar ${escala.navio.nome}`}
+                          aria-label={t('geral.editarItem', { nome: escala.navio.nome })}
                           onClick={() => setJanela({ tipo: 'editar', escala })}
                         >
-                          Editar
+                          {t('geral.editar')}
                         </Botao>
                         <Botao
                           variante="secundario"
                           tamanho="pequeno"
-                          aria-label={`Cancelar ${escala.navio.nome}`}
+                          aria-label={t('navios.cancelarNavio', { nome: escala.navio.nome })}
                           onClick={() => {
                             cancelar.reset()
                             setJanela({ tipo: 'cancelar', escala })
                           }}
                         >
-                          Cancelar
+                          {t('navios.cancelar')}
                         </Botao>
                       </>
                     )
@@ -100,8 +109,8 @@ export function PaginaDeNavios() {
       )}
       {janela?.tipo === 'cancelar' && (
         <Confirmacao
-          titulo={`Cancelar a escala do ${janela.escala.navio.nome}?`}
-          acao="Cancelar escala"
+          titulo={t('navios.cancelarTitulo', { nome: janela.escala.navio.nome })}
+          acao={t('navios.cancelarEscala')}
           perigo
           ocupado={cancelar.isPending}
           erro={cancelar.error?.message}
@@ -110,13 +119,12 @@ export function PaginaDeNavios() {
             cancelar.mutate(janela.escala.id, {
               onSuccess: () => {
                 setJanela(null)
-                avisar(`Escala do ${janela.escala.navio.nome} cancelada.`)
+                avisar(t('navios.cancelada', { nome: janela.escala.navio.nome }))
               },
             })
           }
         >
-          O navio sai da lista, e isso não pode ser desfeito. Se ele voltar ao porto, inclua-o de
-          novo.
+          {t('navios.cancelarAviso')}
         </Confirmacao>
       )}
     </Pagina>
@@ -124,14 +132,14 @@ export function PaginaDeNavios() {
 }
 
 function anuencias({ anuencias }: Escala): string {
-  const faltam = Object.keys(ANUENTES).length - anuencias.length
-  return faltam > 0 ? `Faltam ${faltam}` : 'Completas'
+  const faltam = ANUENTES.length - anuencias.length
+  return faltam > 0 ? t('navios.faltam', { total: faltam }) : t('navios.completas')
 }
 
 const oQueFalta = (capacidade: number | null | undefined, calado: number | null) =>
-  [!capacidade && 'Falta a capacidade', calado === null && 'Falta o calado']
+  [!capacidade && t('navios.faltaCapacidade'), calado === null && t('navios.faltaCalado')]
     .filter(Boolean)
-    .join('. ') || 'Falta o comprimento'
+    .join(`${t('navios.separador')} `) || t('navios.faltaComprimento')
 
 function navio({ navio, calado_m, a_completar }: Escala): ReactNode {
   return (
@@ -147,7 +155,7 @@ function calado({ calado_m, anuncio }: Escala): ReactNode {
   return (
     <>
       {metros(calado_m)}
-      {informado && <Detalhe>O porto informa {metros(informado)}</Detalhe>}
+      {informado && <Detalhe>{t('navios.portoInforma', { valor: metros(informado) })}</Detalhe>}
     </>
   )
 }
@@ -155,7 +163,7 @@ function calado({ calado_m, anuncio }: Escala): ReactNode {
 const descrever = (
   { tipo, volume: total }: Pick<Escala['carga'], 'tipo' | 'volume'>,
   estimado: boolean,
-) => `${CARGAS[tipo]}, ${volume(total, tipo, estimado)}`
+) => `${nomeDaCarga(tipo)}, ${volume(total, tipo, estimado)}`
 
 function carga({ carga, volume_estimado, anuncio }: Escala): ReactNode {
   const informada = anuncio?.diferencas.carga
@@ -163,9 +171,11 @@ function carga({ carga, volume_estimado, anuncio }: Escala): ReactNode {
     <>
       {descrever(carga, volume_estimado)}
       {anuncio && <Detalhe>{anuncio.mercadorias}</Detalhe>}
-      {anuncio?.berco && <Detalhe>Destino no porto: {anuncio.berco}</Detalhe>}
+      {anuncio?.berco && <Detalhe>{t('navios.destinoNoPorto', { berco: anuncio.berco })}</Detalhe>}
       {informada && (
-        <Detalhe>O porto informa {descrever(informada, informada.volume_estimado)}</Detalhe>
+        <Detalhe>
+          {t('navios.portoInforma', { valor: descrever(informada, informada.volume_estimado) })}
+        </Detalhe>
       )}
     </>
   )
@@ -173,12 +183,14 @@ function carga({ carga, volume_estimado, anuncio }: Escala): ReactNode {
 
 function chegada({ situacao, chegou_em, chegada_prevista, anuncio }: Escala): ReactNode {
   if (chegou_em) return momento(chegou_em)
-  if (situacao !== 'ESPERADA') return 'Não informada'
+  if (situacao !== 'ESPERADA') return t('geral.naoInformada')
   const informada = anuncio?.diferencas.chegada_prevista
   return (
     <>
-      {chegada_prevista ? `Prevista para ${momento(chegada_prevista)}` : 'Não informada'}
-      {informada && <Detalhe>O porto informa {momento(informada)}</Detalhe>}
+      {chegada_prevista
+        ? t('navios.prevista', { momento: momento(chegada_prevista) })
+        : t('geral.naoInformada')}
+      {informada && <Detalhe>{t('navios.portoInforma', { valor: momento(informada) })}</Detalhe>}
     </>
   )
 }

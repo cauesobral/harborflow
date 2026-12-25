@@ -1,5 +1,6 @@
+import { t } from 'i18next'
 import { useState } from 'react'
-import type { Escala, EscalaDoHistorico, Evento, MotivoDaParada } from '@/api/cliente'
+import type { Escala, EscalaDoHistorico, Evento } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
@@ -8,9 +9,10 @@ import { Dialogo, DialogoDeFormulario } from '@/componentes/Dialogo'
 import { Vazio } from '@/componentes/Estados'
 import {
   doCampo,
-  EVENTOS,
   MOTIVOS_DE_PARADA,
   momento,
+  nomeDoEvento,
+  nomeDoMotivo,
   paraCampo,
   volume,
 } from '@/componentes/formatos'
@@ -36,14 +38,14 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
   // Só o horário em vigor de cada evento pode ser corrigido
   const emVigor = new Map(escala.registros.map((registro, i) => [registro.evento, i]))
   return (
-    <Dialogo titulo={`Diário do ${escala.navio.nome}`} aoFechar={aoFechar}>
+    <Dialogo titulo={t('diario.titulo', { navio: escala.navio.nome })} aoFechar={aoFechar}>
       {escala.registros.length === 0 && (
         <Vazio>
           {'do_historico' in escala && escala.do_historico
-            ? 'Este navio veio dos dados abertos, que não têm um diário. Os horários estão na lista.'
+            ? t('diario.dadosAbertos')
             : escala.anuncio
-              ? 'O porto ainda não informou nenhum horário deste navio.'
-              : 'Este navio entrou no sistema antes de existir o diário.'}
+              ? t('diario.semHorario')
+              : t('diario.antigo')}
         </Vazio>
       )}
       <Produtividade escala={escala} />
@@ -54,31 +56,33 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
             className="flex flex-wrap items-center justify-between gap-3 border-linha border-t py-2.5"
           >
             <div>
-              <strong className="font-semibold">{EVENTOS[registro.evento].nome}</strong>:{' '}
+              <strong className="font-semibold">{nomeDoEvento(registro.evento)}</strong>:{' '}
               {momento(registro.ocorrido_em)}
               {registro.corrige && (
                 <span className="block text-sm text-suave">
-                  Correção: antes era {momento(registro.corrige)}. {registro.motivo}
+                  {t('diario.correcao', { momento: momento(registro.corrige) })} {registro.motivo}
                 </span>
               )}
               {registro.motivo && !registro.corrige && (
                 <span className="block text-sm text-suave">
-                  Motivo: {MOTIVOS_DE_PARADA[registro.motivo as MotivoDaParada] ?? registro.motivo}
+                  {t('diario.motivo', { motivo: descreverMotivo(registro.motivo) })}
                 </span>
               )}
               <span className="block text-sm text-suave">
-                {registro.informado_pelo_porto ? 'Informado pelo porto, lido' : 'Registrado'} em{' '}
-                {momento(registro.registrado_em)}
+                {t(
+                  registro.informado_pelo_porto ? 'diario.informadoPeloPorto' : 'diario.registrado',
+                  { momento: momento(registro.registrado_em) },
+                )}
               </span>
             </div>
             {podeOperar && emVigor.get(registro.evento) === i && (
               <Botao
                 variante="secundario"
                 tamanho="pequeno"
-                aria-label={`Corrigir ${EVENTOS[registro.evento].nome}`}
+                aria-label={t('diario.corrigirEvento', { evento: nomeDoEvento(registro.evento) })}
                 onClick={() => setCorrigindo({ evento: registro.evento, em: registro.ocorrido_em })}
               >
-                Corrigir
+                {t('diario.corrigir')}
               </Botao>
             )}
           </li>
@@ -86,11 +90,17 @@ export function Diario({ escala, portoId, aoFechar }: Props) {
       </ol>
       <div className="flex justify-end">
         <Botao variante="secundario" onClick={aoFechar}>
-          Fechar
+          {t('geral.fechar')}
         </Botao>
       </div>
     </Dialogo>
   )
+}
+
+/** O motivo de uma parada vem de uma lista; os outros são o texto que alguém escreveu. */
+function descreverMotivo(motivo: string): string {
+  const parada = MOTIVOS_DE_PARADA.find((nome) => nome === motivo)
+  return parada ? nomeDoMotivo(parada) : motivo
 }
 
 function Produtividade({
@@ -102,8 +112,10 @@ function Produtividade({
   const { realizada_por_dia, minima_por_dia, abaixo_da_minima } = produtividade
   return (
     <p className={`mb-3 ${abaixo_da_minima ? 'font-semibold text-erro' : ''}`}>
-      Produtividade de {volume(realizada_por_dia, carga.tipo, volume_estimado)} por dia,{' '}
-      {abaixo_da_minima ? 'abaixo' : 'dentro'} da mínima de {volume(minima_por_dia, carga.tipo)}.
+      {t(abaixo_da_minima ? 'diario.abaixo' : 'diario.dentro', {
+        realizada: volume(realizada_por_dia, carga.tipo, volume_estimado),
+        minima: volume(minima_por_dia, carga.tipo),
+      })}
     </p>
   )
 }
@@ -122,8 +134,11 @@ function Correcao({
   const [motivo, setMotivo] = useState('')
   return (
     <DialogoDeFormulario
-      titulo={`Corrigir ${EVENTOS[evento].nome.toLowerCase()} do ${escala.navio.nome}`}
-      acao="Salvar correção"
+      titulo={t('diario.corrigirTitulo', {
+        evento: nomeDoEvento(evento).toLowerCase(),
+        navio: escala.navio.nome,
+      })}
+      acao={t('diario.salvarCorrecao')}
       ocupado={corrigir.isPending}
       desabilitado={!quando || !motivo.trim()}
       erro={corrigir.error?.message}
@@ -134,21 +149,21 @@ function Correcao({
           {
             onSuccess: () => {
               aoSalvar()
-              avisar('Horário corrigido.')
+              avisar(t('diario.corrigido'))
             },
           },
         )
       }
     >
       <Campo
-        rotulo="Data e hora"
+        rotulo={t('geral.dataEHora')}
         type="datetime-local"
         value={quando}
         onChange={(e) => setQuando(e.target.value)}
       />
       <Campo
-        rotulo="Motivo"
-        dica="O horário anterior continua no diário."
+        rotulo={t('geral.motivo')}
+        dica={t('diario.dica')}
         maxLength={100}
         value={motivo}
         onChange={(e) => setMotivo(e.target.value)}

@@ -1,3 +1,5 @@
+import { t } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Consulta } from '@/componentes/Estados'
 import { Acessos } from '@/funcionalidades/administracao/Acessos'
@@ -24,8 +26,11 @@ import { Layout } from './Layout'
 import { usePorto, usePortos } from './porto'
 
 export function App() {
+  const { i18n } = useTranslation()
+
   return (
-    <Routes>
+    // Trocar o idioma refaz as telas: assim, nenhum texto fica no idioma anterior
+    <Routes key={i18n.language}>
       <Route path="/login" element={<PaginaDeLogin />} />
       <Route path="/cadastro" element={<PaginaDeCadastro />} />
       <Route path="/esqueci-a-senha" element={<PaginaDeRecuperacao />} />
@@ -85,7 +90,7 @@ function PrimeiroPorto() {
         porto ? (
           <Navigate to={`/portos/${porto.id}/painel`} replace />
         ) : (
-          <p className="p-8">Nenhum porto cadastrado.</p>
+          <p className="p-8">{t('erros.nenhumPorto')}</p>
         )
       }
     </Consulta>

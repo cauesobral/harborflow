@@ -3,6 +3,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.mensagens import idioma_pedido, traduzir
 from app.servicos.erros import (
     Conflito,
     DadosInvalidos,
@@ -25,8 +26,10 @@ STATUS: dict[type[ErroDeNegocio], int] = {
 }
 
 
-def _erro_de_negocio(_: Request, erro: ErroDeNegocio) -> JSONResponse:
-    return JSONResponse({"detail": str(erro)}, STATUS[type(erro)])
+def _erro_de_negocio(pedido: Request, erro: ErroDeNegocio) -> JSONResponse:
+    idioma = idioma_pedido(pedido.headers.get("accept-language"))
+    detalhe = traduzir(erro.mensagem, idioma, erro.valores)
+    return JSONResponse({"detail": detalhe}, STATUS[type(erro)])
 
 
 def _entrada_invalida(_: Request, erro: RequestValidationError) -> JSONResponse:

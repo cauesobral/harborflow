@@ -1,4 +1,5 @@
 import { keepPreviousData, type QueryKey, useQuery } from '@tanstack/react-query'
+import { t } from 'i18next'
 import { type ReactNode, useState } from 'react'
 import { Botao } from './Botao'
 import { Consulta, Vazio } from './Estados'
@@ -27,7 +28,7 @@ export function ListaPaginada<T>({ chave, buscar, vazio, children }: Props<T>) {
           {itens.length > 0 ? (
             children(itens)
           ) : (
-            <Vazio>{pagina === 1 ? vazio : 'Não há mais registros.'}</Vazio>
+            <Vazio>{pagina === 1 ? vazio : t('paginacao.fim')}</Vazio>
           )}
           <Paginas
             pagina={pagina}
@@ -55,17 +56,17 @@ export function Paginas({
 }) {
   if (pagina === 1 && !haProxima) return null
   return (
-    <nav aria-label="Páginas" className="mt-5 flex items-center gap-4">
+    <nav aria-label={t('paginacao.paginas')} className="mt-5 flex items-center gap-4">
       <Botao variante="secundario" disabled={pagina === 1} onClick={() => aoMudar(pagina - 1)}>
-        Anterior
+        {t('paginacao.anterior')}
       </Botao>
-      <span>Página {pagina}</span>
+      <span>{t('paginacao.pagina', { numero: pagina })}</span>
       <Botao
         variante="secundario"
         disabled={!haProxima || carregando}
         onClick={() => aoMudar(pagina + 1)}
       >
-        Próxima
+        {t('paginacao.proxima')}
       </Botao>
     </nav>
   )

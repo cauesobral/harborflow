@@ -1,5 +1,7 @@
+import { t } from 'i18next'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { MensagemDeErro } from '@/componentes/Campo'
+import { idiomaAtual } from '@/idiomas'
 
 type Grecaptcha = {
   ready: (pronto: () => void) => void
@@ -7,6 +9,8 @@ type Grecaptcha = {
     elemento: HTMLElement,
     opcoes: {
       sitekey: string
+      hl: string
+
       callback: (resposta: string) => void
       'expired-callback': () => void
       'error-callback': () => void
@@ -20,14 +24,14 @@ declare global {
   }
 }
 
-const URL_DO_SCRIPT = 'https://www.google.com/recaptcha/api.js?render=explicit&hl=pt-BR'
+const URL_DO_SCRIPT = 'https://www.google.com/recaptcha/api.js?render=explicit&hl='
 let carregamento: Promise<Grecaptcha> | null = null
 
 /** Baixa o script do Google uma só vez, e só quando uma tela precisa dele. */
 function carregar(): Promise<Grecaptcha> {
   carregamento ??= new Promise<Grecaptcha>((resolver, rejeitar) => {
     const script = document.createElement('script')
-    script.src = URL_DO_SCRIPT
+    script.src = URL_DO_SCRIPT + idiomaAtual()
     script.async = true
     script.onload = () => {
       const google = window.grecaptcha
@@ -60,6 +64,9 @@ function Caixa({ chave, aoMudar }: { chave: string; aoMudar: (resposta: string |
         if (!ativo) return
         google.render(elemento, {
           sitekey: chave,
+          // O script é baixado uma vez só, e o idioma pode ter mudado depois
+          hl: idiomaAtual(),
+
           callback: aoMudar,
           'expired-callback': () => aoMudar(null),
           'error-callback': () => setFalhou(true),
@@ -75,12 +82,7 @@ function Caixa({ chave, aoMudar }: { chave: string; aoMudar: (resposta: string |
   return (
     <>
       <div ref={lugar} className="min-h-[78px]" />
-      {falhou && (
-        <MensagemDeErro>
-          A verificação contra robôs não carregou. Confira a conexão ou o bloqueador de anúncios e
-          recarregue a página.
-        </MensagemDeErro>
-      )}
+      {falhou && <MensagemDeErro>{t('recaptcha.naoCarregou')}</MensagemDeErro>}
     </>
   )
 }
@@ -97,7 +99,7 @@ export function useRecaptcha(chave: string | null | undefined) {
   const caixa: ReactNode = chave && (
     <div>
       <Caixa key={tentativa} chave={chave} aoMudar={setResposta} />
-      {faltou && !resposta && <MensagemDeErro>Marque a caixa “Não sou um robô”.</MensagemDeErro>}
+      {faltou && !resposta && <MensagemDeErro>{t('recaptcha.marque')}</MensagemDeErro>}
     </div>
   )
 

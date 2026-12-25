@@ -1,6 +1,8 @@
+import { t } from 'i18next'
 import type { FormEventHandler, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTitulo } from '@/componentes/useTitulo'
+import { SeletorDeIdioma } from '@/idiomas/SeletorDeIdioma'
 
 export const ESTILO_DO_LINK = 'font-medium underline underline-offset-4 hover:text-laranja'
 
@@ -28,15 +30,15 @@ export function TelaDeAcesso({
         <h1>{titulo}</h1>
         {children}
         <p className="border-linha border-t pt-4 text-sm text-suave">
-          O HarborFlow ajuda o operador portuário a decidir qual navio atracar, em qual berço e
-          quando.{' '}
+          {t('acesso.oQueE')}{' '}
           <Link to="/privacidade" className={ESTILO_DO_LINK}>
-            Política de Privacidade
+            {t('privacidade.titulo')}
           </Link>{' '}
           <Link to="/status" className={`ml-2 ${ESTILO_DO_LINK}`}>
-            Status do site
+            {t('acesso.status')}
           </Link>
         </p>
+        <SeletorDeIdioma lugar="rodape" />
       </form>
     </main>
   )

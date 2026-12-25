@@ -1,7 +1,8 @@
+import { t } from 'i18next'
 import type { Berco, Escala, EscalaNaFila, Evento, Painel } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
-import { EVENTOS, metros, metrosExatos, nomeDoBerco } from '@/componentes/formatos'
+import { acaoDoEvento, metros, metrosExatos, nomeDoBerco } from '@/componentes/formatos'
 
 // Medidas do desenho, em pixels. A altura é fixa e a escala vertical acompanha a profundidade.
 const AR = 58
@@ -33,7 +34,7 @@ export function Cais({ painel, sugerido, aoRegistrar }: Props) {
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: a região rola na horizontal pelo teclado
-    <section aria-label="Cais" tabIndex={0} className="overflow-x-auto bg-creme">
+    <section aria-label={t('cais.titulo')} tabIndex={0} className="overflow-x-auto bg-creme">
       <ol
         className="relative grid min-w-fit"
         style={{ gridTemplateColumns: `repeat(${bercos.length}, minmax(8.5rem, 1fr))` }}
@@ -61,10 +62,12 @@ export function Cais({ painel, sugerido, aoRegistrar }: Props) {
       </ol>
       <p className="sticky left-0 w-fit px-5 py-2 text-sm text-suave">
         {mare
-          ? `A linha tracejada marca o fundo, a ${metrosExatos(profundidade)}: canal de ${metros(porto.profundidade_canal_m)} mais a maré.`
-          : `Sem previsão de maré. O fundo aparece na profundidade do canal, ${metros(profundidade)}.`}
-        {semMedidas &&
-          ' Em tom claro, os navios de que o porto não informa o comprimento ou o calado: o tamanho deles no desenho é só ilustrativo.'}
+          ? t('cais.comMare', {
+              fundo: metrosExatos(profundidade),
+              canal: metros(porto.profundidade_canal_m),
+            })
+          : t('cais.semMare', { canal: metros(profundidade) })}
+        {semMedidas && ` ${t('cais.semMedidas')}`}
       </p>
     </section>
   )
@@ -84,10 +87,10 @@ function ProximoPasso({
       variante="secundario"
       tamanho="pequeno"
       className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap"
-      aria-label={`${EVENTOS[evento].acao}: ${escala.navio.nome}`}
+      aria-label={`${acaoDoEvento(evento)}: ${escala.navio.nome}`}
       onClick={() => aoRegistrar(escala, evento)}
     >
-      {EVENTOS[evento].acao}
+      {acaoDoEvento(evento)}
     </Botao>
   )
 }
@@ -100,21 +103,21 @@ function CabecalhoDoBerco({ berco, previsto }: { berco: Berco; previsto?: Escala
         {nomeDoBerco(berco.identificador)}
       </span>
       <span className={`block truncate text-sm ${navio ? '' : 'font-sans font-normal text-suave'}`}>
-        {navio ?? (berco.em_manutencao ? 'Em manutenção' : 'Livre')}
+        {navio ?? (berco.em_manutencao ? t('geral.emManutencao') : t('geral.livre'))}
       </span>
       <span className="block min-h-5 font-normal font-sans text-sm text-suave">
         {berco.escala
           ? descreverCalado(berco.escala.calado_m)
           : previsto
-            ? 'atracação sugerida'
-            : berco.ocupado_por && 'sem carga a operar'}
+            ? t('cais.sugerida')
+            : berco.ocupado_por && t('cais.semCarga')}
       </span>
     </div>
   )
 }
 
 const descreverCalado = (calado: number | null) =>
-  calado === null ? 'calado não informado' : `calado de ${metros(calado)}`
+  calado === null ? t('cais.caladoNaoInformado') : t('cais.calado', { calado: metros(calado) })
 
 type Desenhado = Pick<EscalaNaFila, 'navio' | 'calado_m'>
 

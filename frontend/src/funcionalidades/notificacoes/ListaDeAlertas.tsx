@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import type { Alertas, Porto } from '@/api/cliente'
@@ -11,7 +12,7 @@ type Props = { alertas: Alertas; porto: Porto; aoNavegar: () => void }
 export function ListaDeAlertas({ alertas, porto, aoNavegar }: Props) {
   const { conflitos, calados, chegadas } = alertas
   if (conflitos.length + calados.length + chegadas.length === 0) {
-    return <p className="text-suave">Nenhum problema previsto para as próximas 48 horas.</p>
+    return <p className="text-suave">{t('alertas.nenhum')}</p>
   }
   const ver = (pagina: string, texto: string) => (
     <Link
@@ -25,52 +26,54 @@ export function ListaDeAlertas({ alertas, porto, aoNavegar }: Props) {
   return (
     <>
       <Grupo
-        titulo="Conflito de berço"
+        titulo={t('alertas.conflito')}
         itens={conflitos}
-        descrever={(c) => (
-          <>
-            Chega ao {c.berco} em {momento(c.chegada)}, mas a saída do {c.ocupante} é estimada para{' '}
-            {momento(c.ocupante_sai_em)}. Espera estimada: {horas(c.espera_h)}.
-          </>
-        )}
-        link={ver('plano', 'Abrir o plano de berços')}
+        descrever={(c) =>
+          t('alertas.descricaoDoConflito', {
+            berco: c.berco,
+            chegada: momento(c.chegada),
+            ocupante: c.ocupante,
+            saida: momento(c.ocupante_sai_em),
+            espera: horas(c.espera_h),
+          })
+        }
+        link={ver('plano', t('alertas.abrirPlano'))}
       />
       <Grupo
-        titulo="Calado acima do limite"
+        titulo={t('alertas.calado')}
         itens={calados}
         descrever={descreverCalado}
-        link={ver('navios', 'Abrir os navios')}
+        link={ver('navios', t('alertas.abrirNavios'))}
       />
       <Grupo
-        titulo="Mudança na chegada"
+        titulo={t('alertas.chegada')}
         itens={chegadas}
         descrever={descreverChegada}
-        link={ver('navios', 'Abrir os navios')}
+        link={ver('navios', t('alertas.abrirNavios'))}
       />
     </>
   )
 }
 
 function descreverCalado(alerta: Alertas['calados'][number]): string {
-  const calado = `Calado de ${metros(alerta.calado_m)}.`
-  const maximo = metros(alerta.maximo_m)
+  const medidas = { calado: metros(alerta.calado_m), maximo: metros(alerta.maximo_m) }
   if (alerta.limitado_por === 'BERCO') {
-    return `${calado} Os berços que servem ao navio aceitam até ${maximo}.`
+    return t('alertas.caladoNoBerco', medidas)
   }
   if (alerta.passa_em) {
-    return `${calado} Com a maré da chegada, o canal permite até ${maximo}. Passa a partir de ${momento(alerta.passa_em)}.`
+    return t('alertas.caladoComHora', { ...medidas, hora: momento(alerta.passa_em) })
   }
-  return `${calado} Mesmo na maré mais alta da previsão, o canal permite até ${maximo}.`
+  return t('alertas.caladoSemHora', medidas)
 }
 
 function descreverChegada(alerta: Alertas['chegadas'][number]): string {
   const { aplicada, arrastados } = alerta
-  const [de, para] = [momento(alerta.de), momento(alerta.para)]
-  const mudanca = aplicada
-    ? `Passou de ${de} para ${para}.`
-    : `O porto informa ${para}; aqui está ${de}.`
+  const mudanca = t(aplicada ? 'alertas.mudou' : 'alertas.diverge', {
+    de: momento(alerta.de),
+    para: momento(alerta.para),
+  })
   if (arrastados === 0) return mudanca
-  return `${mudanca} ${arrastados === 1 ? 'Atrasa outro navio.' : `Atrasa outros ${arrastados} navios.`}`
+  return `${mudanca} ${t('alertas.arrasta', { count: arrastados })}`
 }
 
 function Grupo<Item extends { id: string; navio: string }>({
@@ -107,7 +110,9 @@ function Grupo<Item extends { id: string; navio: string }>({
             onClick={() => setTudo(!tudo)}
             className="min-h-9 font-semibold text-agua-funda underline"
           >
-            {tudo ? 'Mostrar menos' : `Mostrar mais ${itens.length - RESUMO}`}
+            {tudo
+              ? t('alertas.mostrarMenos')
+              : t('alertas.mostrarMais', { total: itens.length - RESUMO })}
           </button>
         )}
         {link}

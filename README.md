@@ -36,6 +36,7 @@ Os navios das imagens são reais, lidos das listas do Porto de Santos em 24 de d
 - **Guarda o histórico real de 2026**, com 4.560 passagens de navios entre janeiro e julho, tiradas de dados abertos do governo federal.
 - **Gera planilhas do histórico** em segundo plano e avisa quando ficam prontas.
 - **Controla o acesso por perfil**: administrador, operador de um porto, consulta e visitante. Dá para entrar com senha ou com o Google.
+- **Funciona em português, inglês e chinês**, com a troca pela bandeira no canto superior direito ou no fim da tela de login.
 
 ![Simulador: um atraso de 24 horas no HYUNDAI FAITH atrasaria outros quatro navios, 96 horas no total; com o plano ajustado, nenhum outro navio atrasa](docs/simulador.png)
 
@@ -123,6 +124,7 @@ Para desenvolver e rodar os testes, veja os guias da [API](backend/README.md#des
 - A profundidade dos canais é aproximada, e a previsão de maré é um modelo. O sistema não serve para navegação.
 - Santos e Paranaguá não oferecem uma API oficial, então os navios são lidos das páginas públicas. Se uma página mudar de formato, ficam os últimos navios importados até o leitor ser ajustado.
 - As listas não trazem todos os dados. Santos, por exemplo, não publica a hora em que cada navio atracou ou saiu. Um navio na fila sem capacidade ou medidas só pode ser atracado pelo sistema depois que o operador as preenche.
+- Em inglês e chinês, a planilha do histórico, o e-mail de recuperação de senha e os textos publicados pelos portos continuam em português.
 
 ## Melhorias futuras
 

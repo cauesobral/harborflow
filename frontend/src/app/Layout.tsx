@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import type { CSSProperties } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import type { Conta, Perfil, Porto } from '@/api/cliente'
@@ -5,29 +6,28 @@ import { Consulta } from '@/componentes/Estados'
 import { MenuDaConta } from '@/funcionalidades/conta/MenuDaConta'
 import { useImportacao } from '@/funcionalidades/importacao/consultas'
 import { Sino } from '@/funcionalidades/notificacoes/Sino'
+import { SeletorDeIdioma } from '@/idiomas/SeletorDeIdioma'
 import { type ContextoDoPorto, usePortos } from './porto'
 
-const PAGINAS: { caminho: string; nome: string; soAdministrador?: boolean }[] = [
-  { caminho: 'painel', nome: 'Painel' },
-  { caminho: 'movimentacao', nome: 'Movimentação' },
-  { caminho: 'plano', nome: 'Plano' },
-  { caminho: 'navios', nome: 'Navios' },
-  { caminho: 'politicas', nome: 'Políticas' },
-  { caminho: 'historico', nome: 'Histórico' },
-  { caminho: 'bercos', nome: 'Berços', soAdministrador: true },
-  { caminho: 'administracao', nome: 'Administração', soAdministrador: true },
-]
+const PAGINAS = [
+  { caminho: 'painel' },
+  { caminho: 'movimentacao' },
+  { caminho: 'plano' },
+  { caminho: 'navios' },
+  { caminho: 'politicas' },
+  { caminho: 'historico' },
+  { caminho: 'bercos', soAdministrador: true },
+  { caminho: 'administracao', soAdministrador: true },
+] as const satisfies { caminho: string; soAdministrador?: boolean }[]
 
-const AVISOS_DE_CONSULTA: Partial<Record<Perfil, string>> = {
-  VISITANTE: 'Esta é uma demonstração: você pode ver tudo, mas não alterar.',
-  CONSULTA:
-    'Sua conta é só para consulta. Para operar um porto, peça a um administrador o perfil de operador.',
+function avisoDeConsulta(perfil: Perfil): string | undefined {
+  if (perfil === 'VISITANTE' || perfil === 'CONSULTA') return t(`menu.avisos.${perfil}`)
 }
 
 export function Layout({ usuario }: { usuario: Conta }) {
   const { portoId } = useParams()
   const portos = usePortos()
-  const aviso = AVISOS_DE_CONSULTA[usuario.perfil]
+  const aviso = avisoDeConsulta(usuario.perfil)
 
   return (
     <Consulta consulta={portos}>
@@ -39,7 +39,7 @@ export function Layout({ usuario }: { usuario: Conta }) {
             <Cabecalho porto={porto} portos={lista} usuario={usuario} />
             {aviso && (
               <aside
-                aria-label="Só consulta"
+                aria-label={t('menu.soConsulta')}
                 className="border-laranja border-y-2 px-5 py-2 text-center"
               >
                 {aviso}
@@ -61,7 +61,7 @@ function Cabecalho({ porto, portos, usuario }: { porto: Porto; portos: Porto[]; 
   useImportacao(porto.id)
   const pagina = useLocation().pathname.split('/').slice(3).join('/')
   const administrador = usuario.perfil === 'ADMINISTRADOR'
-  const paginas = PAGINAS.filter((p) => administrador || !p.soAdministrador)
+  const paginas = PAGINAS.filter((p) => administrador || !('soAdministrador' in p))
   // Os links se espalham até este limite. Em telas médias ele encolhe, para que fiquem no meio:
   // 59rem é o que o porto, o sino, a conta e o idioma ocupam, contado dos dois lados
   const n = paginas.length
@@ -75,20 +75,20 @@ function Cabecalho({ porto, portos, usuario }: { porto: Porto; portos: Porto[]; 
       className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5 xl:grid xl:grid-cols-[1fr_minmax(auto,var(--largura-do-menu))_1fr]"
     >
       <Link to="painel" className="xl:justify-self-start">
-        <img src="/logo.svg" alt="HarborFlow, ir ao painel" className="h-12 max-w-none sm:h-16" />
+        <img src="/logo.svg" alt={t('menu.irAoPainel')} className="h-12 max-w-none sm:h-16" />
       </Link>
       <nav
-        aria-label="Principal"
+        aria-label={t('menu.principal')}
         className="order-last w-full overflow-x-auto p-1 xl:order-none xl:overflow-visible"
       >
         <div className="mx-auto flex max-w-(--largura-do-menu) justify-between gap-1">
-          {paginas.map(({ caminho, nome }) => (
+          {paginas.map(({ caminho }) => (
             <NavLink
               key={caminho}
               to={caminho}
-              className="rounded-md px-3 py-2.5 font-medium md:max-2xl:px-2 hover:bg-creme aria-[current=page]:bg-creme aria-[current=page]:shadow-[inset_0_-3px_var(--color-laranja)]"
+              className="whitespace-nowrap rounded-md px-3 py-2.5 font-medium md:max-2xl:px-2 hover:bg-creme aria-[current=page]:bg-creme aria-[current=page]:shadow-[inset_0_-3px_var(--color-laranja)]"
             >
-              {nome}
+              {t(`menu.${caminho}`)}
             </NavLink>
           ))}
         </div>
@@ -96,7 +96,7 @@ function Cabecalho({ porto, portos, usuario }: { porto: Porto; portos: Porto[]; 
       <div className="ml-auto flex flex-wrap items-center justify-end gap-1 text-suave sm:gap-3 xl:flex-nowrap xl:max-2xl:gap-1.5">
         {portos.length > 1 ? (
           <select
-            aria-label="Porto"
+            aria-label={t('geral.porto')}
             value={porto.id}
             onChange={(e) => navegar(`/portos/${e.target.value}/${pagina || 'painel'}`)}
             className="min-h-9 rounded-md border border-suave bg-white px-2 text-tinta"
@@ -112,6 +112,7 @@ function Cabecalho({ porto, portos, usuario }: { porto: Porto; portos: Porto[]; 
         )}
         <Sino porto={porto} usuario={usuario} />
         <MenuDaConta conta={usuario} />
+        <SeletorDeIdioma lugar="cabecalho" />
       </div>
     </header>
   )

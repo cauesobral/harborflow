@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { useState } from 'react'
 import type { EscalaNaFila, Painel } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
@@ -14,7 +15,7 @@ import { Sugestao } from './Sugestao'
 
 export function PaginaDoPainel() {
   const { porto } = usePorto()
-  useTitulo('Painel')
+  useTitulo(t('menu.painel'))
   const painel = usePainel(porto.id)
   return <Consulta consulta={painel}>{(dados) => <Operacao painel={dados} />}</Consulta>
 }

@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import type { Anuente, Escala, TipoDeAtracacao } from '@/api/cliente'
+import type { Escala } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
@@ -9,13 +10,16 @@ import { Campo, MarcarOpcao, MensagemDeErro, Selecao } from '@/componentes/Campo
 import { Dialogo } from '@/componentes/Dialogo'
 import {
   ANUENTES,
-  CARGAS,
   doCampo,
+  nomeDaCarga,
+  nomeDoAnuente,
+  nomeDoTipoDeAtracacao,
   paraCampo,
   TIPOS_DE_ATRACACAO,
   TIPOS_DE_CARGA,
 } from '@/componentes/formatos'
 import {
+  erro,
   horario,
   numeroOpcional,
   positivo,
@@ -26,9 +30,6 @@ import {
 } from '@/componentes/validacao'
 import { useSalvarNavio } from './consultas'
 
-const PRIORIDADES = Object.keys(TIPOS_DE_ATRACACAO) as [TipoDeAtracacao]
-const ORGAOS = Object.keys(ANUENTES) as [Anuente]
-
 const esquema = z.object({
   navio: z.object({
     nome: texto,
@@ -37,7 +38,7 @@ const esquema = z.object({
     imo: z
       .string()
       .trim()
-      .regex(/^(\d{7})?$/, 'São sete dígitos.'),
+      .regex(/^(\d{7})?$/, erro('navio.imoInvalido')),
     boca_m: positivoOpcional,
     arqueacao_bruta: positivoOpcional,
   }),
@@ -48,8 +49,8 @@ const esquema = z.object({
     destino: textoOpcional,
   }),
   calado_m: positivo,
-  tipo_de_atracacao: z.enum(PRIORIDADES),
-  anuencias: z.array(z.enum(ORGAOS)),
+  tipo_de_atracacao: z.enum(TIPOS_DE_ATRACACAO),
+  anuencias: z.array(z.enum(ANUENTES)),
   chegada: z.enum(['JA_CHEGOU', 'VAI_CHEGAR']),
   quando: horario,
 })
@@ -89,12 +90,15 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
   })
   const { errors, dirtyFields } = formState
   const { navio, carga, calado_m } = errors
-  const unidade = watch('carga.tipo') === 'CONTEINERES' ? 'unidades' : 'toneladas'
+  const unidade = watch('carga.tipo') === 'CONTEINERES' ? t('geral.unidades') : t('geral.toneladas')
   const jaChegou = watch('chegada') === 'JA_CHEGOU'
   const medida = { type: 'number', step: 'any', inputMode: 'decimal' } as const
 
   return (
-    <Dialogo titulo={escala ? `Editar ${escala.navio.nome}` : 'Incluir navio'} aoFechar={aoFechar}>
+    <Dialogo
+      titulo={escala ? t('geral.editarItem', { nome: escala.navio.nome }) : t('navio.incluir')}
+      aoFechar={aoFechar}
+    >
       <form
         noValidate
         className="grid gap-4 sm:grid-cols-2"
@@ -115,108 +119,113 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
             {
               onSuccess: () => {
                 aoFechar()
-                avisar(
-                  escala
-                    ? `${dados.navio.nome} atualizado.`
-                    : `${dados.navio.nome} ${jaChegou ? 'entrou na fila' : 'está entre os esperados'}.`,
-                )
+                const aviso = jaChegou ? 'navio.entrouNaFila' : 'navio.esperado'
+                avisar(t(escala ? 'geral.atualizado' : aviso, { nome: dados.navio.nome }))
               },
             },
           )
         })}
       >
         <div className="sm:col-span-2">
-          <Campo rotulo="Nome do navio" erro={navio?.nome?.message} {...register('navio.nome')} />
+          <Campo rotulo={t('navio.nome')} erro={navio?.nome?.message} {...register('navio.nome')} />
         </div>
         <Campo
-          rotulo="Número IMO"
-          dica="Opcional. Identifica o casco, mesmo se o nome mudar."
+          rotulo={t('navio.imo')}
+          dica={t('navio.dicaDoImo')}
           inputMode="numeric"
           erro={navio?.imo?.message}
           {...register('navio.imo')}
         />
         <Campo
-          rotulo="Boca (m)"
-          dica="Opcional. É a largura do navio."
+          rotulo={t('navio.boca')}
+          dica={t('navio.dicaDaBoca')}
           erro={navio?.boca_m?.message}
           {...medida}
           {...register('navio.boca_m', { setValueAs: numeroOpcional })}
         />
         <Campo
-          rotulo="Comprimento (m)"
+          rotulo={t('navio.comprimento')}
           erro={navio?.comprimento_m?.message}
           {...medida}
           {...register('navio.comprimento_m', { valueAsNumber: true })}
         />
         <Campo
-          rotulo="Calado (m)"
-          dica="Com a carga desta viagem."
+          rotulo={t('navio.calado')}
+          dica={t('navio.dicaDoCalado')}
           erro={calado_m?.message}
           {...medida}
           {...register('calado_m', { valueAsNumber: true })}
         />
-        <Selecao rotulo="Carga" {...register('carga.tipo')}>
+        <Selecao rotulo={t('geral.carga')} {...register('carga.tipo')}>
           {TIPOS_DE_CARGA.map((tipo) => (
             <option key={tipo} value={tipo}>
-              {CARGAS[tipo]}
+              {nomeDaCarga(tipo)}
             </option>
           ))}
         </Selecao>
         <Campo
-          rotulo={`Volume (${unidade})`}
+          rotulo={t('navio.volume', { unidade })}
           erro={carga?.volume?.message}
           {...medida}
           {...register('carga.volume', { valueAsNumber: true })}
         />
         <Campo
-          rotulo={`Capacidade (${unidade})`}
-          dica="Pode ficar para depois, mas sem ela o navio não atraca."
+          rotulo={t('navio.capacidade', { unidade })}
+          dica={t('navio.dicaDaCapacidade')}
           erro={navio?.capacidade?.message}
           {...medida}
           {...register('navio.capacidade', { setValueAs: numeroOpcional })}
         />
         <Campo
-          rotulo="Arqueação bruta"
-          dica="Opcional. Define quantos rebocadores a manobra pede."
+          rotulo={t('navio.arqueacao')}
+          dica={t('navio.dicaDaArqueacao')}
           erro={navio?.arqueacao_bruta?.message}
           {...medida}
           {...register('navio.arqueacao_bruta', { setValueAs: numeroOpcional })}
         />
-        <Campo rotulo="Origem" erro={carga?.origem?.message} {...register('carga.origem')} />
-        <Campo rotulo="Destino" erro={carga?.destino?.message} {...register('carga.destino')} />
+        <Campo
+          rotulo={t('navio.origem')}
+          erro={carga?.origem?.message}
+          {...register('carga.origem')}
+        />
+        <Campo
+          rotulo={t('navio.destino')}
+          erro={carga?.destino?.message}
+          {...register('carga.destino')}
+        />
         {!escala && (
-          <Selecao rotulo="O navio" {...register('chegada')}>
-            <option value="JA_CHEGOU">já está no porto</option>
-            <option value="VAI_CHEGAR">ainda vai chegar</option>
+          <Selecao rotulo={t('navio.oNavio')} {...register('chegada')}>
+            <option value="JA_CHEGOU">{t('navio.jaChegou')}</option>
+            <option value="VAI_CHEGAR">{t('navio.vaiChegar')}</option>
           </Selecao>
         )}
         {!escala?.chegou_em && (
           <Campo
-            rotulo={jaChegou ? 'Chegada' : 'Previsão de chegada'}
+            rotulo={jaChegou ? t('navio.chegada') : t('navio.previsao')}
             type="datetime-local"
             erro={errors.quando?.message}
             {...register('quando')}
           />
         )}
         <Selecao
-          rotulo="Tipo de atracação"
-          dica="Define a prioridade. A regra geral é a sequencial."
+          rotulo={t('politicas.TIPO_DE_ATRACACAO.nome')}
+          dica={t('navio.dicaDoTipo')}
           {...register('tipo_de_atracacao')}
         >
-          {PRIORIDADES.map((tipo) => (
+          {TIPOS_DE_ATRACACAO.map((tipo) => (
             <option key={tipo} value={tipo}>
-              {TIPOS_DE_ATRACACAO[tipo]}
+              {nomeDoTipoDeAtracacao(tipo)}
             </option>
           ))}
         </Selecao>
         <fieldset className="sm:col-span-2">
-          <legend className="font-medium">Anuências já dadas</legend>
-          <p className="text-sm text-suave">O navio só atraca quando os seis órgãos liberam.</p>
+          <legend className="font-medium">{t('navio.anuencias')}</legend>
+          <p className="text-sm text-suave">{t('navio.dicaDasAnuencias')}</p>
           <div className="grid sm:grid-cols-2">
-            {ORGAOS.map((orgao) => (
+            {ANUENTES.map((orgao) => (
               <MarcarOpcao
                 key={orgao}
-                rotulo={ANUENTES[orgao]}
+                rotulo={nomeDoAnuente(orgao)}
                 value={orgao}
                 {...register('anuencias')}
               />
@@ -227,10 +236,10 @@ export function FormularioDeNavio({ escala, aoFechar }: { escala?: Escala; aoFec
           <MensagemDeErro>{salvar.error?.message}</MensagemDeErro>
           <div className="flex flex-wrap justify-end gap-3">
             <Botao variante="secundario" onClick={aoFechar}>
-              Voltar
+              {t('geral.voltar')}
             </Botao>
             <Botao type="submit" ocupado={salvar.isPending}>
-              {escala ? 'Salvar' : 'Incluir navio'}
+              {escala ? t('geral.salvar') : t('navio.incluir')}
             </Botao>
           </div>
         </div>

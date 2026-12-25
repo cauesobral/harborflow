@@ -1,0 +1,773 @@
+{
+  "geral": {
+    "naoInformado": "Not reported",
+    "naoInformada": "Not reported",
+    "voltar": "Back",
+    "fechar": "Close",
+    "salvar": "Save",
+    "editar": "Edit",
+    "editarItem": "Edit {{nome}}",
+    "atualizado": "{{nome}} updated.",
+    "tentarDeNovo": "Try again",
+    "navio": "Vessel",
+    "navios": "Vessels",
+    "berco": "Berth",
+    "carga": "Cargo",
+    "porto": "Port",
+    "chegou": "Arrived",
+    "atracou": "Berthed",
+    "situacao": "Status",
+    "emManutencao": "Under maintenance",
+    "livre": "Free",
+    "motivo": "Reason",
+    "dataEHora": "Date and time",
+    "diario": "Log",
+    "diarioDe": "Log: {{nome}}",
+    "filaVazia": "The queue is empty.",
+    "unidades": "units",
+    "toneladas": "tonnes",
+    "todos": "All",
+    "vento": "Wind",
+    "chuva": "Rain",
+    "irAoInicio": "HarborFlow, go to home page",
+    "idioma": "Language: {{nome}}",
+    "idiomas": "Languages",
+    "acoes": "Actions"
+  },
+  "cargas": {
+    "CONTEINERES": "Containers",
+    "GRANEL_SOLIDO": "Dry bulk",
+    "GRANEL_LIQUIDO": "Liquid bulk",
+    "CARGA_GERAL": "General cargo"
+  },
+  "eventos": {
+    "CHEGADA": {
+      "nome": "Arrival",
+      "acao": "Record arrival"
+    },
+    "PERDA_DA_VEZ": {
+      "nome": "Lost turn",
+      "acao": "Lost its turn"
+    },
+    "ATRACACAO": {
+      "nome": "Berthing",
+      "acao": "Berth"
+    },
+    "MUDANCA_DE_BERCO": {
+      "nome": "Berth shift",
+      "acao": "Shift berth"
+    },
+    "INICIO_DA_OPERACAO": {
+      "nome": "Start of operation",
+      "acao": "Start operation"
+    },
+    "PARADA": {
+      "nome": "Stoppage",
+      "acao": "Stop operation"
+    },
+    "RETOMADA": {
+      "nome": "Resumption",
+      "acao": "Resume operation"
+    },
+    "FIM_DA_OPERACAO": {
+      "nome": "End of operation",
+      "acao": "End operation"
+    },
+    "DESATRACACAO": {
+      "nome": "Departure",
+      "acao": "Record departure"
+    }
+  },
+  "motivosDeParada": {
+    "CHUVA": "Rain",
+    "VENTO": "Wind",
+    "INFRAESTRUTURA_DO_PORTO": "Port infrastructure",
+    "EQUIPAMENTO": "Terminal equipment",
+    "FALTA_DE_CARGA": "No cargo available",
+    "OUTRO": "Other reason"
+  },
+  "tiposDeAtracacao": {
+    "IMEDIATA": "Immediate",
+    "PREFERENCIAL": "Preferential",
+    "PRIORITARIA": "Priority",
+    "SEQUENCIAL": "Sequential"
+  },
+  "anuentes": {
+    "ANVISA": "Anvisa (health)",
+    "AUTORIDADE_PORTUARIA": "Port Authority",
+    "MARINHA": "Navy",
+    "POLICIA_FEDERAL": "Federal Police",
+    "RECEITA_FEDERAL": "Customs (Receita Federal)",
+    "VIGIAGRO": "Vigiagro (agriculture)"
+  },
+  "politicas": {
+    "TIPO_DE_ATRACACAO": {
+      "nome": "Berthing type",
+      "descricao": "Immediate, preferential, priority and sequential. Within the same type, whoever arrived first."
+    },
+    "ORDEM_DE_CHEGADA": {
+      "nome": "Order of arrival",
+      "descricao": "First to arrive, first to berth, whatever the type."
+    },
+    "descricao": "Compare how each policy orders the first {{total}} vessels now. In red, those prevented from berthing by wind or tide.",
+    "emUso": "In use at this port",
+    "impedido": "(blocked)",
+    "usarNome": "Use this policy: {{nome}}",
+    "trocada": "{{nome}} is now the policy of {{porto}}.",
+    "usar": "Use this policy"
+  },
+  "situacoes": {
+    "NA_FILA": "In queue",
+    "ATRACADA": "Berthed",
+    "CONCLUIDA": "Departed",
+    "CANCELADA": "Cancelled"
+  },
+  "perfis": {
+    "OPERADOR": "Operator",
+    "ADMINISTRADOR": "Administrator",
+    "CONSULTA": "Read-only",
+    "VISITANTE": "Guest"
+  },
+  "erros": {
+    "semConexao": "No connection to the server. Check your network and try again.",
+    "dadosRecusados": "The server rejected the data. Check the fields.",
+    "semResposta": "The server could not respond. Try again in a moment.",
+    "nenhumPorto": "No ports registered."
+  },
+  "menu": {
+    "painel": "Dashboard",
+    "movimentacao": "Movements",
+    "plano": "Plan",
+    "navios": "Vessels",
+    "politicas": "Policies",
+    "historico": "History",
+    "bercos": "Berths",
+    "administracao": "Administration",
+    "principal": "Main",
+    "soConsulta": "Read-only",
+    "irAoPainel": "HarborFlow, go to the dashboard",
+    "avisos": {
+      "VISITANTE": "This is a demo: you can see everything but change nothing.",
+      "CONSULTA": "Your account is read-only. To operate a port, ask an administrator for the operator profile."
+    }
+  },
+  "formatos": {
+    "menosDeUmaHora": "less than 1 h",
+    "horas": "{{valor}} h",
+    "semRegistro": "No record",
+    "estimado": "{{valor}} (estimated)",
+    "berco": "berth {{nome}}"
+  },
+  "validacao": {
+    "numero": "Enter a number.",
+    "positivo": "Use a value greater than zero.",
+    "obrigatorio": "Fill in this field.",
+    "ate100": "Up to 100 characters.",
+    "email": "Enter a valid email.",
+    "nomeDeUsuario": "3 to 40 unaccented letters, digits, dots, hyphens or underscores.",
+    "senhaCurta": "Use at least 8 characters.",
+    "senhaLonga": "Up to 128 characters.",
+    "horario": "Enter the date and time.",
+    "informeSenha": "Enter the password.",
+    "senhasDiferentes": "The passwords do not match."
+  },
+  "paginacao": {
+    "fim": "No more records.",
+    "paginas": "Pages",
+    "anterior": "Previous",
+    "pagina": "Page {{numero}}",
+    "proxima": "Next"
+  },
+  "selecao": {
+    "buscarEm": "Search {{rotulo}}",
+    "buscar": "Search",
+    "nenhuma": "No options.",
+    "mais": "{{total}} more. Search by name.",
+    "selecionados_one": "{{count}} selected",
+    "selecionados_other": "{{count}} selected"
+  },
+  "estados": {
+    "carregando": "Loading…",
+    "desatualizados": "Could not refresh: this data may be out of date."
+  },
+  "cais": {
+    "titulo": "Quay",
+    "comMare": "The dashed line marks the seabed, at {{fundo}}: a {{canal}} channel plus the tide.",
+    "semMare": "No tide forecast. The seabed is shown at channel depth, {{canal}}.",
+    "semMedidas": "Lighter vessels are those whose length or draught the port does not report: their size in the drawing is only illustrative.",
+    "sugerida": "suggested berthing",
+    "semCarga": "no cargo to handle",
+    "caladoNaoInformado": "draught not reported",
+    "calado": "draught {{calado}}"
+  },
+  "condicoes": {
+    "titulo": "Port conditions",
+    "atencao": "Caution",
+    "alerta": "Alert",
+    "mare": "Tide",
+    "notaDaMare": "alert below {{limite}}",
+    "maiorCalado": "Deepest draught that can pass",
+    "notaDoCalado": "with a depth of {{profundidade}}",
+    "notaDoVento": "port limit: {{limite}} m/s",
+    "operacaoParada": "operation stopped: {{cargas}}",
+    "notaDaChuva": "dry bulk stops at {{limite}} mm",
+    "obtidaEm": "Forecast retrieved on {{momento}}.",
+    "fonte": "Data from <fonte>Open-Meteo</fonte>, for demonstration only.",
+    "naoAvaliado": "Not assessed",
+    "indisponivel": "forecast unavailable"
+  },
+  "sugestao": {
+    "titulo": "Next berthing: {{navio}} at {{berco}}",
+    "nenhuma": "No berthing possible right now",
+    "atracar": "Berth {{navio}}",
+    "politica": "Policy in use: {{politica}}.",
+    "folga": "{{folga}} of water left under the keel.",
+    "semMare": "No tide forecast: check the depth before berthing.",
+    "semClima": "No weather forecast: check the wind before berthing.",
+    "semBercos": "This port has no berths registered yet.",
+    "semBercoLivre": "No free berth: the next berthing is waiting for a vessel to leave.",
+    "nenhumServe": "The vessels in the queue do not fit the free berths, are waiting for the wind or tide, or still lack clearances or data."
+  },
+  "fila": {
+    "titulo_zero": "0 vessels in the queue",
+    "titulo_one": "{{count}} vessel in the queue",
+    "titulo_other": "{{count}} vessels in the queue",
+    "linhaLaranja": "The orange line marks the deepest draught that can pass now: {{calado}}",
+    "vazia": "No vessels are waiting to berth.",
+    "soOsPrimeiros": "Show only the first ones",
+    "inteira": "Show the whole queue",
+    "semComprimento": "Length not reported",
+    "destino": ", bound for {{destino}}",
+    "operacao": "Operation:",
+    "estimado": "(estimated)",
+    "podeAtracar": "Can berth",
+    "comAtencao": "With care for wind and tide",
+    "riscoNaoAvaliado": "Risk not assessed",
+    "semCalado": "Draught not reported",
+    "calado": "Draught:",
+    "faltamMedidas": "Vessel dimensions missing",
+    "semBerco": "No compatible berth",
+    "ventoImpede": "Wind prevents berthing",
+    "caladoAlto": "Draught too deep",
+    "faltaCapacidade": "Capacity missing",
+    "anuencias": "{{total}} clearances",
+    "faltaLiberar": "Awaiting clearance: {{orgaos}}",
+    "esperaBerco": "Waiting for a berth"
+  },
+  "atracacao": {
+    "atracou": "{{navio}} berthed at {{berco}}.",
+    "mudou": "{{navio}} shifted to {{berco}}.",
+    "mudar": "Shift {{navio}} to another berth",
+    "soCompativeis": "Only free berths that accept the vessel's cargo, draught and length ({{comprimento}}) are shown.",
+    "nenhumBerco": "No free berth accepts this vessel right now.",
+    "ate": ", up to {{comprimento}}",
+    "quando": {
+      "ATRACACAO": "Date and time of berthing",
+      "MUDANCA_DE_BERCO": "Date and time of berth shift"
+    },
+    "praticos": "Pilots",
+    "minimo": "Minimum for this vessel: {{minimo}}.",
+    "rebocadores": "Tugs",
+    "semArqueacao": "Enter the vessel's gross tonnage to see the reference.",
+    "referencia": "Reference for this vessel: {{total}}.",
+    "motivoForaDaOrdem": "Reason for berthing out of order",
+    "motivoDaMudanca": "Reason for the shift",
+    "dicaForaDaOrdem": "A vessel ahead in the queue could use this berth now. The reason is kept in the log.",
+    "dicaDaMudanca": "Kept in the vessel's log."
+  },
+  "movimentacao": {
+    "descricao": "Record each step of the vessel at the time it happened, from arrival to departure.",
+    "atracados": "Berthed",
+    "nenhumAtracado": "No vessels berthed.",
+    "naviosAtracados": "Berthed vessels",
+    "operacao": "Operation",
+    "fundeados": "At anchor",
+    "nenhumFundeado": "No vessels are waiting for a berth.",
+    "naviosFundeados": "Vessels at anchor",
+    "esperados": "Expected",
+    "nenhumEsperado": "No vessels announced. Add the next ones in Vessels.",
+    "naviosEsperados": "Expected vessels",
+    "previsao": "ETA",
+    "perdeuAVez": "Lost its turn on {{momento}}",
+    "encerrada": "Ended on {{momento}}",
+    "naoIniciada": "Not started",
+    "chove": "It is raining: stop the operation",
+    "abaixoDaMinima": "Below minimum productivity",
+    "paradaDesde": "Stopped since {{momento}}: {{motivo}}",
+    "desde": "Since {{momento}}",
+    "terminarAte": "Finish by {{momento}}"
+  },
+  "diario": {
+    "titulo": "Log of {{navio}}",
+    "dadosAbertos": "This vessel came from open data, which has no log. The times are in the list.",
+    "semHorario": "The port has not reported any times for this vessel yet.",
+    "antigo": "This vessel entered the system before the log existed.",
+    "correcao": "Correction: it was {{momento}} before.",
+    "motivo": "Reason: {{motivo}}",
+    "informadoPeloPorto": "Reported by the port, read on {{momento}}",
+    "registrado": "Recorded on {{momento}}",
+    "corrigir": "Correct",
+    "corrigirEvento": "Correct {{evento}}",
+    "abaixo": "Productivity of {{realizada}} per day, below the minimum of {{minima}}.",
+    "dentro": "Productivity of {{realizada}} per day, meeting the minimum of {{minima}}.",
+    "corrigirTitulo": "Correct {{evento}} of {{navio}}",
+    "salvarCorrecao": "Save correction",
+    "corrigido": "Time corrected.",
+    "dica": "The previous time stays in the log."
+  },
+  "evento": {
+    "registrado": "{{navio}}: {{evento}} recorded.",
+    "motivoDaParada": "Reason for the stoppage",
+    "dicaDaParada": "Rain, wind and port infrastructure do not count against productivity.",
+    "dicaDaPerda": "For example, it refused the berth or changed its request. The vessel goes to the end of the queue.",
+    "dicaDoHorario": "When it happened, not when you are recording it."
+  },
+  "importacao": {
+    "buscando": "Fetching the port's situation…",
+    "semLeitura": "No information on who is in port now: the lists it publishes could not be read.",
+    "foraDoAr": "The port's lists are offline. The vessels shown are those published on {{momento}}.",
+    "emDia": "Expected, anchored and berthed vessels published by {{porto}}, read on {{momento}}."
+  },
+  "navio": {
+    "imoInvalido": "It has seven digits.",
+    "incluir": "Add vessel",
+    "entrouNaFila": "{{nome}} joined the queue.",
+    "esperado": "{{nome}} is among the expected vessels.",
+    "nome": "Vessel name",
+    "imo": "IMO number",
+    "dicaDoImo": "Optional. Identifies the hull even if the name changes.",
+    "boca": "Beam (m)",
+    "dicaDaBoca": "Optional. The width of the vessel.",
+    "comprimento": "Length (m)",
+    "calado": "Draught (m)",
+    "dicaDoCalado": "With this voyage's cargo.",
+    "volume": "Volume ({{unidade}})",
+    "capacidade": "Capacity ({{unidade}})",
+    "dicaDaCapacidade": "Can be left for later, but the vessel cannot berth without it.",
+    "arqueacao": "Gross tonnage",
+    "dicaDaArqueacao": "Optional. Sets how many tugs the manoeuvre needs.",
+    "origem": "Origin",
+    "destino": "Destination",
+    "oNavio": "The vessel",
+    "jaChegou": "is already in port",
+    "vaiChegar": "has yet to arrive",
+    "chegada": "Arrival",
+    "previsao": "Expected arrival",
+    "dicaDoTipo": "Sets the priority. The general rule is sequential.",
+    "anuencias": "Clearances already granted",
+    "dicaDasAnuencias": "The vessel only berths once all six agencies clear it."
+  },
+  "navios": {
+    "descricao": "Vessels in the queue, in the same order as the Dashboard, and those yet to arrive.",
+    "nenhum": "No vessels in the queue or announced.",
+    "legenda": "Queued and expected vessels",
+    "comprimento": "Length",
+    "calado": "Draught",
+    "anuencias": "Clearances",
+    "cancelar": "Cancel",
+    "cancelarNavio": "Cancel {{nome}}",
+    "cancelarTitulo": "Cancel the call of {{nome}}?",
+    "cancelarEscala": "Cancel call",
+    "cancelada": "Call of {{nome}} cancelled.",
+    "cancelarAviso": "The vessel leaves the list, and this cannot be undone. If it returns to the port, add it again.",
+    "faltam": "{{total}} missing",
+    "completas": "Complete",
+    "separador": ".",
+    "faltaCapacidade": "Capacity missing",
+    "faltaCalado": "Draught missing",
+    "faltaComprimento": "Length missing",
+    "portoInforma": "The port reports {{valor}}",
+    "destinoNoPorto": "Destination in port: {{berco}}",
+    "prevista": "Expected on {{momento}}"
+  },
+  "plano": {
+    "previsto": "Planned",
+    "navioSimulado": "Simulated vessel",
+    "agora": "Now",
+    "linhaDoTempo": "Berth timeline",
+    "de": "{{navio}}: from {{inicio}} to {{fim}}",
+    "ate": "{{navio}}: until {{fim}}",
+    "titulo": "Berth plan",
+    "descricao": "HarborFlow's forecast, not the port's, of who occupies each berth. It follows the queue order and an operation time estimated from the type and amount of cargo. It does not account for wind, rain, tide or pending clearances.",
+    "simular": "Simulate delay",
+    "vazio": "No berthed, queued or expected vessel fits the berths in use.",
+    "semBerco": "No planned berth ({{total}})",
+    "ordem": "Planned order",
+    "legenda": "Planned berthings",
+    "entrada": "Berthing",
+    "saida": "Estimated departure"
+  },
+  "bercos": {
+    "descricao": "Berths of {{porto}}. A berth under maintenance does not receive vessels.",
+    "cadastrar": "Add berth",
+    "vazio": "No berths registered. Without berths, no vessel can berth.",
+    "legenda": "Port berths",
+    "naviosAte": "Vessels up to",
+    "caladoAte": "Draught up to",
+    "oDoCanal": "Same as channel",
+    "cargas": "Cargoes",
+    "excluir": "Delete",
+    "excluirBerco": "Delete {{nome}}",
+    "excluirTitulo": "Delete {{nome}}?",
+    "excluirAcao": "Delete berth",
+    "excluido": "{{nome}} deleted.",
+    "excluirAviso": "This cannot be undone. Only a berth that has never received a vessel can be deleted; for the others, use maintenance.",
+    "ocupadoPor": "Occupied by {{navio}}"
+  },
+  "berco": {
+    "umaCarga": "Choose at least one cargo.",
+    "cadastrado": "{{nome}} added.",
+    "identificador": "Identifier",
+    "dicaDoIdentificador": "The name used on the quay, such as B1.",
+    "maiorNavio": "Longest vessel accepted (m)",
+    "dicaDoNavio": "Optional. If empty, the length is not checked.",
+    "maiorCalado": "Deepest draught (m)",
+    "dicaDoCalado": "Optional. Not counting the tide. If empty, only the channel limit applies.",
+    "cargasAceitas": "Cargoes accepted",
+    "produtividade": "Minimum productivity for {{carga}}",
+    "dicaDaProdutividade": "Optional. In {{unidade}} per day.",
+    "acao": "Add"
+  },
+  "simulacao": {
+    "ate720": "Up to 720 hours.",
+    "zeroOuMais": "Use zero or more.",
+    "ate8760": "Up to 8,760 hours.",
+    "informeEstadia": "Enter the laytime too.",
+    "informeValor": "Enter the amount too.",
+    "navio": "Delayed vessel",
+    "dicaDoNavio": "If already berthed, it leaves later. If queued, it berths later. If yet to arrive, it arrives later.",
+    "atracadoNo": "{{nome}} (berthed at {{berco}})",
+    "previstoNo": "{{nome}} (planned at {{berco}})",
+    "atraso": "Delay (h)",
+    "custo": "Demurrage cost (optional)",
+    "oQueE": "It is what is paid to the shipowner when the vessel exceeds the time agreed in the contract. The time and amount vary from vessel to vessel; here, the same ones apply to all.",
+    "estadia": "Agreed laytime (h)",
+    "dicaDaEstadia": "From arrival to departure. Add any free hours after the notice of readiness.",
+    "porDia": "Demurrage per day (US$)",
+    "simular": "Simulate",
+    "exemplo": "Fill in the cost with an example",
+    "titulo": "Simulate delay",
+    "descricao": "See how a delay affects the other vessels and whether it is worth adjusting the berth plan. Times are estimated from the type and amount of cargo. Simulating changes nothing in the port.",
+    "voltar": "Back to the plan",
+    "semNavios": "There are no vessels in the plan to simulate."
+  },
+  "resultado": {
+    "semMelhora": "Changing the order or the berths does not improve this case.",
+    "comoReagir": "How to respond to the delay",
+    "ajustar": "Adjust the plan",
+    "notaDoAjuste": "Recommended. Only moves vessels affected by the delay, without delaying the others.",
+    "manter": "Keep the plan",
+    "notaDeManter": "Each vessel keeps its berth and its place in the order.",
+    "semMudanca": "The plan does not change: the wait for a berth absorbs the delay",
+    "semPrejuizo": "The delay does not affect any other vessel",
+    "atrasam_one": "Without changing the plan, {{count}} more vessel is delayed",
+    "atrasam_other": "Without changing the plan, {{count}} more vessels are delayed",
+    "outrosAtrasados": "Other vessels delayed",
+    "atrasoSomado": "Total delay",
+    "diferencaNaDemurrage": "Demurrage difference",
+    "outroBerco": "Different berth:",
+    "troca": "{{navio}}, from {{antes}} to {{depois}}",
+    "legenda": "Vessels that change time or berth",
+    "entradaAntes": "Estimated berthing before",
+    "entradaAgora": "Estimated berthing now",
+    "diferencaNaSaida": "Departure difference",
+    "igual": "Same",
+    "naoSeAplica": "Not applicable",
+    "sobreOCusto": "The cost is an estimate based on the time and amount you entered. It counts running hours from arrival to departure, without deducting rain, holidays or delays caused by the vessel itself, which the contract may exclude. Container ships are left out: they run regular services, with no agreed laytime.",
+    "confirmou": "Has the delay been confirmed? Update the expected arrival to <forte>{{momento}}</forte>, and the berth plan is recalculated.",
+    "atualizada": "Expected arrival updated.",
+    "atualizar": "Update expected arrival"
+  },
+  "notificacoes": {
+    "titulo": "Notifications",
+    "novas_one": "Notifications, {{quantas}} new",
+    "novas_other": "Notifications, {{quantas}} new",
+    "alertasDo": "Alerts for {{porto}}",
+    "falhou": "Could not fetch the alerts right now.",
+    "buscando": "Searching…"
+  },
+  "alertas": {
+    "nenhum": "No problems expected in the next 48 hours.",
+    "conflito": "Berth conflict",
+    "descricaoDoConflito": "Arrives at {{berco}} on {{chegada}}, but {{ocupante}} is estimated to leave on {{saida}}. Estimated wait: {{espera}}.",
+    "abrirPlano": "Open the berth plan",
+    "calado": "Draught over the limit",
+    "abrirNavios": "Open the vessels",
+    "chegada": "Change in arrival",
+    "caladoNoBerco": "Draught of {{calado}}. The berths suitable for the vessel accept up to {{maximo}}.",
+    "caladoComHora": "Draught of {{calado}}. With the tide at arrival, the channel allows up to {{maximo}}. It can pass from {{hora}}.",
+    "caladoSemHora": "Draught of {{calado}}. Even at the highest forecast tide, the channel allows up to {{maximo}}.",
+    "mudou": "Moved from {{de}} to {{para}}.",
+    "diverge": "The port reports {{para}}; here it is {{de}}.",
+    "arrasta_one": "Delays another vessel.",
+    "arrasta_other": "Delays {{count}} other vessels.",
+    "mostrarMenos": "Show less",
+    "mostrarMais": "Show {{total}} more"
+  },
+  "relatorios": {
+    "titulo": "Reports",
+    "pedir": "Generate report",
+    "gerar": "Generate",
+    "pedido": "Report requested. The bell will let you know when it is ready.",
+    "explicacao": "An Excel spreadsheet, in Portuguese, with every vessel that arrived at {{porto}} in the period. The other filters on the screen do not apply.",
+    "primeiroDia": "First day",
+    "ultimoDia": "Last day",
+    "invertido": "It is before the first day.",
+    "nenhum": "No reports. Request one on the History screen.",
+    "soVoce": "Only you can see them, until you leave the demo.",
+    "porSeteDias": "Available for 7 days.",
+    "periodo": "{{de}} to {{ate}}",
+    "chegadasDe": "Arrivals from {{periodo}}",
+    "naFila": "Queued…",
+    "gerando": "Generating…",
+    "baixar_zero": "Download spreadsheet (0 vessels)",
+    "baixar_one": "Download spreadsheet ({{total}} vessel)",
+    "baixar_other": "Download spreadsheet ({{total}} vessels)"
+  },
+  "historico": {
+    "descricao": "Every vessel that has arrived at the port, from the latest arrival to the oldest. Without a period, it includes those whose arrival the port did not report.",
+    "total_zero": "0 vessels",
+    "total_one": "{{total}} vessel",
+    "total_other": "{{total}} vessels",
+    "fim": "There are no more vessels on this page.",
+    "semResultado": "No vessels match these filters.",
+    "vazio": "No vessels have arrived yet. They appear here after arrival.",
+    "cobertura": "All arrivals from {{de}} to {{ate}}.",
+    "coberturaDesde": "All arrivals from {{de}} to {{ate}} and from {{desde}} onwards.",
+    "lacuna": "Vessels are missing on other dates because the official data has not been published yet. History sources: <fonte>Porto sem Papel</fonte> (CC-BY) and ANTAQ.",
+    "status": "Status",
+    "chegadaDe": "Arrival from",
+    "chegadaAte": "Arrival to",
+    "limpar": "Clear filters",
+    "legenda": "Vessels that have arrived at the port",
+    "calado": "draught {{calado}}",
+    "escolhaManual": "Manual choice",
+    "dadosAbertos": "Open data",
+    "informadoPeloPorto": "Reported by the port",
+    "saiu": "Departed",
+    "espera": "Wait",
+    "tempoAtracado": "At berth",
+    "depois": ", then"
+  },
+  "conta": {
+    "contaDe": "Account of",
+    "opcoes": "Account options",
+    "alterarImagem": "Change account picture",
+    "configuracoes": "Settings",
+    "termos": "Privacy terms",
+    "excluirMinha": "Delete my account",
+    "sair": "Sign out",
+    "contaDaDemonstracao": "Demo account",
+    "excluida": "Your account has been deleted.",
+    "exclusaoAviso": "The account <forte>{{nome}}</forte>, its picture and its reports are deleted immediately. <forte>This cannot be undone.</forte>",
+    "exclusaoRegistros": "Access records disappear within 90 days. What you recorded while operating a port stays in its history, without your name.",
+    "senhaAtual": "Current password",
+    "nomeDeUsuario": "Username",
+    "digiteONome": "Type {{nome}} to confirm.",
+    "excluirConta": "Delete account",
+    "demonstracao": "All guests share this account, so it cannot be changed or deleted.",
+    "demonstracaoCadastro": "With an account of your own, you can change the picture, details and password.",
+    "criarMinha": "Create my account",
+    "tituloDasConfiguracoes": "Account settings",
+    "imagem": "Picture",
+    "alterarSoImagem": "Change picture",
+    "senhaParaEmail": "Enter your password to change the email.",
+    "dados": "Details",
+    "dadosAtualizados": "Details updated.",
+    "dicaDoNome": "You sign in with it.",
+    "email": "Email",
+    "dicaDoEmail": "Used to recover your password.",
+    "crieUmaSenha": "To change the email, create a password first.",
+    "rotuloSenhaParaEmail": "Password, to change the email",
+    "salvarDados": "Save details",
+    "informeSenhaAtual": "Enter your current password.",
+    "senha": "Password",
+    "semSenha": "You sign in with Google and do not have a HarborFlow password yet. To create one, sign out and use <forte>Forgot password</forte> on the sign-in screen, with the account's email.",
+    "senhaTrocada": "Password changed. Sessions on other devices have been closed.",
+    "novaSenha": "New password",
+    "dicaDaSenha": "At least 8 characters.",
+    "repitaNova": "Repeat the new password",
+    "trocarSenha": "Change password",
+    "exclusaoResumo": "Deletes the account, the picture and your reports. This cannot be undone.",
+    "nomeDeUsuarioCurto": "Username"
+  },
+  "foto": {
+    "invalida": "Could not open this file. Choose a JPEG, PNG or WebP image.",
+    "atualizada": "Picture updated.",
+    "removida": "Picture removed.",
+    "escolher": "Choose picture",
+    "dica": "We use the centre of the picture. Only you can see it.",
+    "remover": "Remove picture"
+  },
+  "administracao": {
+    "secoes": {
+      "usuarios": "Users",
+      "limites": "Alert limits",
+      "acessos": "Access log"
+    }
+  },
+  "usuario": {
+    "atualizado": "User {{nome}} updated.",
+    "criado": "User {{nome}} created.",
+    "criar": "Create user",
+    "contaDaDemonstracao": "The demo account, which opens without a password and is read-only. Deactivate it to close the demo.",
+    "dicaDoEmail": "Needed to recover the password.",
+    "manterSenha": "Leave blank to keep the current one. Changing the password closes open sessions.",
+    "propriaConta": "You cannot deactivate your own account or change your own profile.",
+    "perfil": "Profile",
+    "ativa": "Active account"
+  },
+  "acessos": {
+    "eventos": {
+      "LOGIN": "Signed in",
+      "SAIDA": "Signed out",
+      "FALHA": "Failed to sign in"
+    },
+    "descricao": "Sign-ins, sign-outs and failures of the last 90 days, across all ports.",
+    "vazio": "No access recorded.",
+    "legenda": "Access history",
+    "usuario": "User",
+    "naoIdentificado": "Unidentified",
+    "evento": "Event",
+    "quando": "When",
+    "ip": "IP address"
+  },
+  "limites": {
+    "salvos": "Limits of {{porto}} saved.",
+    "descricao": "They apply only to {{porto}}. Wind above the limit prevents berthing, rain stops dry bulk operations, and a tide below the minimum raises an alert.",
+    "vento": "Critical wind (m/s)",
+    "equivale": "Equals {{valor}} km/h.",
+    "chuva": "Rain that stops the operation (mm per hour)",
+    "mare": "Minimum tide (m)",
+    "dicaDaMare": "Above chart datum, the reference used in nautical charts.",
+    "salvar": "Save limits"
+  },
+  "usuarios": {
+    "descricao": "Anyone who signs up on the site is read-only until you change the profile to operator and choose the port. The administrator accesses every port and manages the records.",
+    "ativo": "Active",
+    "desativado": "Deactivated",
+    "criadoEm": "Created on"
+  },
+  "status": {
+    "geral": {
+      "OPERANDO": {
+        "titulo": "All systems working",
+        "explicacao": "Every part of HarborFlow is online."
+      },
+      "INSTAVEL": {
+        "titulo": "Working with limitations",
+        "explicacao": "You can use the site, but part of it has a problem."
+      },
+      "FORA_DO_AR": {
+        "titulo": "Offline",
+        "explicacao": "The site cannot read or write data right now. Try again in a few minutes."
+      }
+    },
+    "componentes": {
+      "BANCO": {
+        "nome": "Database",
+        "papel": "Stores the vessels, berths and accounts."
+      },
+      "PREVISAO": {
+        "nome": "Weather and tide",
+        "papel": "Open-Meteo forecast, used to assess risks."
+      },
+      "NAVIOS_ANUNCIADOS": {
+        "nome": "Announced vessels",
+        "papel": "Lists published by the ports of Santos and Paranaguá."
+      },
+      "RELATORIOS": {
+        "nome": "Reports",
+        "papel": "Queue that generates the history spreadsheets."
+      }
+    },
+    "estados": {
+      "OPERANDO": "Working",
+      "INSTAVEL": "With limitations",
+      "FORA_DO_AR": "Offline",
+      "DESLIGADO": "Turned off",
+      "NAO_VERIFICADO": "No information"
+    },
+    "titulo": "HarborFlow status",
+    "semResposta": "The site opened, but the server did not respond. Try again in a few minutes.",
+    "verificacao": "Besides this page, an automatic check opens the site from outside several times a day.",
+    "verHistorico": "See the history on GitHub",
+    "verificadoEm": "Checked on {{momento}}.",
+    "partes": "System components",
+    "dadosDe": "Data from {{momento}}"
+  },
+  "acesso": {
+    "informeUsuario": "Enter the username.",
+    "entrar": "Sign in",
+    "esqueci": "Forgot password",
+    "semConta": "No account yet?",
+    "criarNova": "Create new account",
+    "soConhecer": "Just want to look around? Enter without a password, read-only.",
+    "demonstracao": "See demo",
+    "senhaTrocada": "Password changed.",
+    "repitaSenha": "Repeat the password",
+    "trocarEEntrar": "Change password and sign in",
+    "pedirOutro": "Request another link",
+    "voltarAoLogin": "Back to sign in",
+    "confiraEmail": "Check your email",
+    "linkEnviado": "If <forte>{{email}}</forte> has an account, you will receive a link to change the password. It is valid for 1 hour.",
+    "naoChegou": "Not there after a few minutes? Check your spam folder. If your account has no email, ask an administrator to change the password.",
+    "informeEmail": "Enter your account's email to receive a link and choose another password.",
+    "enviarLink": "Send link",
+    "comecaSoConsulta": "The account starts as read-only. To operate a port, an administrator must grant access.",
+    "criarConta": "Create account",
+    "jaTemConta": "Already have an account?",
+    "oQueE": "HarborFlow helps port operators decide which vessel to berth, where and when.",
+    "status": "Site status"
+  },
+  "google": {
+    "naoCarregou": "The Google button did not load. Check your connection or ad blocker and reload the page.",
+    "entrando": "Signing in…",
+    "escolha": "Choose the account in the Google window. If it did not open, allow pop-ups for this site and click again.",
+    "ligar": "Link to Google",
+    "ligarEEntrar": "Link and sign in"
+  },
+  "recaptcha": {
+    "naoCarregou": "The robot check did not load. Check your connection or ad blocker and reload the page.",
+    "marque": "Tick the “I'm not a robot” box."
+  },
+  "privacidade": {
+    "titulo": "Privacy Policy",
+    "atualizada": "Updated on 25 December 2026.",
+    "intro": "HarborFlow helps port operators decide which vessel to berth, where and when. It is a portfolio project, free and without ads. This page explains which of your data it keeps, what for and for how long.",
+    "guardamos": {
+      "titulo": "What we keep",
+      "conta": "<forte>Account:</forte> username, email, profile, port and creation date. The password is never stored, only a code (hash) that lets us check it. Kept until the account is deleted.",
+      "imagem": "<forte>Account picture:</forte> only if you upload one. The site shrinks it before uploading, which also discards hidden data such as the photo's location. Only you can see it. Kept until you remove it or delete the account.",
+      "acessos": "<forte>Access log:</forte> date, IP address and browser of each sign-in, sign-out and sign-in attempt, to protect the accounts. Deleted after 90 days.",
+      "senha": "<forte>Password change:</forte> the request and the account's email. Deleted about 1 hour later.",
+      "relatorios": "<forte>Reports:</forte> the spreadsheets you request. Deleted after 7 days.",
+      "operacao": "<forte>Port operation:</forte> each record made by an operator carries their account's internal code and stays in the history.",
+      "visita": "Anyone using <forte>See demo</forte> provides no personal data, and HarborFlow does not record the visit's IP or browser."
+    },
+    "google": {
+      "titulo": "Signing in with Google",
+      "recebemos": "Google sends us your account identifier, name, email and photo. We keep only the identifier, to recognise you next time, and the email. The username is created from the email. The name and photo are discarded.",
+      "limites": "We do not receive your Google password or access your emails, files or contacts. This data is used only to sign you in to HarborFlow. You can undo the link in <conexoes>your Google Account connections</conexoes>. This does not delete your HarborFlow account."
+    },
+    "terceiros": {
+      "titulo": "Who receives the data",
+      "intro": "We do not sell data or use it for advertising. HarborFlow administrators can see the accounts and the access log. These services process data so the site can work:",
+      "vercel": "<forte>Vercel:</forte> hosts the site and receives the technical data of each visit, such as the IP address.",
+      "mongo": "<forte>MongoDB Atlas:</forte> hosts the database, in São Paulo.",
+      "google": "<forte>Google:</forte> checks that you are not a robot (reCAPTCHA), which includes your IP address, lets you sign in with a Google account and delivers the password change emails. The <politica>Google Privacy Policy</politica> also applies.",
+      "cloudamqp": "<forte>CloudAMQP:</forte> manages the report queue. It receives only the request code."
+    },
+    "cookies": {
+      "titulo": "Cookies",
+      "uso": "HarborFlow uses a single cookie, which keeps you signed in for up to 8 hours. reCAPTCHA and the Google button may use their own cookies on the sign-in and sign-up screens.",
+      "navegador": "The bell alerts you have already seen and your chosen language are stored only in your browser."
+    },
+    "direitos": {
+      "titulo": "See, correct or delete your data",
+      "menu": "Click your name at the top of the site. Under <forte>Settings</forte>, you can see and correct your data. Under <forte>Delete my account</forte>, you delete the account immediately, with its picture, reports and password change requests.",
+      "prazo": "The access log disappears within 90 days, and operation records stay in the port's history, with a code that no longer leads to anyone.",
+      "contato": "If you cannot sign in or have another question, write to <contato>{{email}}</contato> with your username, preferably from the account's email. Before helping, we will confirm that the account is yours. Never send your password."
+    }
+  }
+}

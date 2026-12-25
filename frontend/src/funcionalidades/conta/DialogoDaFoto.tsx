@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { useState } from 'react'
 import type { Conta } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
@@ -21,21 +22,21 @@ export function DialogoDaFoto({ conta, aoFechar }: { conta: Conta; aoFechar: () 
     try {
       setNova(await reduzirFoto(arquivo))
     } catch {
-      setErro('Não foi possível abrir este arquivo. Escolha uma imagem JPEG, PNG ou WebP.')
+      setErro(t('foto.invalida'))
     }
   }
   const salvar = (imagem: string | null) =>
     mudar.mutate(imagem, {
       onSuccess: () => {
         aoFechar()
-        avisar(imagem ? 'Imagem atualizada.' : 'Imagem removida.')
+        avisar(imagem ? t('foto.atualizada') : t('foto.removida'))
       },
     })
 
   return (
     <DialogoDeFormulario
-      titulo="Alterar imagem da conta"
-      acao="Salvar"
+      titulo={t('conta.alterarImagem')}
+      acao={t('geral.salvar')}
       ocupado={mudar.isPending}
       desabilitado={!nova}
       erro={mudar.error?.message}
@@ -46,10 +47,10 @@ export function DialogoDaFoto({ conta, aoFechar }: { conta: Conta; aoFechar: () 
         <Avatar conta={conta} tamanho="grande" previa={nova && enderecoDaFoto(nova)} />
         <div className="grid min-w-0 flex-1 basis-60 justify-items-start gap-3">
           <Campo
-            rotulo="Escolher imagem"
+            rotulo={t('foto.escolher')}
             type="file"
             accept="image/*"
-            dica="Usamos o centro da imagem. Só você a vê."
+            dica={t('foto.dica')}
             erro={erro}
             onChange={(evento) => escolher(evento.target.files?.[0])}
           />
@@ -60,7 +61,7 @@ export function DialogoDaFoto({ conta, aoFechar }: { conta: Conta; aoFechar: () 
               ocupado={mudar.isPending}
               onClick={() => salvar(null)}
             >
-              Remover imagem
+              {t('foto.remover')}
             </Botao>
           )}
         </div>

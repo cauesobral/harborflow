@@ -1,15 +1,17 @@
+import { t } from 'i18next'
 import { useSearchParams } from 'react-router'
 import type { Situacao, TipoCarga } from '@/api/cliente'
 import { TIPOS_DE_CARGA } from '@/componentes/formatos'
 
 export type SituacaoNoHistorico = Exclude<Situacao, 'ESPERADA'>
 
-export const SITUACOES: Record<SituacaoNoHistorico, string> = {
-  NA_FILA: 'Na fila',
-  ATRACADA: 'Atracado',
-  CONCLUIDA: 'Saiu',
-  CANCELADA: 'Cancelado',
-}
+export const SITUACOES = [
+  'NA_FILA',
+  'ATRACADA',
+  'CONCLUIDA',
+  'CANCELADA',
+] as const satisfies SituacaoNoHistorico[]
+export const nomeDaSituacao = (situacao: SituacaoNoHistorico) => t(`situacoes.${situacao}`)
 
 export type Filtros = {
   situacao: SituacaoNoHistorico[]
@@ -27,7 +29,7 @@ const NOMES = ['situacao', 'navio', 'carga', 'berco', 'de', 'ate'] as const
 export function useFiltros() {
   const [endereco, setEndereco] = useSearchParams()
   const filtros: Filtros = {
-    situacao: endereco.getAll('situacao').filter((s): s is SituacaoNoHistorico => s in SITUACOES),
+    situacao: SITUACOES.filter((s) => endereco.getAll('situacao').includes(s)),
     navio: endereco.getAll('navio'),
     carga: endereco.getAll('carga').filter((c): c is TipoCarga => TIPOS.has(c)),
     berco: endereco.getAll('berco'),

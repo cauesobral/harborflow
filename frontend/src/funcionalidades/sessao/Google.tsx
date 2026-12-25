@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
@@ -6,6 +7,8 @@ import { z } from 'zod'
 import { ErroDaApi } from '@/api/cliente'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
+import { informeSenha } from '@/componentes/validacao'
+import { idiomaAtual } from '@/idiomas'
 import { useEntrarComGoogle } from './sessao'
 import { ESTILO_DO_LINK, TelaDeAcesso } from './TelaDeAcesso'
 
@@ -95,7 +98,7 @@ function BotaoDoGoogle({
             type: 'standard',
             text: 'continue_with',
             width: Math.min(elemento.clientWidth, LARGURA_MAXIMA),
-            locale: 'pt-BR',
+            locale: idiomaAtual(),
             click_listener: aoClicar,
           })
         }
@@ -114,12 +117,7 @@ function BotaoDoGoogle({
   return (
     <>
       <div ref={lugar} className="min-h-11" />
-      {falhou && (
-        <MensagemDeErro>
-          O botão do Google não carregou. Confira a conexão ou o bloqueador de anúncios e recarregue
-          a página.
-        </MensagemDeErro>
-      )}
+      {falhou && <MensagemDeErro>{t('google.naoCarregou')}</MensagemDeErro>}
     </>
   )
 }
@@ -148,9 +146,8 @@ export function useGoogle(clienteId: string | null | undefined) {
     <div className="grid gap-2" aria-busy={isPending}>
       <BotaoDoGoogle clienteId={clienteId} aoClicar={aoClicar} aoEntrar={aoEntrar} />
       <p role="status" className="text-suave empty:hidden">
-        {isPending && 'Entrando…'}
-        {clicou &&
-          'Escolha a conta na janela do Google. Se ela não abriu, permita pop-ups para este site e clique de novo.'}
+        {isPending && t('google.entrando')}
+        {clicou && t('google.escolha')}
       </p>
       <MensagemDeErro>{error?.message}</MensagemDeErro>
     </div>
@@ -161,7 +158,7 @@ export function useGoogle(clienteId: string | null | undefined) {
   return { botao, ligacao }
 }
 
-const esquema = z.object({ senha: z.string().min(1, 'Informe a senha.') })
+const esquema = z.object({ senha: informeSenha })
 
 function LigarConta({
   aviso,
@@ -179,28 +176,28 @@ function LigarConta({
   })
   return (
     <TelaDeAcesso
-      titulo="Ligar ao Google"
+      titulo={t('google.ligar')}
       aoEnviar={handleSubmit(({ senha }) => ligar.mutate({ credencial, senha }))}
     >
       <p role="status" className="break-words">
         {aviso}
       </p>
       <Campo
-        rotulo="Senha"
+        rotulo={t('conta.senha')}
         type="password"
         autoComplete="current-password"
         erro={formState.errors.senha?.message}
         {...register('senha')}
       />
       <Link to="/esqueci-a-senha" className={`justify-self-start ${ESTILO_DO_LINK}`}>
-        Esqueci a senha
+        {t('acesso.esqueci')}
       </Link>
       <MensagemDeErro>{ligar.error?.message}</MensagemDeErro>
       <Botao type="submit" ocupado={ligar.isPending}>
-        Ligar e entrar
+        {t('google.ligarEEntrar')}
       </Botao>
       <Botao variante="secundario" onClick={aoVoltar}>
-        Voltar
+        {t('geral.voltar')}
       </Botao>
     </TelaDeAcesso>
   )

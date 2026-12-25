@@ -1,0 +1,766 @@
+{
+  "geral": {
+    "naoInformado": "未提供",
+    "naoInformada": "未提供",
+    "voltar": "返回",
+    "fechar": "关闭",
+    "salvar": "保存",
+    "editar": "编辑",
+    "editarItem": "编辑 {{nome}}",
+    "atualizado": "{{nome}} 已更新。",
+    "tentarDeNovo": "重试",
+    "navio": "船舶",
+    "navios": "船舶",
+    "berco": "泊位",
+    "carga": "货物",
+    "porto": "港口",
+    "chegou": "到港",
+    "atracou": "靠泊",
+    "situacao": "状态",
+    "emManutencao": "维护中",
+    "livre": "空闲",
+    "motivo": "原因",
+    "dataEHora": "日期和时间",
+    "diario": "日志",
+    "diarioDe": "日志：{{nome}}",
+    "filaVazia": "队列为空。",
+    "unidades": "箱",
+    "toneladas": "吨",
+    "todos": "全部",
+    "vento": "风速",
+    "chuva": "降雨",
+    "irAoInicio": "HarborFlow，返回首页",
+    "idioma": "语言：{{nome}}",
+    "idiomas": "语言",
+    "acoes": "操作"
+  },
+  "cargas": {
+    "CONTEINERES": "集装箱",
+    "GRANEL_SOLIDO": "干散货",
+    "GRANEL_LIQUIDO": "液体散货",
+    "CARGA_GERAL": "件杂货"
+  },
+  "eventos": {
+    "CHEGADA": {
+      "nome": "到港",
+      "acao": "登记到港"
+    },
+    "PERDA_DA_VEZ": {
+      "nome": "失去次序",
+      "acao": "登记失去次序"
+    },
+    "ATRACACAO": {
+      "nome": "靠泊",
+      "acao": "靠泊"
+    },
+    "MUDANCA_DE_BERCO": {
+      "nome": "移泊",
+      "acao": "移泊"
+    },
+    "INICIO_DA_OPERACAO": {
+      "nome": "作业开始",
+      "acao": "开始作业"
+    },
+    "PARADA": {
+      "nome": "停工",
+      "acao": "暂停作业"
+    },
+    "RETOMADA": {
+      "nome": "复工",
+      "acao": "恢复作业"
+    },
+    "FIM_DA_OPERACAO": {
+      "nome": "作业结束",
+      "acao": "结束作业"
+    },
+    "DESATRACACAO": {
+      "nome": "离港",
+      "acao": "登记离港"
+    }
+  },
+  "motivosDeParada": {
+    "CHUVA": "降雨",
+    "VENTO": "大风",
+    "INFRAESTRUTURA_DO_PORTO": "港口基础设施",
+    "EQUIPAMENTO": "码头设备",
+    "FALTA_DE_CARGA": "货物不足",
+    "OUTRO": "其他原因"
+  },
+  "tiposDeAtracacao": {
+    "IMEDIATA": "立即",
+    "PREFERENCIAL": "优惠",
+    "PRIORITARIA": "优先",
+    "SEQUENCIAL": "顺序"
+  },
+  "anuentes": {
+    "ANVISA": "Anvisa（卫生监督局）",
+    "AUTORIDADE_PORTUARIA": "港务局",
+    "MARINHA": "海军",
+    "POLICIA_FEDERAL": "联邦警察",
+    "RECEITA_FEDERAL": "联邦税务局（海关）",
+    "VIGIAGRO": "Vigiagro（农业检疫）"
+  },
+  "politicas": {
+    "TIPO_DE_ATRACACAO": {
+      "nome": "靠泊类型",
+      "descricao": "依次为立即、优惠、优先和顺序。类型相同时，先到者先靠泊。"
+    },
+    "ORDEM_DE_CHEGADA": {
+      "nome": "到港顺序",
+      "descricao": "不论类型，先到港者先靠泊。"
+    },
+    "descricao": "比较各策略目前对前 {{total}} 艘船舶的排序。红色表示因风力或潮汐无法靠泊的船舶。",
+    "emUso": "本港正在使用",
+    "impedido": "（受阻）",
+    "usarNome": "使用此策略：{{nome}}",
+    "trocada": "{{porto}} 现采用“{{nome}}”策略。",
+    "usar": "使用此策略"
+  },
+  "situacoes": {
+    "NA_FILA": "排队中",
+    "ATRACADA": "已靠泊",
+    "CONCLUIDA": "已离港",
+    "CANCELADA": "已取消"
+  },
+  "perfis": {
+    "OPERADOR": "操作员",
+    "ADMINISTRADOR": "管理员",
+    "CONSULTA": "只读",
+    "VISITANTE": "访客"
+  },
+  "erros": {
+    "semConexao": "无法连接服务器。请检查网络后重试。",
+    "dadosRecusados": "服务器拒绝了这些数据，请检查各字段。",
+    "semResposta": "服务器无法响应，请稍后重试。",
+    "nenhumPorto": "尚未登记任何港口。"
+  },
+  "menu": {
+    "painel": "总览",
+    "movimentacao": "船舶动态",
+    "plano": "计划",
+    "navios": "船舶",
+    "politicas": "策略",
+    "historico": "历史",
+    "bercos": "泊位",
+    "administracao": "管理",
+    "principal": "主导航",
+    "soConsulta": "只读",
+    "irAoPainel": "HarborFlow，前往总览",
+    "avisos": {
+      "VISITANTE": "这是演示版：您可以查看所有内容，但不能修改。",
+      "CONSULTA": "您的账户为只读。如需操作港口，请向管理员申请操作员权限。"
+    }
+  },
+  "formatos": {
+    "menosDeUmaHora": "不到 1 小时",
+    "horas": "{{valor}} 小时",
+    "semRegistro": "无记录",
+    "estimado": "{{valor}}（估算）",
+    "berco": "{{nome}} 号泊位"
+  },
+  "validacao": {
+    "numero": "请输入数字。",
+    "positivo": "请输入大于零的数值。",
+    "obrigatorio": "请填写此字段。",
+    "ate100": "最多 100 个字符。",
+    "email": "请输入有效的电子邮箱。",
+    "nomeDeUsuario": "3 至 40 个字符，可用英文字母、数字、点、连字符或下划线。",
+    "senhaCurta": "至少使用 8 个字符。",
+    "senhaLonga": "最多 128 个字符。",
+    "horario": "请输入日期和时间。",
+    "informeSenha": "请输入密码。",
+    "senhasDiferentes": "两次输入的密码不一致。"
+  },
+  "paginacao": {
+    "fim": "没有更多记录。",
+    "paginas": "分页",
+    "anterior": "上一页",
+    "pagina": "第 {{numero}} 页",
+    "proxima": "下一页"
+  },
+  "selecao": {
+    "buscarEm": "搜索{{rotulo}}",
+    "buscar": "搜索",
+    "nenhuma": "没有选项。",
+    "mais": "还有 {{total}} 项，请按名称搜索。",
+    "selecionados_other": "已选 {{count}} 项"
+  },
+  "estados": {
+    "carregando": "加载中…",
+    "desatualizados": "无法刷新：这些数据可能不是最新的。"
+  },
+  "cais": {
+    "titulo": "码头",
+    "comMare": "虚线表示水底，深 {{fundo}}：航道水深 {{canal}} 加潮高。",
+    "semMare": "暂无潮汐预报。水底按航道水深 {{canal}} 显示。",
+    "semMedidas": "浅色船舶表示港口未提供船长或吃水，图中大小仅供示意。",
+    "sugerida": "建议靠泊",
+    "semCarga": "无作业货物",
+    "caladoNaoInformado": "吃水未提供",
+    "calado": "吃水 {{calado}}"
+  },
+  "condicoes": {
+    "titulo": "港口条件",
+    "atencao": "注意",
+    "alerta": "警报",
+    "mare": "潮高",
+    "notaDaMare": "低于 {{limite}} 时警报",
+    "maiorCalado": "可通过的最大吃水",
+    "notaDoCalado": "当前水深 {{profundidade}}",
+    "notaDoVento": "港口限值：{{limite}} m/s",
+    "operacaoParada": "停止作业：{{cargas}}",
+    "notaDaChuva": "达到 {{limite}} mm 时干散货停工",
+    "obtidaEm": "预报获取时间：{{momento}}。",
+    "fonte": "数据来自 <fonte>Open-Meteo</fonte>，仅供演示。",
+    "naoAvaliado": "未评估",
+    "indisponivel": "预报不可用"
+  },
+  "sugestao": {
+    "titulo": "下一艘靠泊：{{navio}}，{{berco}}",
+    "nenhuma": "目前无法安排靠泊",
+    "atracar": "靠泊 {{navio}}",
+    "politica": "当前策略：{{politica}}。",
+    "folga": "富余水深 {{folga}}。",
+    "semMare": "暂无潮汐预报：靠泊前请核实水深。",
+    "semClima": "暂无天气预报：靠泊前请核实风速。",
+    "semBercos": "该港口尚未登记泊位。",
+    "semBercoLivre": "没有空闲泊位：需等待一艘船离港后才能安排靠泊。",
+    "nenhumServe": "队列中的船舶不适合空闲泊位、正在等待风力或潮汐条件，或仍缺少许可或资料。"
+  },
+  "fila": {
+    "titulo_zero": "队列中有 0 艘船舶",
+    "titulo_other": "队列中有 {{count}} 艘船舶",
+    "linhaLaranja": "橙色线表示目前可通过的最大吃水：{{calado}}",
+    "vazia": "没有船舶等待靠泊。",
+    "soOsPrimeiros": "只显示前几艘",
+    "inteira": "显示整个队列",
+    "semComprimento": "船长未提供",
+    "destino": "，前往 {{destino}}",
+    "operacao": "作业：",
+    "estimado": "（估算）",
+    "podeAtracar": "可以靠泊",
+    "comAtencao": "需注意风力和潮汐",
+    "riscoNaoAvaliado": "风险未评估",
+    "semCalado": "吃水未提供",
+    "calado": "吃水：",
+    "faltamMedidas": "缺少船舶尺寸",
+    "semBerco": "没有适合的泊位",
+    "ventoImpede": "风力过大，无法靠泊",
+    "caladoAlto": "吃水过深",
+    "faltaCapacidade": "缺少载货能力",
+    "anuencias": "{{total}} 项许可",
+    "faltaLiberar": "等待许可：{{orgaos}}",
+    "esperaBerco": "等待泊位"
+  },
+  "atracacao": {
+    "atracou": "{{navio}} 已靠泊 {{berco}}。",
+    "mudou": "{{navio}} 已移至 {{berco}}。",
+    "mudar": "将 {{navio}} 移至其他泊位",
+    "soCompativeis": "仅显示能够接受该船货物、吃水和船长（{{comprimento}}）的空闲泊位。",
+    "nenhumBerco": "目前没有空闲泊位可接受该船。",
+    "ate": "，最长 {{comprimento}}",
+    "quando": {
+      "ATRACACAO": "靠泊日期和时间",
+      "MUDANCA_DE_BERCO": "移泊日期和时间"
+    },
+    "praticos": "引航员",
+    "minimo": "该船最低要求：{{minimo}}。",
+    "rebocadores": "拖轮",
+    "semArqueacao": "填写船舶总吨后可查看参考值。",
+    "referencia": "该船参考值：{{total}}。",
+    "motivoForaDaOrdem": "不按顺序靠泊的原因",
+    "motivoDaMudanca": "移泊原因",
+    "dicaForaDaOrdem": "队列前方有船舶现在可以使用该泊位。原因将记录在日志中。",
+    "dicaDaMudanca": "将记录在船舶日志中。"
+  },
+  "movimentacao": {
+    "descricao": "按实际发生时间登记船舶从到港到离港的每一步。",
+    "atracados": "已靠泊",
+    "nenhumAtracado": "没有已靠泊的船舶。",
+    "naviosAtracados": "已靠泊船舶",
+    "operacao": "作业",
+    "fundeados": "锚泊",
+    "nenhumFundeado": "没有船舶等待泊位。",
+    "naviosFundeados": "锚泊船舶",
+    "esperados": "预计到港",
+    "nenhumEsperado": "没有预报船舶。请在“船舶”中添加。",
+    "naviosEsperados": "预计到港船舶",
+    "previsao": "预计时间",
+    "perdeuAVez": "于 {{momento}} 失去次序",
+    "encerrada": "于 {{momento}} 结束",
+    "naoIniciada": "未开始",
+    "chove": "正在下雨：请停止作业",
+    "abaixoDaMinima": "低于最低作业效率",
+    "paradaDesde": "自 {{momento}} 起停工：{{motivo}}",
+    "desde": "自 {{momento}} 起",
+    "terminarAte": "须于 {{momento}} 前完成"
+  },
+  "diario": {
+    "titulo": "{{navio}} 的日志",
+    "dadosAbertos": "该船来自公开数据，没有日志。时间见列表。",
+    "semHorario": "港口尚未提供该船的任何时间。",
+    "antigo": "该船在日志功能推出前已录入系统。",
+    "correcao": "更正：原为 {{momento}}。",
+    "motivo": "原因：{{motivo}}",
+    "informadoPeloPorto": "由港口提供，读取于 {{momento}}",
+    "registrado": "登记于 {{momento}}",
+    "corrigir": "更正",
+    "corrigirEvento": "更正{{evento}}",
+    "abaixo": "作业效率为每天 {{realizada}}，低于最低要求 {{minima}}。",
+    "dentro": "作业效率为每天 {{realizada}}，达到最低要求 {{minima}}。",
+    "corrigirTitulo": "更正 {{navio}} 的{{evento}}",
+    "salvarCorrecao": "保存更正",
+    "corrigido": "时间已更正。",
+    "dica": "原时间仍保留在日志中。"
+  },
+  "evento": {
+    "registrado": "{{navio}}：{{evento}}已登记。",
+    "motivoDaParada": "停工原因",
+    "dicaDaParada": "降雨、大风和港口基础设施原因不计入作业效率。",
+    "dicaDaPerda": "例如拒绝泊位或更改申请。该船将排到队尾。",
+    "dicaDoHorario": "填写实际发生时间，而非登记时间。"
+  },
+  "importacao": {
+    "buscando": "正在获取港口情况…",
+    "semLeitura": "暂无当前在港船舶信息：无法读取港口发布的名单。",
+    "foraDoAr": "港口名单暂时无法访问。所示船舶为 {{momento}} 发布的数据。",
+    "emDia": "{{porto}} 发布的预计到港、锚泊和已靠泊船舶，读取于 {{momento}}。"
+  },
+  "navio": {
+    "imoInvalido": "应为七位数字。",
+    "incluir": "添加船舶",
+    "entrouNaFila": "{{nome}} 已进入队列。",
+    "esperado": "{{nome}} 已列入预计到港船舶。",
+    "nome": "船名",
+    "imo": "IMO 编号",
+    "dicaDoImo": "选填。即使船名变更，也可识别船体。",
+    "boca": "船宽 (m)",
+    "dicaDaBoca": "选填。船舶的宽度。",
+    "comprimento": "船长 (m)",
+    "calado": "吃水 (m)",
+    "dicaDoCalado": "按本航次载货计。",
+    "volume": "货量（{{unidade}}）",
+    "capacidade": "载货能力（{{unidade}}）",
+    "dicaDaCapacidade": "可稍后填写，但缺少此项船舶不能靠泊。",
+    "arqueacao": "总吨",
+    "dicaDaArqueacao": "选填。用于确定操纵所需的拖轮数量。",
+    "origem": "始发港",
+    "destino": "目的港",
+    "oNavio": "船舶状态",
+    "jaChegou": "已在港",
+    "vaiChegar": "尚未到港",
+    "chegada": "到港时间",
+    "previsao": "预计到港时间",
+    "dicaDoTipo": "决定优先级。一般规则为顺序靠泊。",
+    "anuencias": "已获许可",
+    "dicaDasAnuencias": "六个机构全部放行后，船舶才能靠泊。"
+  },
+  "navios": {
+    "descricao": "队列中的船舶（顺序与总览一致）以及尚未到港的船舶。",
+    "nenhum": "队列中没有船舶，也没有预报船舶。",
+    "legenda": "排队中及预计到港的船舶",
+    "comprimento": "船长",
+    "calado": "吃水",
+    "anuencias": "许可",
+    "cancelar": "取消",
+    "cancelarNavio": "取消 {{nome}}",
+    "cancelarTitulo": "取消 {{nome}} 的靠港计划？",
+    "cancelarEscala": "取消靠港计划",
+    "cancelada": "{{nome}} 的靠港计划已取消。",
+    "cancelarAviso": "该船将从列表中移除，且无法撤销。如再次来港，请重新添加。",
+    "faltam": "缺 {{total}} 项",
+    "completas": "齐全",
+    "separador": "。",
+    "faltaCapacidade": "缺少载货能力",
+    "faltaCalado": "缺少吃水",
+    "faltaComprimento": "缺少船长",
+    "portoInforma": "港口提供：{{valor}}",
+    "destinoNoPorto": "港内目的泊位：{{berco}}",
+    "prevista": "预计 {{momento}}"
+  },
+  "plano": {
+    "previsto": "计划",
+    "navioSimulado": "模拟船舶",
+    "agora": "现在",
+    "linhaDoTempo": "泊位时间轴",
+    "de": "{{navio}}：{{inicio}} 至 {{fim}}",
+    "ate": "{{navio}}：至 {{fim}}",
+    "titulo": "泊位计划",
+    "descricao": "这是 HarborFlow（而非港口）对各泊位占用情况的预测。按队列顺序以及根据货物类型和数量估算的作业时间计算，不考虑风、雨、潮汐和待办许可。",
+    "simular": "模拟延误",
+    "vazio": "没有已靠泊、排队中或预计到港的船舶适合使用中的泊位。",
+    "semBerco": "未安排泊位（{{total}}）",
+    "ordem": "计划顺序",
+    "legenda": "计划靠泊",
+    "entrada": "靠泊时间",
+    "saida": "预计离港"
+  },
+  "bercos": {
+    "descricao": "{{porto}} 的泊位登记。维护中的泊位不接受船舶。",
+    "cadastrar": "添加泊位",
+    "vazio": "尚未登记泊位。没有泊位，船舶无法靠泊。",
+    "legenda": "港口泊位",
+    "naviosAte": "最大船长",
+    "caladoAte": "最大吃水",
+    "oDoCanal": "同航道限制",
+    "cargas": "货物类型",
+    "excluir": "删除",
+    "excluirBerco": "删除 {{nome}}",
+    "excluirTitulo": "删除 {{nome}}？",
+    "excluirAcao": "删除泊位",
+    "excluido": "{{nome}} 已删除。",
+    "excluirAviso": "此操作无法撤销。只能删除从未接待过船舶的泊位；其他泊位请设为维护状态。",
+    "ocupadoPor": "被 {{navio}} 占用"
+  },
+  "berco": {
+    "umaCarga": "请至少选择一种货物。",
+    "cadastrado": "{{nome}} 已添加。",
+    "identificador": "编号",
+    "dicaDoIdentificador": "码头上使用的名称，如 B1。",
+    "maiorNavio": "可接受最大船长 (m)",
+    "dicaDoNavio": "选填。留空则不检查船长。",
+    "maiorCalado": "最大吃水 (m)",
+    "dicaDoCalado": "选填。不计潮汐。留空则仅适用航道限制。",
+    "cargasAceitas": "可接受货物",
+    "produtividade": "{{carga}}最低作业效率",
+    "dicaDaProdutividade": "选填。单位：{{unidade}}/天。",
+    "acao": "添加"
+  },
+  "simulacao": {
+    "ate720": "最多 720 小时。",
+    "zeroOuMais": "请输入零或更大的数值。",
+    "ate8760": "最多 8,760 小时。",
+    "informeEstadia": "请同时填写允许装卸时间。",
+    "informeValor": "请同时填写金额。",
+    "navio": "延误船舶",
+    "dicaDoNavio": "若已靠泊，则推迟离港；若在排队，则推迟靠泊；若尚未到港，则推迟到港。",
+    "atracadoNo": "{{nome}}（已靠泊 {{berco}}）",
+    "previstoNo": "{{nome}}（计划靠泊 {{berco}}）",
+    "atraso": "延误（小时）",
+    "custo": "滞期费（选填）",
+    "oQueE": "指船舶超过合同约定时间后向船东支付的费用。时间和金额因船而异；此处对所有船舶采用相同数值。",
+    "estadia": "约定装卸时间（小时）",
+    "dicaDaEstadia": "从到港至离港。如有，请加上递交准备就绪通知书后的免计时间。",
+    "porDia": "每日滞期费（美元）",
+    "simular": "模拟",
+    "exemplo": "用示例填写费用",
+    "titulo": "模拟延误",
+    "descricao": "查看延误对其他船舶的影响，以及是否值得调整泊位计划。时间根据货物类型和数量估算。模拟不会更改港口的任何数据。",
+    "voltar": "返回计划",
+    "semNavios": "计划中没有可模拟的船舶。"
+  },
+  "resultado": {
+    "semMelhora": "更改顺序或泊位无法改善此情况。",
+    "comoReagir": "如何应对延误",
+    "ajustar": "调整计划",
+    "notaDoAjuste": "推荐。只调整受延误影响的船舶，不会延误其他船舶。",
+    "manter": "保持计划",
+    "notaDeManter": "每艘船保持原定泊位和顺序。",
+    "semMudanca": "计划不变：等待泊位的时间抵消了延误",
+    "semPrejuizo": "延误不影响其他船舶",
+    "atrasam_other": "若不调整计划，另有 {{count}} 艘船舶延误",
+    "outrosAtrasados": "其他延误船舶",
+    "atrasoSomado": "累计延误",
+    "diferencaNaDemurrage": "滞期费差额",
+    "outroBerco": "更换泊位：",
+    "troca": "{{navio}}，从 {{antes}} 改为 {{depois}}",
+    "legenda": "时间或泊位有变动的船舶",
+    "entradaAntes": "原预计靠泊",
+    "entradaAgora": "现预计靠泊",
+    "diferencaNaSaida": "离港时间差",
+    "igual": "不变",
+    "naoSeAplica": "不适用",
+    "sobreOCusto": "费用根据您填写的时间和金额估算，按到港至离港的连续小时计算，未扣除合同可能排除的降雨、节假日或船舶自身原因造成的延误。集装箱船不计入：它们经营班轮航线，没有约定装卸时间。",
+    "confirmou": "延误已确认？将预计到港时间更新为 <forte>{{momento}}</forte>，泊位计划将重新计算。",
+    "atualizada": "预计到港时间已更新。",
+    "atualizar": "更新预计到港时间"
+  },
+  "notificacoes": {
+    "titulo": "通知",
+    "novas_other": "通知，{{quantas}} 条新消息",
+    "alertasDo": "{{porto}} 警报",
+    "falhou": "目前无法获取警报。",
+    "buscando": "正在获取…"
+  },
+  "alertas": {
+    "nenhum": "未来 48 小时内预计没有问题。",
+    "conflito": "泊位冲突",
+    "descricaoDoConflito": "预计 {{chegada}} 抵达 {{berco}}，但 {{ocupante}} 预计 {{saida}} 才离港。预计等待：{{espera}}。",
+    "abrirPlano": "打开泊位计划",
+    "calado": "吃水超限",
+    "abrirNavios": "打开船舶列表",
+    "chegada": "到港时间变更",
+    "caladoNoBerco": "吃水 {{calado}}。适合该船的泊位最多接受 {{maximo}}。",
+    "caladoComHora": "吃水 {{calado}}。按到港时潮汐，航道最多允许 {{maximo}}。{{hora}} 起可通过。",
+    "caladoSemHora": "吃水 {{calado}}。即使在预报最高潮位，航道也最多允许 {{maximo}}。",
+    "mudou": "从 {{de}} 改为 {{para}}。",
+    "diverge": "港口提供 {{para}}；此处为 {{de}}。",
+    "arrasta_other": "导致另外 {{count}} 艘船舶延误。",
+    "mostrarMenos": "收起",
+    "mostrarMais": "再显示 {{total}} 条"
+  },
+  "relatorios": {
+    "titulo": "报告",
+    "pedir": "生成报告",
+    "gerar": "生成",
+    "pedido": "已提交报告请求。完成后铃铛会通知您。",
+    "explicacao": "包含该时段内所有抵达 {{porto}} 船舶的 Excel 表格（葡萄牙语）。页面上的其他筛选条件不适用。",
+    "primeiroDia": "起始日期",
+    "ultimoDia": "结束日期",
+    "invertido": "早于起始日期。",
+    "nenhum": "没有报告。请在“历史”页面申请。",
+    "soVoce": "仅您可见，直到退出演示。",
+    "porSeteDias": "保留 7 天。",
+    "periodo": "{{de}} 至 {{ate}}",
+    "chegadasDe": "到港时段：{{periodo}}",
+    "naFila": "排队中…",
+    "gerando": "正在生成…",
+    "baixar_zero": "下载表格（0 艘船舶）",
+    "baixar_other": "下载表格（{{total}} 艘船舶）"
+  },
+  "historico": {
+    "descricao": "所有曾抵达本港的船舶，按到港时间从近到远排列。未选择时段时，包括港口未提供到港时间的船舶。",
+    "total_zero": "0 艘船舶",
+    "total_other": "{{total}} 艘船舶",
+    "fim": "此页没有更多船舶。",
+    "semResultado": "没有符合筛选条件的船舶。",
+    "vazio": "尚无船舶到港。到港后会显示在这里。",
+    "cobertura": "包含 {{de}} 至 {{ate}} 的所有到港记录。",
+    "coberturaDesde": "包含 {{de}} 至 {{ate}} 以及 {{desde}} 起的所有到港记录。",
+    "lacuna": "其他日期缺少船舶，因为官方数据尚未发布。历史数据来源：<fonte>Porto sem Papel</fonte>（CC-BY）和 ANTAQ。",
+    "status": "状态",
+    "chegadaDe": "到港起始",
+    "chegadaAte": "到港截止",
+    "limpar": "清除筛选",
+    "legenda": "曾抵达本港的船舶",
+    "calado": "吃水 {{calado}}",
+    "escolhaManual": "人工选择",
+    "dadosAbertos": "公开数据",
+    "informadoPeloPorto": "由港口提供",
+    "saiu": "离港",
+    "espera": "等待时间",
+    "tempoAtracado": "在泊时间",
+    "depois": "，随后"
+  },
+  "conta": {
+    "contaDe": "账户：",
+    "opcoes": "账户选项",
+    "alterarImagem": "更换账户头像",
+    "configuracoes": "设置",
+    "termos": "隐私条款",
+    "excluirMinha": "删除我的账户",
+    "sair": "退出登录",
+    "contaDaDemonstracao": "演示账户",
+    "excluida": "您的账户已删除。",
+    "exclusaoAviso": "账户 <forte>{{nome}}</forte>、头像和报告将立即删除。<forte>此操作无法撤销。</forte>",
+    "exclusaoRegistros": "访问记录会在 90 天内清除。您在港口操作中登记的内容仍保留在港口历史中，但不含您的姓名。",
+    "senhaAtual": "当前密码",
+    "nomeDeUsuario": "用户名",
+    "digiteONome": "请输入 {{nome}} 以确认。",
+    "excluirConta": "删除账户",
+    "demonstracao": "所有访客共用此账户，因此无法更改或删除。",
+    "demonstracaoCadastro": "拥有自己的账户后，您可以更改头像、资料和密码。",
+    "criarMinha": "创建我的账户",
+    "tituloDasConfiguracoes": "账户设置",
+    "imagem": "头像",
+    "alterarSoImagem": "更换头像",
+    "senhaParaEmail": "更改电子邮箱需要输入密码。",
+    "dados": "资料",
+    "dadosAtualizados": "资料已更新。",
+    "dicaDoNome": "用于登录。",
+    "email": "电子邮箱",
+    "dicaDoEmail": "用于找回密码。",
+    "crieUmaSenha": "更改电子邮箱前，请先创建密码。",
+    "rotuloSenhaParaEmail": "密码（用于更改电子邮箱）",
+    "salvarDados": "保存资料",
+    "informeSenhaAtual": "请输入当前密码。",
+    "senha": "密码",
+    "semSenha": "您使用 Google 登录，尚未设置 HarborFlow 密码。如需创建，请退出登录，在登录页面使用账户邮箱点击<forte>忘记密码</forte>。",
+    "senhaTrocada": "密码已更改。其他设备上的会话已结束。",
+    "novaSenha": "新密码",
+    "dicaDaSenha": "至少 8 个字符。",
+    "repitaNova": "再次输入新密码",
+    "trocarSenha": "更改密码",
+    "exclusaoResumo": "删除账户、头像和您的报告。此操作无法撤销。",
+    "nomeDeUsuarioCurto": "用户名"
+  },
+  "foto": {
+    "invalida": "无法打开此文件。请选择 JPEG、PNG 或 WebP 图片。",
+    "atualizada": "头像已更新。",
+    "removida": "头像已移除。",
+    "escolher": "选择图片",
+    "dica": "使用图片中央部分，仅您可见。",
+    "remover": "移除头像"
+  },
+  "administracao": {
+    "secoes": {
+      "usuarios": "用户",
+      "limites": "警报限值",
+      "acessos": "访问记录"
+    }
+  },
+  "usuario": {
+    "atualizado": "用户 {{nome}} 已更新。",
+    "criado": "用户 {{nome}} 已创建。",
+    "criar": "创建用户",
+    "contaDaDemonstracao": "演示账户，无需密码即可打开，仅供查看。停用后将关闭演示。",
+    "dicaDoEmail": "找回密码时需要。",
+    "manterSenha": "留空则保留当前密码。更改密码会结束所有已打开的会话。",
+    "propriaConta": "您不能停用自己的账户，也不能更改自己的权限。",
+    "perfil": "权限",
+    "ativa": "启用账户"
+  },
+  "acessos": {
+    "eventos": {
+      "LOGIN": "登录",
+      "SAIDA": "退出",
+      "FALHA": "登录失败"
+    },
+    "descricao": "所有港口最近 90 天的登录、退出和失败记录。",
+    "vazio": "没有访问记录。",
+    "legenda": "访问历史",
+    "usuario": "用户",
+    "naoIdentificado": "未识别",
+    "evento": "事件",
+    "quando": "时间",
+    "ip": "IP 地址"
+  },
+  "limites": {
+    "salvos": "{{porto}} 的限值已保存。",
+    "descricao": "仅适用于 {{porto}}。风速超限禁止靠泊，降雨会使干散货停工，潮位低于最低值会触发警报。",
+    "vento": "临界风速 (m/s)",
+    "equivale": "相当于 {{valor}} km/h。",
+    "chuva": "停工降雨量（mm/小时）",
+    "mare": "最低潮位 (m)",
+    "dicaDaMare": "以海图基准面（海图参考面）以上计。",
+    "salvar": "保存限值"
+  },
+  "usuarios": {
+    "descricao": "通过网站注册的用户只能查看，直到您将其权限改为操作员并选择港口。管理员可访问所有港口并管理登记信息。",
+    "ativo": "已启用",
+    "desativado": "已停用",
+    "criadoEm": "创建时间"
+  },
+  "status": {
+    "geral": {
+      "OPERANDO": {
+        "titulo": "一切正常",
+        "explicacao": "HarborFlow 的所有部分均已上线。"
+      },
+      "INSTAVEL": {
+        "titulo": "部分功能受限",
+        "explicacao": "网站可以使用，但部分功能出现问题。"
+      },
+      "FORA_DO_AR": {
+        "titulo": "服务中断",
+        "explicacao": "网站目前无法读写数据，请几分钟后重试。"
+      }
+    },
+    "componentes": {
+      "BANCO": {
+        "nome": "数据库",
+        "papel": "存储船舶、泊位和账户。"
+      },
+      "PREVISAO": {
+        "nome": "天气与潮汐",
+        "papel": "Open-Meteo 预报，用于评估风险。"
+      },
+      "NAVIOS_ANUNCIADOS": {
+        "nome": "预报船舶",
+        "papel": "Santos 港和 Paranaguá 港发布的名单。"
+      },
+      "RELATORIOS": {
+        "nome": "报告",
+        "papel": "生成历史表格的队列。"
+      }
+    },
+    "estados": {
+      "OPERANDO": "正常",
+      "INSTAVEL": "受限",
+      "FORA_DO_AR": "中断",
+      "DESLIGADO": "已关闭",
+      "NAO_VERIFICADO": "无信息"
+    },
+    "titulo": "HarborFlow 状态",
+    "semResposta": "网站已打开，但服务器没有响应。请几分钟后重试。",
+    "verificacao": "除此页面外，自动检查每天会多次从外部打开网站。",
+    "verHistorico": "在 GitHub 上查看历史",
+    "verificadoEm": "检查时间：{{momento}}。",
+    "partes": "系统组成",
+    "dadosDe": "数据时间：{{momento}}"
+  },
+  "acesso": {
+    "informeUsuario": "请输入用户名。",
+    "entrar": "登录",
+    "esqueci": "忘记密码",
+    "semConta": "还没有账户？",
+    "criarNova": "创建新账户",
+    "soConhecer": "只想了解系统？无需密码即可进入查看。",
+    "demonstracao": "查看演示",
+    "senhaTrocada": "密码已更改。",
+    "repitaSenha": "再次输入密码",
+    "trocarEEntrar": "更改密码并登录",
+    "pedirOutro": "重新获取链接",
+    "voltarAoLogin": "返回登录",
+    "confiraEmail": "请查看您的邮箱",
+    "linkEnviado": "如果 <forte>{{email}}</forte> 已有账户，您将收到更改密码的链接，有效期为 1 小时。",
+    "naoChegou": "几分钟后仍未收到？请查看垃圾邮件。如果您的账户没有登记邮箱，请联系管理员更改密码。",
+    "informeEmail": "请输入账户邮箱，以接收链接并设置新密码。",
+    "enviarLink": "发送链接",
+    "comecaSoConsulta": "新账户仅供查看。如需操作港口，须由管理员授权。",
+    "criarConta": "创建账户",
+    "jaTemConta": "已有账户？",
+    "oQueE": "HarborFlow 帮助港口运营人员决定哪艘船在何时停靠哪个泊位。",
+    "status": "网站状态"
+  },
+  "google": {
+    "naoCarregou": "Google 按钮未能加载。请检查网络连接或广告拦截器，然后刷新页面。",
+    "entrando": "正在登录…",
+    "escolha": "请在 Google 窗口中选择账户。如果窗口未打开，请允许本网站弹出窗口后再次点击。",
+    "ligar": "关联 Google",
+    "ligarEEntrar": "关联并登录"
+  },
+  "recaptcha": {
+    "naoCarregou": "人机验证未能加载。请检查网络连接或广告拦截器，然后刷新页面。",
+    "marque": "请勾选“我不是机器人”。"
+  },
+  "privacidade": {
+    "titulo": "隐私政策",
+    "atualizada": "更新于 2026 年 12 月 25 日。",
+    "intro": "HarborFlow 帮助港口运营人员决定哪艘船在何时停靠哪个泊位。这是一个免费、无广告的作品集项目。本页说明它保存您的哪些数据、用途以及保存期限。",
+    "guardamos": {
+      "titulo": "我们保存的内容",
+      "conta": "<forte>账户：</forte>用户名、电子邮箱、权限、港口和创建日期。我们从不保存密码，只保存用于核对的代码（哈希值）。保存至账户删除为止。",
+      "imagem": "<forte>账户头像：</forte>仅在您上传时保存。网站会在上传前缩小图片，同时去除拍摄地点等隐藏数据。仅您可见。保存至您移除头像或删除账户为止。",
+      "acessos": "<forte>访问记录：</forte>每次登录、退出和尝试登录的日期、IP 地址和浏览器，用于保护账户。90 天后删除。",
+      "senha": "<forte>更改密码：</forte>申请记录和账户邮箱。约 1 小时后删除。",
+      "relatorios": "<forte>报告：</forte>您申请的表格。7 天后删除。",
+      "operacao": "<forte>港口操作：</forte>操作员的每条登记都带有其账户的内部代码，并保留在历史中。",
+      "visita": "使用<forte>查看演示</forte>无需提供个人数据，HarborFlow 也不会记录访问的 IP 或浏览器。"
+    },
+    "google": {
+      "titulo": "使用 Google 登录",
+      "recebemos": "Google 会向我们发送您的账户标识、姓名、电子邮箱和照片。我们只保存用于下次识别您的标识和电子邮箱。用户名根据电子邮箱生成。姓名和照片不予保存。",
+      "limites": "我们不会获取您的 Google 密码，也不会访问您的邮件、文件或联系人。这些数据仅用于登录 HarborFlow。您可以在 <conexoes>Google 账户的关联设置</conexoes>中解除关联。这不会删除您的 HarborFlow 账户。"
+    },
+    "terceiros": {
+      "titulo": "谁会收到数据",
+      "intro": "我们不出售数据，也不将其用于广告。HarborFlow 管理员可以查看账户和访问记录。为使网站正常运行，以下服务会处理数据：",
+      "vercel": "<forte>Vercel：</forte>托管网站，并接收每次访问的技术数据，如 IP 地址。",
+      "mongo": "<forte>MongoDB Atlas：</forte>在圣保罗托管数据库。",
+      "google": "<forte>Google：</forte>验证您不是机器人（reCAPTCHA，包括您的 IP 地址），支持使用 Google 账户登录，并发送更改密码的邮件。<politica>Google 隐私政策</politica>同样适用。",
+      "cloudamqp": "<forte>CloudAMQP：</forte>管理报告队列，仅接收申请代码。"
+    },
+    "cookies": {
+      "titulo": "Cookie",
+      "uso": "HarborFlow 只使用一个 Cookie，使您最长保持登录 8 小时。reCAPTCHA 和 Google 按钮可能会在登录和注册页面使用各自的 Cookie。",
+      "navegador": "您已查看的铃铛警报和所选语言仅保存在您的浏览器中。"
+    },
+    "direitos": {
+      "titulo": "查看、更正或删除您的数据",
+      "menu": "点击网站顶部您的姓名。在<forte>设置</forte>中，您可以查看和更正数据。选择<forte>删除我的账户</forte>，将立即删除账户及其头像、报告和更改密码申请。",
+      "prazo": "访问记录会在 90 天内清除，操作登记仍保留在港口历史中，但其代码不再指向任何人。",
+      "contato": "如果无法登录或有其他问题，请写信至 <contato>{{email}}</contato>，并附上您的用户名，最好使用账户邮箱发送。处理前，我们会确认账户属于您。切勿发送密码。"
+    }
+  }
+}

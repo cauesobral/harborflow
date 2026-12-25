@@ -1,11 +1,12 @@
 import type { UseQueryResult } from '@tanstack/react-query'
+import { t } from 'i18next'
 import type { ReactNode } from 'react'
 import { Botao } from './Botao'
 
 export function Carregando() {
   return (
     <p role="status" className="py-10 text-suave">
-      Carregando…
+      {t('estados.carregando')}
     </p>
   )
 }
@@ -27,7 +28,7 @@ export function Consulta<T>({
       <>
         {consulta.isError && (
           <p role="alert" className="py-2 font-medium text-erro">
-            Não foi possível atualizar: estes dados podem estar desatualizados.
+            {t('estados.desatualizados')}
           </p>
         )}
         {children(consulta.data)}
@@ -39,7 +40,7 @@ export function Consulta<T>({
       <div role="alert" className="grid justify-items-start gap-3 py-10">
         <p className="font-medium text-erro">{consulta.error.message}</p>
         <Botao variante="secundario" onClick={() => consulta.refetch()}>
-          Tentar de novo
+          {t('geral.tentarDeNovo')}
         </Botao>
       </div>
     )

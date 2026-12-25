@@ -1,35 +1,31 @@
-import { type Acesso, api, ler } from '@/api/cliente'
+import { t } from 'i18next'
+import { api, ler } from '@/api/cliente'
 import { momento } from '@/componentes/formatos'
 import { ListaPaginada } from '@/componentes/Paginacao'
 import { Tabela } from '@/componentes/Tabela'
 
-const EVENTOS: Record<Acesso['evento'], string> = {
-  LOGIN: 'Entrou',
-  SAIDA: 'Saiu',
-  FALHA: 'Falhou ao entrar',
-}
-
 export function Acessos() {
   return (
     <>
-      <p className="mb-4 max-w-prose text-suave">
-        Entradas, saídas e falhas dos últimos 90 dias, em todos os portos.
-      </p>
+      <p className="mb-4 max-w-prose text-suave">{t('acessos.descricao')}</p>
       <ListaPaginada
         chave={['acessos']}
         buscar={(query) => ler(api.GET('/api/v1/acessos', { params: { query } }))}
-        vazio="Nenhum acesso registrado."
+        vazio={t('acessos.vazio')}
       >
         {(acessos) => (
           <Tabela
-            legenda="Histórico de acessos"
+            legenda={t('acessos.legenda')}
             itens={acessos}
             chave={(acesso) => acesso.id}
             colunas={[
-              { nome: 'Usuário', valor: (a) => a.nome_usuario ?? 'Não identificado' },
-              { nome: 'Evento', valor: (a) => EVENTOS[a.evento] },
-              { nome: 'Quando', valor: (a) => momento(a.ocorrido_em) },
-              { nome: 'Endereço IP', valor: (a) => a.ip ?? 'Não informado' },
+              {
+                nome: t('acessos.usuario'),
+                valor: (a) => a.nome_usuario ?? t('acessos.naoIdentificado'),
+              },
+              { nome: t('acessos.evento'), valor: (a) => t(`acessos.eventos.${a.evento}`) },
+              { nome: t('acessos.quando'), valor: (a) => momento(a.ocorrido_em) },
+              { nome: t('acessos.ip'), valor: (a) => a.ip ?? t('geral.naoInformado') },
             ]}
           />
         )}

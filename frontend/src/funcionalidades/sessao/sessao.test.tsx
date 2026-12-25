@@ -93,11 +93,11 @@ test('o visitante entra sem senha e vê o painel e os navios sem botões de oper
   expect(screen.getByText(/Esta é uma demonstração/)).toBeVisible()
   expect(screen.getByText('Pode atracar')).toBeVisible()
   const botoes = () => screen.getAllByRole('button').map((botao) => botao.textContent)
-  expect(botoes()).toEqual(['', 'vConta de visitante']) // o sino e o menu da conta, com a inicial
+  expect(botoes()).toEqual(['', 'vConta de visitante', '']) // o sino, a conta, com a inicial, e o idioma
 
   await usuario.click(screen.getByRole('link', { name: 'Navios' }))
   expect(await screen.findByRole('cell', { name: 'Aurora' })).toBeVisible()
-  expect(botoes()).toEqual(['', 'vConta de visitante']) // o sino e o menu da conta, com a inicial
+  expect(botoes()).toEqual(['', 'vConta de visitante', '']) // o sino, a conta, com a inicial, e o idioma
 })
 
 test('avisa quando a demonstração está desligada', async () => {

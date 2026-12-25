@@ -1,9 +1,10 @@
+import { t } from 'i18next'
 import type { Politica } from '@/api/cliente'
 import { useConfigurarPorto, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
-import { metros, POLITICAS } from '@/componentes/formatos'
+import { metros, nomeDaPolitica, POLITICAS } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { useFila } from '@/funcionalidades/escalas/consultas'
 
@@ -11,12 +12,9 @@ const PRIMEIROS = 10
 
 export function PaginaDePoliticas() {
   return (
-    <Pagina
-      titulo="Políticas"
-      descricao={`Compare como cada política ordena os ${PRIMEIROS} primeiros navios agora. Em vermelho, os que o vento ou a maré impedem de atracar.`}
-    >
+    <Pagina titulo={t('menu.politicas')} descricao={t('politicas.descricao', { total: PRIMEIROS })}>
       <div className="grid gap-x-8 gap-y-10 md:grid-cols-2">
-        {(Object.keys(POLITICAS) as Politica[]).map((politica) => (
+        {POLITICAS.map((politica) => (
           <Previa key={politica} politica={politica} />
         ))}
       </div>
@@ -26,17 +24,19 @@ export function PaginaDePoliticas() {
 
 function Previa({ politica }: { politica: Politica }) {
   const { porto, usuario } = usePorto()
-  const { nome, descricao } = POLITICAS[politica]
+
   const fila = useFila(porto.id, politica)
   const emUso = porto.politica_padrao === politica
 
   return (
     <section aria-labelledby={politica}>
-      <h2 id={politica}>{nome}</h2>
-      <p className="mt-1 mb-3 text-suave md:min-h-12">{descricao}</p>
+      <h2 id={politica}>{nomeDaPolitica(politica)}</h2>
+      <p className="mt-1 mb-3 text-suave md:min-h-12">{t(`politicas.${politica}.descricao`)}</p>
       <div className="mb-3 flex min-h-11 items-center">
         {emUso ? (
-          <strong className="border-laranja border-b-3 font-semibold">Em uso neste porto</strong>
+          <strong className="border-laranja border-b-3 font-semibold">
+            {t('politicas.emUso')}
+          </strong>
         ) : (
           usuario.perfil === 'ADMINISTRADOR' && <BotaoDeUso politica={politica} />
         )}
@@ -44,7 +44,7 @@ function Previa({ politica }: { politica: Politica }) {
       <Consulta consulta={fila}>
         {(navios) =>
           navios.length === 0 ? (
-            <Vazio>A fila está vazia.</Vazio>
+            <Vazio>{t('geral.filaVazia')}</Vazio>
           ) : (
             <ol>
               {navios.slice(0, PRIMEIROS).map((escala) => (
@@ -54,7 +54,9 @@ function Previa({ politica }: { politica: Politica }) {
                 >
                   <span>
                     {escala.navio.nome}
-                    {escala.bloqueios.length > 0 && <span className="sr-only"> (impedido)</span>}
+                    {escala.bloqueios.length > 0 && (
+                      <span className="sr-only"> {t('politicas.impedido')}</span>
+                    )}
                   </span>
                   <span>{metros(escala.calado_m)}</span>
                 </li>
@@ -70,24 +72,24 @@ function Previa({ politica }: { politica: Politica }) {
 function BotaoDeUso({ politica }: { politica: Politica }) {
   const { porto } = usePorto()
   const avisar = useAvisar()
-  const { nome } = POLITICAS[politica]
+  const nome = nomeDaPolitica(politica)
   const usar = useConfigurarPorto(porto.id)
   return (
     <Botao
       variante="secundario"
       ocupado={usar.isPending}
-      aria-label={`Usar esta política: ${nome}`}
+      aria-label={t('politicas.usarNome', { nome })}
       onClick={() =>
         usar.mutate(
           { politica_padrao: politica },
           {
-            onSuccess: () => avisar(`${nome} agora é a política do ${porto.nome}.`),
+            onSuccess: () => avisar(t('politicas.trocada', { nome, porto: porto.nome })),
             onError: (erro) => avisar(erro.message),
           },
         )
       }
     >
-      Usar esta política
+      {t('politicas.usar')}
     </Botao>
   )
 }

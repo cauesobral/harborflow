@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { useForm } from 'react-hook-form'
+import { Trans } from 'react-i18next'
 import { Link, Navigate } from 'react-router'
 import { z } from 'zod'
 import { Botao } from '@/componentes/Botao'
@@ -32,39 +34,37 @@ function Formulario({ chave }: { chave: string | null }) {
   })
   const voltar = (
     <Link to="/login" className={`justify-self-start ${ESTILO_DO_LINK}`}>
-      Voltar ao login
+      {t('acesso.voltarAoLogin')}
     </Link>
   )
 
   if (pedir.isSuccess) {
     return (
-      <TelaDeAcesso titulo="Confira seu e-mail">
+      <TelaDeAcesso titulo={t('acesso.confiraEmail')}>
         <p role="status">
-          Se <strong className="break-words">{pedir.variables.email}</strong> tiver uma conta, você
-          receberá um link para trocar a senha. Ele vale por 1 hora.
+          <Trans
+            i18nKey="acesso.linkEnviado"
+            values={{ email: pedir.variables.email }}
+            components={{ forte: <strong className="break-words" /> }}
+          />
         </p>
-        <p className="text-suave">
-          Não chegou em alguns minutos? Veja a caixa de spam. Se a sua conta não tem e-mail
-          cadastrado, peça a um administrador para trocar a senha.
-        </p>
+        <p className="text-suave">{t('acesso.naoChegou')}</p>
         {voltar}
       </TelaDeAcesso>
     )
   }
   return (
     <TelaDeAcesso
-      titulo="Esqueci a senha"
+      titulo={t('acesso.esqueci')}
       aoEnviar={handleSubmit((dados) =>
         recaptcha.comResposta((resposta) =>
           pedir.mutate({ ...dados, recaptcha: resposta }, { onError: () => recaptcha.renovar() }),
         ),
       )}
     >
-      <p className="text-suave">
-        Informe o e-mail da sua conta para receber um link e escolher outra senha.
-      </p>
+      <p className="text-suave">{t('acesso.informeEmail')}</p>
       <Campo
-        rotulo="E-mail"
+        rotulo={t('conta.email')}
         type="email"
         autoComplete="email"
         erro={formState.errors.email?.message}
@@ -73,7 +73,7 @@ function Formulario({ chave }: { chave: string | null }) {
       {recaptcha.caixa}
       <MensagemDeErro>{pedir.error?.message}</MensagemDeErro>
       <Botao type="submit" ocupado={pedir.isPending}>
-        Enviar link
+        {t('acesso.enviarLink')}
       </Botao>
       {voltar}
     </TelaDeAcesso>

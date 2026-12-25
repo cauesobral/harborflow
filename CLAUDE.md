@@ -261,6 +261,16 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Só tema claro, com letras escuras, por escolha de Cauê. O laranja não serve para texto comum.
 - Os testes de componentes abrem o site inteiro com uma API falsa (`src/testes/`). Os do navegador (`testes/`) usam a API de verdade, que `backend/tests/servidor_do_navegador.py` sobe com o banco `harborflow_navegador`.
 
+### Idiomas
+
+- Português (padrão), inglês e chinês simplificado. O site não adivinha pelo navegador; a escolha fica no `localStorage`, em `idioma`.
+- Texto de tela nunca fica no componente: entra nos três JSON de `src/idiomas/` e é lido por `t()` ou `<Trans>`. Chame `t` só dentro de funções, nunca em constante de módulo.
+- Trocar o idioma remonta as telas (`key` em `App.tsx`), para nada continuar no idioma anterior.
+- Os erros da API saem no idioma do `Accept-Language`, que o site envia. A mensagem em português é a chave: use `ErroDeNegocio('... {navio}', navio=...)`, sem f-string, e inclua a tradução em `backend/app/mensagens/`. `tests/test_mensagens.py` confere.
+- Decisão de Cauê: a bandeira fica à direita do perfil no cabeçalho e, no login, embaixo de tudo, centralizada.
+- Decisão de Cauê: não se traduzem nomes próprios (navios, usuários, berços, pessoas, marcas, lugares pouco conhecidos), siglas internacionais, nomes científicos, gírias e expressões culturais nem estrangeirismos já absorvidos. Países e grandes capitais podem ser traduzidos.
+- Continuam em português: a planilha, o e-mail de recuperação e o que os portos publicam ou as pessoas digitam.
+
 ## Publicação
 
 Site e API são dois serviços do mesmo projeto na Vercel (`vercel.json`), no mesmo endereço, porque o cookie da sessão é `SameSite=Strict`. O passo a passo está em `docs/publicacao.md`.

@@ -13,8 +13,10 @@
   --color-leito: #b59a83;
   --color-erro: #a3231b;
 
-  --font-sans: "Barlow", "Arial", sans-serif;
-  --font-titulo: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  /* A Barlow não tem ideogramas: o chinês usa a fonte de cada sistema, sem baixar nada */
+  --font-chines: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC";
+  --font-sans: "Barlow", "Arial", var(--font-chines), sans-serif;
+  --font-titulo: "Barlow Semi Condensed", "Arial Narrow", var(--font-chines), sans-serif;
 }
 
 @layer base {

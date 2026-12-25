@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { t } from 'i18next'
 import { type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Trans } from 'react-i18next'
 import { z } from 'zod'
 import type { Conta } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
@@ -8,7 +10,14 @@ import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
 import { Campo, MensagemDeErro } from '@/componentes/Campo'
 import { Pagina } from '@/componentes/Pagina'
-import { email, nomeDeUsuario, novaSenha, soAlterados } from '@/componentes/validacao'
+import {
+  email,
+  erro,
+  nomeDeUsuario,
+  novaSenha,
+  senhasDiferentes,
+  soAlterados,
+} from '@/componentes/validacao'
 import { Avatar } from './Avatar'
 import { ContaDaDemonstracao } from './ContaDaDemonstracao'
 import { useAlterarDados, useTrocarSenha } from './consultas'
@@ -18,7 +27,7 @@ import { DialogoDeExclusao } from './DialogoDeExclusao'
 export function PaginaDeConfiguracoes() {
   const { usuario: conta } = usePorto()
   return (
-    <Pagina titulo="Configurações da conta">
+    <Pagina titulo={t('conta.tituloDasConfiguracoes')}>
       {conta.perfil === 'VISITANTE' ? (
         <div className="max-w-prose">
           <ContaDaDemonstracao />
@@ -47,11 +56,11 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 function Imagem({ conta }: { conta: Conta }) {
   const [aberta, setAberta] = useState(false)
   return (
-    <Secao titulo="Imagem">
+    <Secao titulo={t('conta.imagem')}>
       <div className="flex flex-wrap items-center gap-5">
         <Avatar conta={conta} tamanho="grande" />
         <Botao variante="secundario" onClick={() => setAberta(true)}>
-          Alterar imagem
+          {t('conta.alterarSoImagem')}
         </Botao>
       </div>
       {aberta && <DialogoDaFoto conta={conta} aoFechar={() => setAberta(false)} />}
@@ -69,7 +78,7 @@ const esquemaDosDados = (atual: Conta) =>
     })
     .refine((dados) => dados.email === (atual.email ?? '') || dados.senha_atual, {
       path: ['senha_atual'],
-      error: 'Informe a senha para trocar o e-mail.',
+      ...erro('conta.senhaParaEmail'),
     })
 
 function Dados({ conta }: { conta: Conta }) {
@@ -83,7 +92,7 @@ function Dados({ conta }: { conta: Conta }) {
   const trocaEmail = watch('email') !== (conta.email ?? '')
 
   return (
-    <Secao titulo="Dados">
+    <Secao titulo={t('conta.dados')}>
       <form
         noValidate
         className="grid w-full gap-4"
@@ -91,35 +100,31 @@ function Dados({ conta }: { conta: Conta }) {
           alterar.mutate(soAlterados(dados, dirtyFields), {
             onSuccess: (nova) => {
               reset(valoresDe(nova))
-              avisar('Dados atualizados.')
+              avisar(t('conta.dadosAtualizados'))
             },
           }),
         )}
       >
         <Campo
-          rotulo="Nome de usuário"
+          rotulo={t('conta.nomeDeUsuario')}
           autoComplete="username"
           autoCapitalize="none"
-          dica="É com ele que você entra."
+          dica={t('conta.dicaDoNome')}
           erro={errors.nome_usuario?.message}
           {...register('nome_usuario')}
         />
         <Campo
-          rotulo="E-mail"
+          rotulo={t('conta.email')}
           type="email"
           autoComplete="email"
           readOnly={!conta.tem_senha}
-          dica={
-            conta.tem_senha
-              ? 'Usado para recuperar a senha.'
-              : 'Para trocar o e-mail, crie uma senha antes.'
-          }
+          dica={conta.tem_senha ? t('conta.dicaDoEmail') : t('conta.crieUmaSenha')}
           erro={errors.email?.message}
           {...register('email')}
         />
         {trocaEmail && (
           <Campo
-            rotulo="Senha, para trocar o e-mail"
+            rotulo={t('conta.rotuloSenhaParaEmail')}
             type="password"
             autoComplete="current-password"
             erro={errors.senha_atual?.message}
@@ -133,7 +138,7 @@ function Dados({ conta }: { conta: Conta }) {
           disabled={!isDirty}
           ocupado={alterar.isPending}
         >
-          Salvar dados
+          {t('conta.salvarDados')}
         </Botao>
       </form>
     </Secao>
@@ -148,14 +153,11 @@ const valoresDe = (conta: Conta) => ({
 
 const esquemaDaSenha = z
   .object({
-    senha_atual: z.string().min(1, 'Informe a senha atual.'),
+    senha_atual: z.string().min(1, erro('conta.informeSenhaAtual')),
     senha_nova: novaSenha,
     confirmacao: z.string(),
   })
-  .refine((dados) => dados.senha_nova === dados.confirmacao, {
-    path: ['confirmacao'],
-    error: 'As senhas não são iguais.',
-  })
+  .refine((dados) => dados.senha_nova === dados.confirmacao, senhasDiferentes)
 
 function Senha({ conta }: { conta: Conta }) {
   const trocar = useTrocarSenha()
@@ -168,16 +170,15 @@ function Senha({ conta }: { conta: Conta }) {
 
   if (!conta.tem_senha) {
     return (
-      <Secao titulo="Senha">
+      <Secao titulo={t('conta.senha')}>
         <p>
-          Você entra com o Google e ainda não tem uma senha do HarborFlow. Para criar uma, saia e
-          use <strong>Esqueci a senha</strong> na tela de entrada, com o e-mail da conta.
+          <Trans i18nKey="conta.semSenha" components={{ forte: <strong /> }} />
         </p>
       </Secao>
     )
   }
   return (
-    <Secao titulo="Senha">
+    <Secao titulo={t('conta.senha')}>
       <form
         noValidate
         className="grid w-full gap-4"
@@ -187,29 +188,29 @@ function Senha({ conta }: { conta: Conta }) {
             {
               onSuccess: () => {
                 reset()
-                avisar('Senha trocada. As sessões em outros aparelhos foram encerradas.')
+                avisar(t('conta.senhaTrocada'))
               },
             },
           ),
         )}
       >
         <Campo
-          rotulo="Senha atual"
+          rotulo={t('conta.senhaAtual')}
           type="password"
           autoComplete="current-password"
           erro={errors.senha_atual?.message}
           {...register('senha_atual')}
         />
         <Campo
-          rotulo="Nova senha"
+          rotulo={t('conta.novaSenha')}
           type="password"
           autoComplete="new-password"
-          dica="Ao menos 8 caracteres."
+          dica={t('conta.dicaDaSenha')}
           erro={errors.senha_nova?.message}
           {...register('senha_nova')}
         />
         <Campo
-          rotulo="Repita a nova senha"
+          rotulo={t('conta.repitaNova')}
           type="password"
           autoComplete="new-password"
           erro={errors.confirmacao?.message}
@@ -217,7 +218,7 @@ function Senha({ conta }: { conta: Conta }) {
         />
         <MensagemDeErro>{trocar.error?.message}</MensagemDeErro>
         <Botao type="submit" className="justify-self-start" ocupado={trocar.isPending}>
-          Trocar senha
+          {t('conta.trocarSenha')}
         </Botao>
       </form>
     </Secao>
@@ -227,10 +228,10 @@ function Senha({ conta }: { conta: Conta }) {
 function Exclusao({ conta }: { conta: Conta }) {
   const [aberta, setAberta] = useState(false)
   return (
-    <Secao titulo="Excluir conta">
-      <p>Apaga a conta, a imagem e os seus relatórios. Não há como desfazer.</p>
+    <Secao titulo={t('conta.excluirConta')}>
+      <p>{t('conta.exclusaoResumo')}</p>
       <Botao variante="perigo" onClick={() => setAberta(true)}>
-        Excluir minha conta
+        {t('conta.excluirMinha')}
       </Botao>
       {aberta && <DialogoDeExclusao conta={conta} aoFechar={() => setAberta(false)} />}
     </Secao>

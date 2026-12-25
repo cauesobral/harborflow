@@ -1,10 +1,17 @@
+import { t } from 'i18next'
 import createClient from 'openapi-fetch'
+import { idiomaAtual } from '@/idiomas'
 import type { components, paths } from './tipos.gerados'
 
 export const api = createClient<paths>({
   baseUrl: window.location.origin,
   // Lido a cada pedido, para que os testes possam substituir o fetch
   fetch: (pedido) => globalThis.fetch(pedido),
+})
+
+// A API responde os erros no idioma da tela, e não no do navegador
+api.use({
+  onRequest: ({ request }) => request.headers.set('Accept-Language', idiomaAtual()),
 })
 
 type Esquemas = components['schemas']
@@ -54,7 +61,7 @@ export async function ler<T>(
   try {
     resposta = await pedido
   } catch {
-    throw new ErroDaApi(0, 'Sem conexão com o servidor. Verifique a rede e tente de novo.')
+    throw new ErroDaApi(0, t('erros.semConexao'))
   }
   if (!resposta.response.ok) {
     throw new ErroDaApi(resposta.response.status, mensagemDe(resposta.error))
@@ -65,7 +72,7 @@ export async function ler<T>(
 function mensagemDe(erro: unknown): string {
   if (erro && typeof erro === 'object' && 'detail' in erro) {
     if (typeof erro.detail === 'string') return erro.detail
-    if (Array.isArray(erro.detail)) return 'O servidor recusou os dados. Confira os campos.'
+    if (Array.isArray(erro.detail)) return t('erros.dadosRecusados')
   }
-  return 'O servidor não conseguiu responder. Tente de novo em instantes.'
+  return t('erros.semResposta')
 }

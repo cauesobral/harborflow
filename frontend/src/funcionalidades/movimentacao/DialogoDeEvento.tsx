@@ -1,9 +1,17 @@
+import { t } from 'i18next'
 import { useState } from 'react'
 import type { Escala, MotivoDaParada, Painel } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Campo, Selecao } from '@/componentes/Campo'
 import { DialogoDeFormulario } from '@/componentes/Dialogo'
-import { doCampo, EVENTOS, MOTIVOS_DE_PARADA, paraCampo } from '@/componentes/formatos'
+import {
+  acaoDoEvento,
+  doCampo,
+  MOTIVOS_DE_PARADA,
+  nomeDoEvento,
+  nomeDoMotivo,
+  paraCampo,
+} from '@/componentes/formatos'
 import { type EventoRegistravel, useRegistrar } from './consultas'
 
 type Props = {
@@ -20,12 +28,12 @@ export function DialogoDeEvento({ escala, evento, painel, aoFechar }: Props) {
   const [motivo, setMotivo] = useState('')
   const chove = painel.clima?.cargas_paradas.includes(escala.carga.tipo)
   const [parada, setParada] = useState<MotivoDaParada>(chove ? 'CHUVA' : 'EQUIPAMENTO')
-  const { nome, acao } = EVENTOS[evento]
+  const nome = nomeDoEvento(evento)
   const perdeuAVez = evento === 'PERDA_DA_VEZ'
   return (
     <DialogoDeFormulario
       titulo={`${nome}: ${escala.navio.nome}`}
-      acao={acao}
+      acao={acaoDoEvento(evento)}
       ocupado={registrar.isPending}
       desabilitado={!quando || (perdeuAVez && !motivo.trim())}
       erro={registrar.error?.message}
@@ -42,7 +50,9 @@ export function DialogoDeEvento({ escala, evento, painel, aoFechar }: Props) {
           {
             onSuccess: () => {
               aoFechar()
-              avisar(`${escala.navio.nome}: ${nome.toLowerCase()} no registro.`)
+              avisar(
+                t('evento.registrado', { navio: escala.navio.nome, evento: nome.toLowerCase() }),
+              )
             },
           },
         )
@@ -50,30 +60,30 @@ export function DialogoDeEvento({ escala, evento, painel, aoFechar }: Props) {
     >
       {evento === 'PARADA' && (
         <Selecao
-          rotulo="Motivo da parada"
-          dica="Chuva, vento e infraestrutura do porto não contam contra a produtividade."
+          rotulo={t('evento.motivoDaParada')}
+          dica={t('evento.dicaDaParada')}
           value={parada}
           onChange={(e) => setParada(e.target.value as MotivoDaParada)}
         >
-          {Object.entries(MOTIVOS_DE_PARADA).map(([valor, texto]) => (
+          {MOTIVOS_DE_PARADA.map((valor) => (
             <option key={valor} value={valor}>
-              {texto}
+              {nomeDoMotivo(valor)}
             </option>
           ))}
         </Selecao>
       )}
       {perdeuAVez && (
         <Campo
-          rotulo="Motivo"
-          dica="Por exemplo, recusou o berço ou mudou o pedido. O navio vai para o fim da fila."
+          rotulo={t('geral.motivo')}
+          dica={t('evento.dicaDaPerda')}
           maxLength={100}
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
         />
       )}
       <Campo
-        rotulo="Data e hora"
-        dica="Quando aconteceu, e não quando você está registrando."
+        rotulo={t('geral.dataEHora')}
+        dica={t('evento.dicaDoHorario')}
         type="datetime-local"
         value={quando}
         onChange={(e) => setQuando(e.target.value)}

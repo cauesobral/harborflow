@@ -1,4 +1,6 @@
+import { t } from 'i18next'
 import { useState } from 'react'
+import { Trans } from 'react-i18next'
 import type { Cenario, Simulacao } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
 import { useAvisar } from '@/componentes/Avisos'
@@ -21,23 +23,23 @@ export function Resultado({ simulacao, pedido, aoAplicar }: Props) {
       <div role="status">
         <h2 id="resultado">{titulo(mantido)}</h2>
         {!ajustado && mantido.impactos.length > 0 && (
-          <p className="mt-1.5 text-suave">Trocar a ordem ou os berços não melhora este caso.</p>
+          <p className="mt-1.5 text-suave">{t('resultado.semMelhora')}</p>
         )}
       </div>
       {ajustado ? (
         <fieldset className="grid gap-4 md:grid-cols-2">
-          <legend className="sr-only">Como reagir ao atraso</legend>
+          <legend className="sr-only">{t('resultado.comoReagir')}</legend>
           <Opcao
-            nome="Ajustar o plano"
-            nota="Recomendado. Só muda navios que o atraso prejudica, sem atrasar os outros."
+            nome={t('resultado.ajustar')}
+            nota={t('resultado.notaDoAjuste')}
             cenario={ajustado}
             comCusto={comCusto}
             marcada={escolhido === 'ajustado'}
             aoMarcar={() => setEscolhido('ajustado')}
           />
           <Opcao
-            nome="Manter o plano"
-            nota="Cada navio espera no berço e na ordem em que já estava."
+            nome={t('resultado.manter')}
+            nota={t('resultado.notaDeManter')}
             cenario={mantido}
             comCusto={comCusto}
             marcada={escolhido === 'mantido'}
@@ -58,11 +60,9 @@ export function Resultado({ simulacao, pedido, aoAplicar }: Props) {
 }
 
 function titulo({ impactos, outros_atrasados }: Cenario): string {
-  if (impactos.length === 0) return 'O plano não muda: a espera por berço absorve o atraso'
-  if (outros_atrasados === 0) return 'O atraso não prejudica nenhum outro navio'
-  return outros_atrasados === 1
-    ? 'Sem mudar o plano, mais 1 navio atrasa'
-    : `Sem mudar o plano, mais ${outros_atrasados} navios atrasam`
+  if (impactos.length === 0) return t('resultado.semMudanca')
+  if (outros_atrasados === 0) return t('resultado.semPrejuizo')
+  return t('resultado.atrasam', { count: outros_atrasados })
 }
 
 function Opcao({
@@ -102,9 +102,9 @@ function Opcao({
 
 function Numeros({ cenario, comCusto }: { cenario: Cenario; comCusto: boolean }) {
   const numeros = [
-    ['Outros navios atrasados', String(cenario.outros_atrasados)],
-    ['Atraso somado', diferenca(cenario.atraso_total_h)],
-    ...(comCusto ? [['Diferença na demurrage', custo(cenario.demurrage)]] : []),
+    [t('resultado.outrosAtrasados'), String(cenario.outros_atrasados)],
+    [t('resultado.atrasoSomado'), diferenca(cenario.atraso_total_h)],
+    ...(comCusto ? [[t('resultado.diferencaNaDemurrage'), custo(cenario.demurrage)]] : []),
   ]
   return (
     <span className="flex flex-wrap gap-x-8 gap-y-2">
@@ -124,28 +124,36 @@ function Mudancas({ cenario, comCusto }: { cenario: Cenario; comCusto: boolean }
     <div>
       {trocas.length > 0 && (
         <p className="mb-3">
-          <strong>Outro berço:</strong>{' '}
-          {trocas.map((i) => `${i.navio}, do ${i.berco_antes} para o ${i.berco_depois}`).join('; ')}
+          <strong>{t('resultado.outroBerco')}</strong>{' '}
+          {trocas
+            .map((i) =>
+              t('resultado.troca', {
+                navio: i.navio,
+                antes: i.berco_antes,
+                depois: i.berco_depois,
+              }),
+            )
+            .join('; ')}
           .
         </p>
       )}
       <Tabela
-        legenda="Navios que mudam de horário ou de berço"
+        legenda={t('resultado.legenda')}
         itens={cenario.impactos}
         chave={(i) => i.escala_id}
         colunas={[
-          { nome: 'Navio', valor: (i) => i.navio },
-          { nome: 'Berço', valor: (i) => i.berco_depois },
-          { nome: 'Entrada estimada antes', valor: (i) => momentoOuNada(i.entrada_antes) },
-          { nome: 'Entrada estimada agora', valor: (i) => momentoOuNada(i.entrada_depois) },
+          { nome: t('geral.navio'), valor: (i) => i.navio },
+          { nome: t('geral.berco'), valor: (i) => i.berco_depois },
+          { nome: t('resultado.entradaAntes'), valor: (i) => momentoOuNada(i.entrada_antes) },
+          { nome: t('resultado.entradaAgora'), valor: (i) => momentoOuNada(i.entrada_depois) },
           {
-            nome: 'Diferença na saída',
-            valor: (i) => (i.atraso_h === 0 ? 'Igual' : diferenca(i.atraso_h)),
+            nome: t('resultado.diferencaNaSaida'),
+            valor: (i) => (i.atraso_h === 0 ? t('resultado.igual') : diferenca(i.atraso_h)),
           },
           ...(comCusto
             ? [
                 {
-                  nome: 'Diferença na demurrage',
+                  nome: t('resultado.diferencaNaDemurrage'),
                   valor: (i: Cenario['impactos'][number]) => custo(i.demurrage),
                 },
               ]
@@ -157,17 +165,10 @@ function Mudancas({ cenario, comCusto }: { cenario: Cenario; comCusto: boolean }
 }
 
 const custo = (valor: number | null) =>
-  valor === null ? 'Não se aplica' : diferencaEmDolares(valor)
+  valor === null ? t('resultado.naoSeAplica') : diferencaEmDolares(valor)
 
 function SobreOCusto() {
-  return (
-    <p className="max-w-prose text-sm text-suave">
-      O custo é uma estimativa com o prazo e o valor que você informou. Conta as horas corridas da
-      chegada à saída, sem descontar chuva, feriados nem atrasos por culpa do próprio navio, que o
-      contrato pode excluir. Porta-contêineres ficam de fora: fazem linha regular, sem estadia
-      combinada.
-    </p>
-  )
+  return <p className="max-w-prose text-sm text-suave">{t('resultado.sobreOCusto')}</p>
 }
 
 function Aplicar({
@@ -186,8 +187,11 @@ function Aplicar({
   return (
     <div className="grid justify-items-start gap-3 border-linha border-t pt-5">
       <p>
-        O atraso se confirmou? Atualize a previsão de chegada para{' '}
-        <strong>{momento(novaChegada)}</strong>, e o plano de berços é recalculado.
+        <Trans
+          i18nKey="resultado.confirmou"
+          values={{ momento: momento(novaChegada) }}
+          components={{ forte: <strong /> }}
+        />
       </p>
       <MensagemDeErro>{mudar.error?.message}</MensagemDeErro>
       <Botao
@@ -198,13 +202,13 @@ function Aplicar({
             {
               onSuccess: () => {
                 aoAplicar()
-                avisar('Previsão de chegada atualizada.')
+                avisar(t('resultado.atualizada'))
               },
             },
           )
         }
       >
-        Atualizar previsão de chegada
+        {t('resultado.atualizar')}
       </Botao>
     </div>
   )

@@ -1,9 +1,10 @@
+import { t } from 'i18next'
 import { useState } from 'react'
 import type { EscalaAtracada, EscalaNaFila, Painel } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Campo, Selecao } from '@/componentes/Campo'
 import { DialogoDeFormulario } from '@/componentes/Dialogo'
-import { comprimento, doCampo, EVENTOS, nomeDoBerco, paraCampo } from '@/componentes/formatos'
+import { acaoDoEvento, comprimento, doCampo, nomeDoBerco, paraCampo } from '@/componentes/formatos'
 import { useAtracar, useMudarDeBerco } from './consultas'
 
 type Props = {
@@ -22,7 +23,7 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
   const mudar = useMudarDeBerco(porto.id)
   const naFila = 'exige_motivo_em' in escala ? escala : undefined
   const pedido = naFila ? atracar : mudar
-  const { nome, acao } = EVENTOS[naFila ? 'ATRACACAO' : 'MUDANCA_DE_BERCO']
+  const evento = naFila ? 'ATRACACAO' : 'MUDANCA_DE_BERCO'
 
   const sugerida = sugestao?.escala_id === escala.id ? sugestao : undefined
   const opcoes = bercos.filter((berco) => escala.bercos_livres.includes(berco.id))
@@ -44,10 +45,9 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
     }
     const onSuccess = () => {
       aoFechar()
-      const berco = bercos.find((b) => b.id === bercoId)?.identificador
-      avisar(
-        `${escala.navio.nome} ${naFila ? 'atracou no' : 'mudou para o'} ${nomeDoBerco(berco ?? '')}.`,
-      )
+      const identificador = bercos.find((b) => b.id === bercoId)?.identificador
+      const nomes = { navio: escala.navio.nome, berco: nomeDoBerco(identificador ?? '') }
+      avisar(naFila ? t('atracacao.atracou', nomes) : t('atracacao.mudou', nomes))
     }
     if (naFila) {
       const politica = sugerida?.berco_id === bercoId ? sugerida.politica : undefined
@@ -62,8 +62,8 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
 
   return (
     <DialogoDeFormulario
-      titulo={naFila ? `Atracar ${escala.navio.nome}` : `Mudar ${escala.navio.nome} de berço`}
-      acao={acao}
+      titulo={t(naFila ? 'sugestao.atracar' : 'atracacao.mudar', { navio: escala.navio.nome })}
+      acao={acaoDoEvento(evento)}
       ocupado={pedido.isPending}
       desabilitado={!bercoId || !quando || (pedeMotivo && !motivo.trim())}
       erro={pedido.error?.message}
@@ -71,43 +71,46 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
       aoEnviar={enviar}
     >
       <Selecao
-        rotulo="Berço"
+        rotulo={t('geral.berco')}
         value={bercoId}
         onChange={(evento) => setEscolhido(evento.target.value)}
         dica={
           opcoes.length > 0
-            ? `Só aparecem os berços livres que aceitam a carga, o calado e o comprimento do navio (${comprimento(escala.navio.comprimento_m).toLowerCase()}).`
-            : 'Nenhum berço livre aceita este navio agora.'
+            ? t('atracacao.soCompativeis', {
+                comprimento: comprimento(escala.navio.comprimento_m).toLowerCase(),
+              })
+            : t('atracacao.nenhumBerco')
         }
       >
         {opcoes.map((berco) => (
           <option key={berco.id} value={berco.id}>
             {berco.identificador}
-            {berco.comprimento_max_m && `, até ${comprimento(berco.comprimento_max_m)}`}
+            {berco.comprimento_max_m &&
+              t('atracacao.ate', { comprimento: comprimento(berco.comprimento_max_m) })}
           </option>
         ))}
       </Selecao>
       <Campo
-        rotulo={`Data e hora da ${nome.toLowerCase()}`}
+        rotulo={t(`atracacao.quando.${evento}`)}
         type="datetime-local"
         value={quando}
         onChange={(evento) => setQuando(evento.target.value)}
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo
-          rotulo="Práticos"
-          dica={`Mínimo para este navio: ${escala.manobra_minima.praticos}.`}
+          rotulo={t('atracacao.praticos')}
+          dica={t('atracacao.minimo', { minimo: escala.manobra_minima.praticos })}
           type="number"
           min={0}
           value={praticos}
           onChange={(evento) => setPraticos(evento.target.value)}
         />
         <Campo
-          rotulo="Rebocadores"
+          rotulo={t('atracacao.rebocadores')}
           dica={
             escala.manobra_minima.rebocadores === null
-              ? 'Informe a arqueação bruta do navio para ver a referência.'
-              : `Referência para este navio: ${escala.manobra_minima.rebocadores}.`
+              ? t('atracacao.semArqueacao')
+              : t('atracacao.referencia', { total: escala.manobra_minima.rebocadores })
           }
           type="number"
           min={0}
@@ -117,12 +120,8 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
       </div>
       {pedeMotivo && (
         <Campo
-          rotulo={naFila ? 'Motivo para atracar fora da ordem' : 'Motivo da mudança'}
-          dica={
-            naFila
-              ? 'Há navio à frente na fila que pode usar este berço agora. O motivo fica no diário.'
-              : 'Fica no diário do navio.'
-          }
+          rotulo={naFila ? t('atracacao.motivoForaDaOrdem') : t('atracacao.motivoDaMudanca')}
+          dica={naFila ? t('atracacao.dicaForaDaOrdem') : t('atracacao.dicaDaMudanca')}
           maxLength={100}
           value={motivo}
           onChange={(evento) => setMotivo(evento.target.value)}

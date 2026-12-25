@@ -1,4 +1,6 @@
+import { t } from 'i18next'
 import { useState } from 'react'
+import { Trans } from 'react-i18next'
 import type { Conta } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Botao } from '@/componentes/Botao'
@@ -12,39 +14,39 @@ export function DialogoDeExclusao({ conta, aoFechar }: { conta: Conta; aoFechar:
   const [confirmacao, setConfirmacao] = useState('')
 
   return (
-    <Dialogo titulo="Excluir minha conta" aoFechar={aoFechar}>
+    <Dialogo titulo={t('conta.excluirMinha')} aoFechar={aoFechar}>
       <form
         className="grid gap-4"
         onSubmit={async (evento) => {
           evento.preventDefault()
           // A tela some junto com a sessão, então o aviso não pode depender dela
           await excluir.mutateAsync(confirmacao).then(
-            () => avisar('Sua conta foi excluída.'),
+            () => avisar(t('conta.excluida')),
             () => {},
           )
         }}
       >
         <p>
-          A conta <strong className="break-words">{conta.nome_usuario}</strong>, a imagem e os
-          relatórios são apagados na hora. <strong>Não há como desfazer.</strong>
+          <Trans
+            i18nKey="conta.exclusaoAviso"
+            values={{ nome: conta.nome_usuario }}
+            components={{ forte: <strong className="break-words" /> }}
+          />
         </p>
-        <p className="text-suave">
-          Os registros de acesso somem em até 90 dias. O que você registrou na operação de um porto
-          continua no histórico dele, sem o seu nome.
-        </p>
+        <p className="text-suave">{t('conta.exclusaoRegistros')}</p>
         <Campo
-          rotulo={conta.tem_senha ? 'Senha atual' : 'Nome de usuário'}
+          rotulo={conta.tem_senha ? t('conta.senhaAtual') : t('conta.nomeDeUsuario')}
           type={conta.tem_senha ? 'password' : 'text'}
           autoComplete={conta.tem_senha ? 'current-password' : 'off'}
           autoCapitalize="none"
-          dica={conta.tem_senha ? undefined : `Digite ${conta.nome_usuario} para confirmar.`}
+          dica={conta.tem_senha ? undefined : t('conta.digiteONome', { nome: conta.nome_usuario })}
           value={confirmacao}
           onChange={(evento) => setConfirmacao(evento.target.value)}
         />
         <MensagemDeErro>{excluir.error?.message}</MensagemDeErro>
         <div className="flex flex-wrap justify-end gap-3">
           <Botao variante="secundario" onClick={aoFechar}>
-            Voltar
+            {t('geral.voltar')}
           </Botao>
           <Botao
             type="submit"
@@ -52,7 +54,7 @@ export function DialogoDeExclusao({ conta, aoFechar }: { conta: Conta; aoFechar:
             disabled={!confirmacao}
             ocupado={excluir.isPending}
           >
-            Excluir conta
+            {t('conta.excluirConta')}
           </Botao>
         </div>
       </form>

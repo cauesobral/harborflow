@@ -1,3 +1,4 @@
+import { t } from 'i18next'
 import { Link } from 'react-router'
 import type { Plano } from '@/api/cliente'
 import { usePorto } from '@/app/porto'
@@ -14,11 +15,11 @@ export function PaginaDoPlano() {
   const plano = usePlano(porto.id)
   return (
     <Pagina
-      titulo="Plano de berços"
-      descricao="Previsão do HarborFlow, e não do porto, de quem ocupa cada berço. Segue a ordem da fila e um tempo de operação estimado pelo tipo e pela quantidade da carga. Não conta com vento, chuva, maré nem anuências pendentes."
+      titulo={t('plano.titulo')}
+      descricao={t('plano.descricao')}
       acao={
         <Link to="simulacao" className={estiloDeBotao()}>
-          Simular atraso
+          {t('simulacao.titulo')}
         </Link>
       }
     >
@@ -34,35 +35,40 @@ function Previsao({ plano }: { plano: Plano }) {
     )
     .sort((a, b) => (a.inicio ?? '').localeCompare(b.inicio ?? ''))
   if (atracacoes.length === 0) {
-    return <Vazio>Nenhum navio atracado, na fila ou esperado cabe nos berços em uso.</Vazio>
+    return <Vazio>{t('plano.vazio')}</Vazio>
   }
   return (
     <div className="grid grid-cols-1 gap-10">
       <LinhaDoTempo plano={plano} />
       {plano.sem_berco.length > 0 && (
         <section aria-labelledby="sem-berco">
-          <h2 id="sem-berco">Sem berço previsto ({plano.sem_berco.length})</h2>
+          <h2 id="sem-berco">{t('plano.semBerco', { total: plano.sem_berco.length })}</h2>
           <p className="mt-1.5 text-suave">{plano.sem_berco.join(', ')}.</p>
         </section>
       )}
       <section aria-labelledby="ordem-prevista">
         <h2 id="ordem-prevista" className="mb-2">
-          Ordem prevista
+          {t('plano.ordem')}
         </h2>
         <Tabela
-          legenda="Atracações previstas"
+          legenda={t('plano.legenda')}
           itens={atracacoes}
           chave={(o) => o.escala_id}
           colunas={[
-            { nome: 'Navio', valor: (o) => o.navio },
-            { nome: 'Berço', valor: (o) => o.berco },
+            { nome: t('geral.navio'), valor: (o) => o.navio },
+            { nome: t('geral.berco'), valor: (o) => o.berco },
             {
-              nome: 'Entrada',
+              nome: t('plano.entrada'),
               valor: (o) =>
-                o.atracado ? momentoOuNada(o.inicio) : `${momentoOuNada(o.inicio)} (estimado)`,
+                o.atracado
+                  ? momentoOuNada(o.inicio)
+                  : t('formatos.estimado', { valor: momentoOuNada(o.inicio) }),
             },
-            { nome: 'Saída estimada', valor: (o) => momento(o.fim) },
-            { nome: 'Situação', valor: (o) => (o.atracado ? 'Atracado' : 'Previsto') },
+            { nome: t('plano.saida'), valor: (o) => momento(o.fim) },
+            {
+              nome: t('geral.situacao'),
+              valor: (o) => (o.atracado ? t('situacoes.ATRACADA') : t('plano.previsto')),
+            },
           ]}
         />
       </section>

@@ -1,14 +1,15 @@
+import { t } from 'i18next'
 import { type ReactNode, useState } from 'react'
 import type { Escala, Painel } from '@/api/cliente'
 import { usePodeOperar, usePorto } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
 import {
-  CARGAS,
-  EVENTOS,
-  MOTIVOS_DE_PARADA,
+  acaoDoEvento,
   momento,
   momentoOuNada,
+  nomeDaCarga,
+  nomeDoMotivo,
   volume,
 } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
@@ -23,10 +24,7 @@ export function PaginaDeMovimentacao() {
   const { porto } = usePorto()
   const painel = usePainel(porto.id)
   return (
-    <Pagina
-      titulo="Movimentação"
-      descricao="Registre cada passo do navio na hora em que aconteceu, da chegada à saída."
-    >
+    <Pagina titulo={t('menu.movimentacao')} descricao={t('movimentacao.descricao')}>
       <EstadoDaImportacao porto={porto} />
       <Consulta consulta={painel}>{(dados) => <Listas painel={dados} />}</Consulta>
     </Pagina>
@@ -42,11 +40,11 @@ function Listas({ painel }: { painel: Painel }) {
   const acoes = (escala: Escala) => (
     <Acoes escala={escala} aoEscolher={(acao) => setJanela({ escala, acao })} />
   )
-  const navio = { nome: 'Navio', valor: (e: Escala) => e.navio.nome }
+  const navio = { nome: t('geral.navio'), valor: (e: Escala) => e.navio.nome }
   const carga = {
-    nome: 'Carga',
+    nome: t('geral.carga'),
     valor: (e: Escala) =>
-      `${CARGAS[e.carga.tipo]}, ${volume(e.carga.volume, e.carga.tipo, e.volume_estimado)}`,
+      `${nomeDaCarga(e.carga.tipo)}, ${volume(e.carga.volume, e.carga.tipo, e.volume_estimado)}`,
   }
 
   // O aviso no alto da página já diz que não há leitura do porto
@@ -54,44 +52,55 @@ function Listas({ painel }: { painel: Painel }) {
 
   return (
     <div className="grid gap-10">
-      <Secao titulo="Atracados" total={atracadas.length} vazio="Nenhum navio atracado.">
+      <Secao
+        titulo={t('movimentacao.atracados')}
+        total={atracadas.length}
+        vazio={t('movimentacao.nenhumAtracado')}
+      >
         <Tabela
-          legenda="Navios atracados"
+          legenda={t('movimentacao.naviosAtracados')}
           itens={atracadas}
           chave={(e) => e.id}
           colunas={[
             navio,
-            { nome: 'Berço', valor: (e) => e.atracacao?.berco_identificador },
+            { nome: t('geral.berco'), valor: (e) => e.atracacao?.berco_identificador },
             carga,
-            { nome: 'Atracou', valor: atracou },
-            { nome: 'Operação', valor: (e) => <Operacao escala={e} clima={painel.clima} /> },
+            { nome: t('geral.atracou'), valor: atracou },
+            {
+              nome: t('movimentacao.operacao'),
+              valor: (e) => <Operacao escala={e} clima={painel.clima} />,
+            },
           ]}
           acoes={acoes}
         />
       </Secao>
-      <Secao titulo="Fundeados" total={fila.length} vazio="Nenhum navio espera berço.">
+      <Secao
+        titulo={t('movimentacao.fundeados')}
+        total={fila.length}
+        vazio={t('movimentacao.nenhumFundeado')}
+      >
         <Tabela
-          legenda="Navios fundeados"
+          legenda={t('movimentacao.naviosFundeados')}
           itens={fila}
           chave={(e) => e.id}
-          colunas={[navio, carga, { nome: 'Chegou', valor: chegada }]}
+          colunas={[navio, carga, { nome: t('geral.chegou'), valor: chegada }]}
           acoes={acoes}
         />
       </Secao>
       <Secao
-        titulo="Esperados"
+        titulo={t('movimentacao.esperados')}
         total={esperadas.length}
-        vazio="Nenhum navio anunciado. Inclua os próximos em Navios."
+        vazio={t('movimentacao.nenhumEsperado')}
       >
         <Tabela
-          legenda="Navios esperados"
+          legenda={t('movimentacao.naviosEsperados')}
           itens={esperadas}
           chave={(e) => e.id}
           colunas={[
             navio,
             carga,
             {
-              nome: 'Previsão',
+              nome: t('movimentacao.previsao'),
               valor: (e) => e.chegada_prevista && momento(e.chegada_prevista),
             },
           ]}
@@ -144,19 +153,19 @@ function Acoes({
             key={evento}
             variante="secundario"
             tamanho="pequeno"
-            aria-label={`${EVENTOS[evento].acao}: ${nome}`}
+            aria-label={`${acaoDoEvento(evento)}: ${nome}`}
             onClick={() => aoEscolher(evento)}
           >
-            {EVENTOS[evento].acao}
+            {acaoDoEvento(evento)}
           </Botao>
         ))}
       <Botao
         variante="secundario"
         tamanho="pequeno"
-        aria-label={`Diário: ${nome}`}
+        aria-label={t('geral.diarioDe', { nome })}
         onClick={() => aoEscolher('DIARIO')}
       >
-        Diário
+        {t('geral.diario')}
       </Botao>
     </>
   )
@@ -167,7 +176,9 @@ function chegada({ chegou_em, na_fila_desde }: Escala): ReactNode {
     <>
       {momentoOuNada(chegou_em ?? null)}
       {na_fila_desde && (
-        <span className="block text-sm text-suave">Perdeu a vez em {momento(na_fila_desde)}</span>
+        <span className="block text-sm text-suave">
+          {t('movimentacao.perdeuAVez', { momento: momento(na_fila_desde) })}
+        </span>
       )}
     </>
   )
@@ -175,24 +186,28 @@ function chegada({ chegou_em, na_fila_desde }: Escala): ReactNode {
 
 function Operacao({ escala, clima }: { escala: Escala; clima: Painel['clima'] }) {
   const { atracacao, produtividade, carga } = escala
-  if (atracacao?.operacao_fim) return `Encerrada em ${momento(atracacao.operacao_fim)}`
+  if (atracacao?.operacao_fim)
+    return t('movimentacao.encerrada', { momento: momento(atracacao.operacao_fim) })
   if (!atracacao?.operacao_inicio) {
     // O porto diz quem está atracado, mas não se já começou a operar
-    return atracacao?.operador_id ? 'Não iniciada' : 'Não informada'
+    return atracacao?.operador_id ? t('movimentacao.naoIniciada') : t('geral.naoInformada')
   }
   const parada = atracacao.paradas.find((p) => !p.fim)
   const alertas = [
-    !parada && clima?.cargas_paradas.includes(carga.tipo) && 'Chove: pare a operação',
-    produtividade?.abaixo_da_minima && 'Abaixo da produtividade mínima',
+    !parada && clima?.cargas_paradas.includes(carga.tipo) && t('movimentacao.chove'),
+    produtividade?.abaixo_da_minima && t('movimentacao.abaixoDaMinima'),
   ].filter(Boolean)
   return (
     <>
       {parada
-        ? `Parada desde ${momento(parada.inicio)}: ${MOTIVOS_DE_PARADA[parada.motivo].toLowerCase()}`
-        : `Desde ${momento(atracacao.operacao_inicio)}`}
+        ? t('movimentacao.paradaDesde', {
+            momento: momento(parada.inicio),
+            motivo: nomeDoMotivo(parada.motivo).toLowerCase(),
+          })
+        : t('movimentacao.desde', { momento: momento(atracacao.operacao_inicio) })}
       {produtividade?.prazo && !produtividade.abaixo_da_minima && (
         <span className="block text-sm text-suave">
-          Terminar até {momento(produtividade.prazo)}
+          {t('movimentacao.terminarAte', { momento: momento(produtividade.prazo) })}
         </span>
       )}
       {alertas.map((alerta) => (
