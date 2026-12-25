@@ -19,6 +19,7 @@ import { PaginaDeNovaSenha } from '@/funcionalidades/sessao/PaginaDeNovaSenha'
 import { PaginaDeRecuperacao } from '@/funcionalidades/sessao/PaginaDeRecuperacao'
 import { useSessao } from '@/funcionalidades/sessao/sessao'
 import { PaginaDeSimulacao } from '@/funcionalidades/simulacao/PaginaDeSimulacao'
+import { PaginaDeStatus } from '@/funcionalidades/status/PaginaDeStatus'
 import { Layout } from './Layout'
 import { usePorto, usePortos } from './porto'
 
@@ -30,6 +31,7 @@ export function App() {
       <Route path="/esqueci-a-senha" element={<PaginaDeRecuperacao />} />
       <Route path="/nova-senha" element={<PaginaDeNovaSenha />} />
       <Route path="/privacidade" element={<PaginaDePrivacidade />} />
+      <Route path="/status" element={<PaginaDeStatus />} />
       <Route path="*" element={<AreaRestrita />} />
     </Routes>
   )

@@ -31,6 +31,7 @@ from app.servicos.plano import ServicoDePlano
 from app.servicos.relatorios import ServicoDeRelatorios
 from app.servicos.robos import ProtecaoContraRobos
 from app.servicos.sessao import Origem, ServicoDeSessao
+from app.servicos.situacao import ServicoDeSituacao
 from app.servicos.usuarios import ServicoDeUsuarios
 
 COOKIE_DA_SESSAO = "sessao"
@@ -108,6 +109,11 @@ def obter_servico_de_bercos(banco: Banco) -> ServicoDeBercos:
     return ServicoDeBercos(RepositorioDeBercos(banco), RepositorioDeEscalas(banco))
 
 
+def obter_servico_de_situacao(request: Request) -> ServicoDeSituacao:
+    return request.app.state.situacao
+
+
+Situacoes = Annotated[ServicoDeSituacao, Depends(obter_servico_de_situacao)]
 Portos = Annotated[RepositorioDePortos, Depends(obter_portos)]
 Operacao = Annotated[ServicoDeOperacao, Depends(obter_servico_de_operacao)]
 Importacoes = Annotated[ServicoDeImportacao, Depends(obter_servico_de_importacao)]

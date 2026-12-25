@@ -8,6 +8,7 @@ dependencies = [
     "fastapi",
     "httpx2",
     "pika",
+    "prometheus-client",
     "pwdlib[argon2]",
     "pydantic-settings",
     "pyjwt[crypto]",

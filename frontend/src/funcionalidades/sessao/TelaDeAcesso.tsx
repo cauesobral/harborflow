@@ -32,6 +32,9 @@ export function TelaDeAcesso({
           quando.{' '}
           <Link to="/privacidade" className={ESTILO_DO_LINK}>
             Política de Privacidade
+          </Link>{' '}
+          <Link to="/status" className={`ml-2 ${ESTILO_DO_LINK}`}>
+            Status do site
           </Link>
         </p>
       </form>

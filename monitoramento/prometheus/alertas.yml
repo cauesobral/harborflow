@@ -1,0 +1,38 @@
+# Aparecem em http://localhost:9090/alerts e no topo do painel do Grafana. Não enviam mensagem:
+# em produção, quem avisa por e-mail é a verificação do GitHub Actions (vigia.yml).
+groups:
+  - name: harborflow
+    rules:
+      - alert: ApiForaDoAr
+        expr: up{job="harborflow"} == 0
+        for: 1m
+        annotations:
+          summary: A API não responde ao Prometheus.
+
+      - alert: ParteForaDoAr
+        expr: harborflow_componente_estado == 0
+        for: 2m
+        annotations:
+          summary: "Fora do ar: {{ $labels.componente }}."
+
+      - alert: MuitosErros
+        expr: >
+          sum(rate(harborflow_http_duracao_seconds_count{status=~"5.."}[5m]))
+          / sum(rate(harborflow_http_duracao_seconds_count[5m])) > 0.05
+        for: 5m
+        annotations:
+          summary: "{{ $value | humanizePercentage }} das requisições terminam em erro da API."
+
+      - alert: ApiLenta
+        expr: >
+          histogram_quantile(0.95,
+          sum by (le) (rate(harborflow_http_duracao_seconds_bucket[5m]))) > 1
+        for: 5m
+        annotations:
+          summary: "5% das requisições levam mais de {{ $value | humanizeDuration }}."
+
+      - alert: RelatoriosSemConsumidor
+        expr: rabbitmq_consumers == 0
+        for: 2m
+        annotations:
+          summary: Nenhum consumidor está gerando relatórios.

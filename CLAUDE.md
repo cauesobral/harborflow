@@ -26,6 +26,9 @@ Requer [uv](https://docs.astral.sh/uv/) e Docker. Detalhes em `backend/README.md
 # site (http://localhost:8080), API (http://localhost:8000/docs) e MongoDB, a partir da raiz
 docker compose up --build
 
+# o mesmo, com Prometheus (http://localhost:9090) e Grafana (http://localhost:3000)
+docker compose --profile monitoramento up --build
+
 # desenvolvimento: só o banco, o Mailpit (e-mails em http://localhost:8025) e o RabbitMQ (painel em http://localhost:15672) no Docker
 docker compose up -d banco correio fila
 cd backend
@@ -206,6 +209,17 @@ O operador só acessa o próprio porto; o administrador acessa todos e gerencia 
 - Cada tentativa de login é gravada como `FALHA` antes de conferir a senha e vira `LOGIN` se ela estiver certa. É isso que mantém o limite de cinco falhas sob pedidos simultâneos.
 - `acessos.conta` é um HMAC do nome digitado. Nunca grave o nome em si.
 
+### Monitoramento
+
+- `GET /situacao` é pública e alimenta `/status`. `ServicoDeSituacao` tem uma instância por processo e confere tudo no máximo uma vez por minuto. Nunca devolva nela mensagem de erro, endereço ou versão.
+- Só o banco (`ESSENCIAIS`) deixa o sistema `FORA_DO_AR`; as outras partes, `INSTAVEL`. O que não foi conferido é `NAO_VERIFICADO`, nunca `OPERANDO`.
+- `GET /metricas` exige o `METRICAS_TOKEN` e responde 404 sem ele. Só totais, sem dados de pessoas.
+- Métrica do sistema é contada no banco a cada coleta (`servicos/metricas.py`), porque vale em qualquer instância. As das requisições (`requisicoes.py`) ficam na memória e não são publicadas na Vercel.
+- Nunca use id, nome ou endereço real como rótulo: cada valor cria uma série no Prometheus.
+- Prometheus e Grafana só sobem com `--profile monitoramento`. As configurações ficam em `monitoramento/`; o painel é o JSON versionado, e não o que for editado na tela.
+- `vigia.yml` abre o site publicado a cada 30 minutos. A falha vira e-mail do GitHub; problema que não seja do banco vira só aviso.
+- Grafana Cloud em produção é opcional e depende de Cauê criar a conta (`docs/publicacao.md`, seção 9).
+
 ## Arquitetura do site
 
 Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas seguem as funcionalidades (`src/funcionalidades/painel/`), não o tipo de arquivo.
@@ -298,6 +312,6 @@ Aprovados por Cauê a partir das reclamações do setor sobre esses sistemas:
 
 1. ~~F9: simulador de atrasos, em `/plano/simulacao`.~~ Concluído. É um `GET`, para que o visitante e o perfil de consulta possam usar.
 2. ~~F10: alertas no sino (conflito de berço, calado, mudança na chegada).~~ Concluída.
-3. F11: monitoramento, com página de status, Grafana e Prometheus.
+3. ~~F11: monitoramento, com página de status, Grafana e Prometheus.~~ Concluída.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

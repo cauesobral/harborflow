@@ -64,12 +64,21 @@ docker compose exec api python -m scripts.criar_admin admin   # escolha a senha
 
 Abra http://localhost:8080 e entre como `admin`. Os quatro portos já vêm com navios e berços de demonstração. Os e-mails de recuperação de senha não são entregues: aparecem em http://localhost:8025.
 
+Para ver também os gráficos do Grafana, em http://localhost:3000, sem senha:
+
+```bash
+docker compose --profile monitoramento up -d
+```
+
+![Painel do Grafana: situação de cada parte, navios na fila e berços ocupados por porto, idade da lista de navios e acessos](docs/monitoramento.png)
+
 | Parte | Tecnologias | Detalhes |
 |---|---|---|
 | Site | React, TypeScript, Vite, React Query, Tailwind | [`frontend/`](frontend/README.md) |
 | API | Python, FastAPI, Pydantic, PyMongo | [`backend/`](backend/README.md) |
 | Banco | MongoDB | [Modelo e consultas](backend/README.md#banco) |
 | Mensageria | RabbitMQ, com vários consumidores | [Relatórios](backend/README.md#relatórios) |
+| Monitoramento | Prometheus, Grafana e GitHub Actions | [Painel e página de status](backend/README.md#monitoramento) |
 | Testes | pytest, Vitest, Playwright, axe | GitHub Actions |
 | Qualidade | Ruff, Biome, SonarQube Cloud | [Painel do projeto](https://sonarcloud.io/project/overview?id=cauesobral_harborflow) |
 | Publicação | Vercel e MongoDB Atlas, nos planos gratuitos | [`docs/publicacao.md`](docs/publicacao.md) |
@@ -141,6 +150,7 @@ As seções abaixo descrevem o app desktop.
 ├── backend/                 # API em FastAPI e MongoDB
 ├── frontend/                # Site em React e TypeScript
 ├── docs/                    # Diagrama de classes, marca e publicação
+├── monitoramento/           # Configuração do Prometheus e painel do Grafana
 ├── compose.yaml             # Site, API e MongoDB
 └── vercel.json              # Publicação do site e da API
 ```

@@ -126,6 +126,10 @@ class FilaFalsa(FilaDeRelatorios):
         self.mensagens: list[str] = []
         self.fora_do_ar = False
 
+    def conferir(self) -> None:
+        if self.fora_do_ar:
+            raise FalhaNaFila("AMQPConnectionError")
+
     def publicar(self, relatorio_id: str) -> None:
         if self.fora_do_ar:
             raise FalhaNaFila("AMQPConnectionError")

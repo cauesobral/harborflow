@@ -1,0 +1,36 @@
+name: Vigia
+
+# Abre o site publicado, de fora, e falha se ele não responder. O GitHub avisa da falha por e-mail.
+on:
+  schedule:
+    # Fora da hora cheia, quando a fila do GitHub atrasa mais
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  conferir:
+    name: Conferir o site no ar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://harborflow-seven.vercel.app
+      # Uma falha passageira não vale um e-mail: insiste por cerca de 2 minutos
+      CURL: curl --fail --silent --show-error --max-time 40 --retry 4 --retry-delay 30 --retry-all-errors
+    steps:
+      - name: O site abre
+        run: $CURL --output /dev/null "$SITE/status"
+
+      - name: A API responde e alcança o banco
+        run: $CURL "$SITE/api/v1/saude"
+
+      # Um problema só na previsão, nos navios ou nos relatórios vira aviso, sem e-mail
+      - name: Partes do sistema
+        run: |
+          $CURL --output situacao.json "$SITE/api/v1/situacao"
+          jq -r '"| Parte | Estado |", "| --- | --- |",
+            (.componentes[] | "| \(.componente) | \(.estado) |")' situacao.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.componentes[]
+            | select(.estado == "INSTAVEL" or .estado == "FORA_DO_AR")
+            | "::warning::\(.componente): \(.estado)"' situacao.json

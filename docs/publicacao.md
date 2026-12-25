@@ -118,6 +118,25 @@ Não há chave nem conta: a API lê as páginas públicas dos portos de Santos e
 
 **Atualize o banco.** Na pasta `backend/`, com a versão nova do código, rode `uv run --env-file .env.producao python -m scripts.importar_json`. Ele aceita navios sem capacidade e cria as coleções `navios` e `importacoes`. Sem isso, o banco recusa os navios anunciados, e a tela Navios avisa que não conseguiu ler a lista.
 
+## 9. Monitoramento
+
+A página `/status` e a verificação automática não precisam de conta nem de variável.
+
+O workflow **Vigia** abre o site a cada 30 minutos, pelo GitHub Actions, que é gratuito em repositórios públicos. Se o site não responder, ele falha, e o GitHub [avisa por e-mail](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) quem criou o agendamento. Dois cuidados:
+
+- o GitHub pode atrasar ou pular uma execução quando está sobrecarregado, então uma queda curta pode passar sem aviso;
+- depois de [60 dias sem atividade no repositório](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), o agendamento é desligado. Para religar, abra **Actions > Vigia > Enable workflow**.
+
+### Gráficos de produção no Grafana Cloud (opcional)
+
+O plano gratuito [não pede cartão](https://grafana.com/products/cloud/free-tier) e guarda [14 dias de histórico e 10 mil séries](https://grafana.com/pricing/). O HarborFlow usa menos de 100.
+
+1. **Token.** Gere um com `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Na Vercel, crie `METRICAS_TOKEN` com ele, só para **Production**, e publique de novo. Sem a variável, `/api/v1/metricas` responde 404.
+2. **Coleta.** No Grafana Cloud, abra **Connections > [Metrics Endpoint](https://grafana.com/docs/grafana-cloud/observe-and-act/monitor-infrastructure/integrations/integration-reference/integration-metrics-endpoint/)** e crie uma coleta com o nome `harborflow`, o endereço `https://harborflow-seven.vercel.app/api/v1/metricas`, o tipo **Bearer** e o token.
+3. **Painel.** Em **Dashboards > New > Import**, envie `monitoramento/grafana/paineis/harborflow.json`.
+
+Os gráficos de requisições e do RabbitMQ ficam vazios em produção: esses dados só existem no Docker. Uma coleta por minuto soma cerca de 43 mil chamadas por mês, de [1 milhão gratuitas](https://vercel.com/docs/plans/hobby) na Vercel.
+
 ## Testar a configuração localmente
 
 Com o banco do Docker no ar e as variáveis do `backend/.env.example` definidas no terminal, na raiz:

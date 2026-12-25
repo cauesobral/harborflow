@@ -29,6 +29,8 @@ class Config(BaseSettings):
     smtp_remetente: str | None = Field(None, validation_alias="SMTP_REMETENTE")
     # Sem o RabbitMQ, os relatórios ficam desligados
     rabbitmq_url: SecretStr | None = Field(None, validation_alias="RABBITMQ_URL")
+    # Senha de quem coleta as métricas. Sem ela, a rota de métricas não existe
+    metricas_token: SecretStr | None = Field(None, validation_alias="METRICAS_TOKEN")
     # A própria Vercel define VERCEL=1. Lá, quem consome a fila é a API
     na_vercel: bool = Field(False, validation_alias="VERCEL")
     # Endereço usado nos links dos e-mails. Não vem do cabeçalho Host, que o cliente escolhe.

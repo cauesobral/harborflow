@@ -11,13 +11,17 @@ from app.integracoes.google import criar_google
 from app.integracoes.listas_de_navios import criar_listas
 from app.integracoes.open_meteo import OpenMeteo, criar_cliente_http
 from app.integracoes.recaptcha import criar_recaptcha
+from app.repositorios.monitoramento import RepositorioDeMonitoramento
+from app.repositorios.portos import RepositorioDePortos
 from app.repositorios.previsoes import RepositorioDePrevisoes
+from app.requisicoes import MedidorDeRequisicoes
 from app.rotas import (
     alertas,
     bercos,
     conta,
     contas,
     importacao,
+    monitoramento,
     operacao,
     portos,
     relatorios,
@@ -27,6 +31,7 @@ from app.rotas import (
 )
 from app.rotas.erros import registrar_erros
 from app.servicos.previsao import ServicoDePrevisao
+from app.servicos.situacao import ServicoDeSituacao
 
 
 @asynccontextmanager
@@ -42,13 +47,22 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
         app.state.google = criar_google(config)
         app.state.correio = criar_correio(config)
         app.state.fila = criar_fila(config)
+        app.state.situacao = ServicoDeSituacao(
+            RepositorioDeMonitoramento(banco),
+            RepositorioDePortos(banco),
+            app.state.previsoes,
+            app.state.fila,
+            app.state.listas,
+        )
         yield
 
 
 app = FastAPI(title="HarborFlow", version="0.1.0", lifespan=ciclo_de_vida)
 registrar_erros(app)
+app.add_middleware(MedidorDeRequisicoes)
 for modulo in (
     saude,
+    monitoramento,
     sessao,
     contas,
     conta,

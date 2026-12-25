@@ -104,3 +104,9 @@ def test_fila_so_existe_com_a_variavel() -> None:
     assert criar_fila(config) is None
     config.rabbitmq_url = SecretStr(URL)
     assert criar_fila(config) is not None
+
+
+def test_confere_se_o_servidor_responde(fila: FilaDeRelatorios) -> None:
+    fila.conferir()
+    with pytest.raises(FalhaNaFila):
+        FilaDeRelatorios("amqp://localhost:1").conferir()

@@ -36,6 +36,11 @@ class FilaDeRelatorios:
         self._parametros.stack_timeout = 2 * TIMEOUT_S
         self._parametros.blocked_connection_timeout = TIMEOUT_S
 
+    def conferir(self) -> None:
+        """Lança `FalhaNaFila` se o RabbitMQ não responder."""
+        with self._abrir():
+            pass
+
     def publicar(self, relatorio_id: str) -> None:
         """Só retorna depois que o RabbitMQ confirma que guardou a mensagem."""
         respostas: Queue[object] = Queue()

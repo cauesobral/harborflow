@@ -50,6 +50,7 @@ services:
       SMTP_PORTA: "1025"
       SMTP_REMETENTE: harborflow@localhost
       RABBITMQ_URL: amqp://harborflow:harborflow@fila:5672/%2F
+      METRICAS_TOKEN: token-publico-apenas-para-desenvolvimento-local
     volumes:
       - ./desktop:/dados:ro
     depends_on:
@@ -83,6 +84,38 @@ services:
       fila:
         condition: service_started
 
+  # Só sobem com: docker compose --profile monitoramento up -d
+  # Prometheus: coleta as métricas a cada 15 s e as guarda. Fica em http://localhost:9090
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoramento]
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoramento/prometheus:/etc/prometheus:ro
+      - dados-prometheus:/prometheus
+
+  # Grafana: desenha os gráficos com os dados do Prometheus. Fica em http://localhost:3000
+  grafana:
+    image: grafana/grafana:13.4.1
+    profiles: [monitoramento]
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Abre sem senha, só para ver. Para editar, entre com harborflow nos dois campos
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_SECURITY_ADMIN_USER: harborflow
+      GF_SECURITY_ADMIN_PASSWORD: harborflow
+      GF_USERS_DEFAULT_THEME: light
+      GF_USERS_DEFAULT_LANGUAGE: pt-BR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /paineis/harborflow.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./monitoramento/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoramento/grafana/paineis:/paineis:ro
+    depends_on:
+      - prometheus
+
   site:
     build: ./frontend
     ports:
@@ -93,3 +126,4 @@ services:
 volumes:
   dados-mongo:
   dados-fila:
+  dados-prometheus:

@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/situacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Situacao
+         * @description Situação de cada parte do sistema, aberta a todos. Verificada uma vez por minuto.
+         */
+        get: operations["ver_situacao_api_v1_situacao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessao": {
         parameters: {
             query?: never;
@@ -1127,6 +1147,21 @@ export interface components {
             obtido_em: string;
         };
         /**
+         * Componente
+         * @enum {string}
+         */
+        Componente: "BANCO" | "PREVISAO" | "NAVIOS_ANUNCIADOS" | "RELATORIOS";
+        /** ComponenteSaida */
+        ComponenteSaida: {
+            componente: components["schemas"]["Componente"];
+            estado: components["schemas"]["Estado"];
+            /**
+             * Atualizado Em
+             * @description De quando são os dados, nos componentes que buscam dados fora
+             */
+            atualizado_em: string | null;
+        };
+        /**
          * ConfiguracaoEntrada
          * @description Só os campos informados mudam. `limites` é substituído por inteiro.
          */
@@ -1490,6 +1525,11 @@ export interface components {
             /** @description Nulo em quem foi incluído à mão */
             anuncio: components["schemas"]["AnuncioSaida"] | null;
         };
+        /**
+         * Estado
+         * @enum {string}
+         */
+        Estado: "OPERANDO" | "INSTAVEL" | "FORA_DO_AR" | "DESLIGADO" | "NAO_VERIFICADO";
         /**
          * Evento
          * @enum {string}
@@ -2008,6 +2048,18 @@ export interface components {
          * @enum {string}
          */
         SituacaoDoRelatorio: "NA_FILA" | "PROCESSANDO" | "PRONTO" | "FALHOU";
+        /** SituacaoSaida */
+        SituacaoSaida: {
+            /** @description Só o banco deixa o sistema inteiro fora do ar */
+            estado: components["schemas"]["Estado"];
+            /**
+             * Verificada Em
+             * Format: date-time
+             */
+            verificada_em: string;
+            /** Componentes */
+            componentes: components["schemas"]["ComponenteSaida"][];
+        };
         /**
          * StatusDeRisco
          * @enum {string}
@@ -2176,6 +2228,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaudeSaida"];
+                };
+            };
+        };
+    };
+    ver_situacao_api_v1_situacao_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituacaoSaida"];
                 };
             };
         };

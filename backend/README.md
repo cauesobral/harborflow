@@ -17,6 +17,7 @@ Isso cria as coleções, importa os portos, navios e berços do app de desktop e
 - Documentação interativa: http://localhost:8000/docs
 - E-mails enviados: http://localhost:8025
 - Painel do RabbitMQ: http://localhost:15672, com `harborflow` no usuário e na senha
+- Gráficos do Grafana, que são [opcionais](#monitoramento): http://localhost:3000
 
 Para entrar, crie o primeiro administrador:
 
@@ -209,6 +210,40 @@ Em Santos e em Paranaguá, os navios esperados vêm das listas que as autoridade
 - **Conflito.** O que o operador alterou prevalece, e a tela mostra o que o porto informa de diferente. Depois da chegada, a importação não mexe mais na escala.
 - **Falha.** Se a página sair do ar ou mudar de formato, ficam os últimos navios, com a hora deles, e a API tenta de novo depois de 10 minutos.
 - **Contêineres em Santos.** O porto informa o peso, que nas listas consultadas é quase sempre múltiplo de 18 toneladas. A API divide por 18 para estimar as unidades.
+
+## Monitoramento
+
+São três perguntas, cada uma com a sua ferramenta:
+
+| Pergunta | Onde | Funciona em produção |
+| --- | --- | --- |
+| Está no ar agora? | Página `/status` do site, aberta a todos | Sim |
+| Alguém é avisado se cair? | [`vigia.yml`](../.github/workflows/vigia.yml), no GitHub Actions | Sim |
+| Como se comportou ao longo do tempo? | Prometheus e Grafana, no Docker | [Opcional](../docs/publicacao.md#9-monitoramento) |
+
+Para ver os gráficos, na raiz do repositório:
+
+```bash
+docker compose --profile monitoramento up --build -d
+```
+
+- Grafana, com o painel pronto: http://localhost:3000, sem senha
+- Prometheus, com as regras de alerta: http://localhost:9090/alerts
+
+| Rota em `/api/v1` | O que faz | Quem pode |
+| --- | --- | --- |
+| `GET /saude` | `503` se a API não alcançar o banco | Todos |
+| `GET /situacao` | Estado do banco, da previsão, dos navios anunciados e dos relatórios | Todos |
+| `GET /metricas` | Métricas no formato do Prometheus | Quem tem o `METRICAS_TOKEN` |
+
+- **Situação.** A API confere cada parte no máximo uma vez por minuto, porque a rota é pública. Só o banco derruba o sistema inteiro; sem os outros, o porto continua operando, com limitações. A resposta não traz mensagens de erro nem endereços.
+- **Métricas do sistema.** Navios, berços, relatórios e acessos são contados no banco a cada coleta. Por isso valem em qualquer instância da API, e só há totais, sem nomes.
+- **Métricas das requisições.** Duração e resultado de cada rota ficam na memória do processo. Na Vercel, a API roda em várias instâncias que aparecem e somem, e cada coleta veria só uma delas. Lá, essas métricas não são publicadas, para não mostrar números errados.
+- **Rótulos.** A rota é gravada como `/portos/{porto_id}/painel`, não com o endereço real. Cada valor diferente cria uma série no Prometheus, e os endereços trazem ids.
+
+Para quem vem do Spring: `/situacao` faz o papel do `/actuator/health`, `/metricas`, o do `/actuator/prometheus`, e o `prometheus_client`, o do Micrometer. O Prometheus busca as métricas de tempos em tempos e guarda o histórico; o Grafana só desenha o que ele guardou.
+
+As configurações ficam em [`monitoramento/`](../monitoramento). O painel do Grafana é lido de `monitoramento/grafana/paineis/harborflow.json`: para mudá-lo, entre com `harborflow` nos dois campos, edite, exporte o JSON e grave no arquivo.
 
 ## Camadas
 
