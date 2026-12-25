@@ -62,19 +62,19 @@ function Cabecalho({ porto, portos, usuario }: { porto: Porto; portos: Porto[]; 
   const administrador = usuario.perfil === 'ADMINISTRADOR'
 
   return (
-    <header className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2.5">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2.5">
       <Link to="painel">
         <img src="/logo.svg" alt="HarborFlow, ir ao painel" className="h-12 sm:h-16" />
       </Link>
       <nav
         aria-label="Principal"
-        className="order-last flex w-full gap-1 overflow-x-auto p-1 lg:order-none lg:w-auto lg:flex-1"
+        className="order-last flex w-full gap-1 overflow-x-auto p-1 xl:order-none xl:w-auto xl:flex-1"
       >
         {PAGINAS.filter((p) => administrador || !p.soAdministrador).map(({ caminho, nome }) => (
           <NavLink
             key={caminho}
             to={caminho}
-            className="rounded-md px-3 py-2.5 font-medium hover:bg-creme aria-[current=page]:bg-creme aria-[current=page]:shadow-[inset_0_-3px_var(--color-laranja)]"
+            className="rounded-md px-3 py-2.5 font-medium md:max-2xl:px-2 hover:bg-creme aria-[current=page]:bg-creme aria-[current=page]:shadow-[inset_0_-3px_var(--color-laranja)]"
           >
             {nome}
           </NavLink>
