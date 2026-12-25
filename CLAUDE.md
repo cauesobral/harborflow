@@ -258,6 +258,6 @@ Depois delas, Cauê pediu regras iguais às dos portos reais, em três pacotes:
 Pedido seguinte de Cauê (F5), em duas partes:
 
 1. ~~Histórico em grade, com status, horários e filtros de várias opções.~~ Concluída.
-2. ~~Relatório entre datas por mensageria (RabbitMQ), com aviso no sino do cabeçalho e download.~~ Concluída; falta Cauê criar o CloudAMQP e definir `RABBITMQ_URL` na Vercel.
+2. ~~Relatório entre datas por mensageria (RabbitMQ), com aviso no sino do cabeçalho e download.~~ Concluída e ligada em produção.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.
