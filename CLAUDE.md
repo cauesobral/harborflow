@@ -155,6 +155,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 - `na_fila_desde` só existe em quem perdeu a vez e vale no lugar de `chegou_em` na ordem da fila.
 - `previsao_anterior` guarda a chegada prevista antes da última mudança, só para o alerta. Quem grava `chegada_prevista` passa os campos por `com_mudanca_na_chegada`.
 - Cada evento ou correção acrescenta um item a `registros`, o diário da escala. Nunca edite nem apague um registro.
+- Atracação e registro novos saem de `servicos/documentos.py`, tanto os do operador quanto os da importação. Não monte esses dicionários em outro lugar.
 - `scripts/atualizar_dados.py`, chamado pelo `importar_json`, converte documentos de versões anteriores.
 - `berco_identificador` é uma cópia do nome do berço na atracação. `renomear_berco` a atualiza quando o cadastro muda, também no histórico.
 - Um berço com atracações registradas não pode ser excluído; o serviço verifica, porque o banco não tem chave estrangeira.
@@ -172,6 +173,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 
 - Decisão de Cauê: só dados reais. O que o porto não publica aparece como "Não informado", e sem nenhuma leitura as telas dizem "Sem informação" em vez de afirmar que o porto está vazio (`useSemInformacao`).
 - `integracoes/listas_de_navios.py` lê as páginas HTML de Santos (esperados, fundeados, programados e atracados, ligados pelo número da viagem) e de Paranaguá (uma página com todas as situações), porque não há API oficial. Se uma delas falhar, nada é gravado. Decisão de Cauê: o sistema só atende portos que publicam a lista oficial de navios esperados, com as medidas e a carga. Rio e Suape foram retirados por isso (`PORTOS_RETIRADOS`, em `scripts/atualizar_dados.py`) e só continuam no app desktop. Os trechos em `tests/listas/` são das páginas reais; se uma página mudar, atualize-os junto com o leitor.
+- `servicos/importacao/` tem três partes: `viagens.py` reconhece a escala de cada anúncio, `mudanca.py` decide o que gravar, e `servico.py` busca as listas e grava. Só a última acessa o banco e a rede.
 - `navios` é o cadastro por IMO, comum aos portos. A escala continua com a própria cópia dos dados. O que o operador salva em uma escala com IMO corrige o cadastro; o anúncio só preenche o que falta.
 - `escalas.importacao.recebido` é o que o porto informou por último. Um campo igual a ele segue o porto; um campo diferente foi alterado pelo operador e fica como está. Não crie outra marca de edição.
 - A importação só avança a escala: esperada, na fila, atracada e concluída. A exceção é voltar à fila quem o próprio porto tinha atracado. O que o operador registrou prevalece. Seus registros têm `usuario_id` nulo e aparecem como "Informado pelo porto".
