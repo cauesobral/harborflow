@@ -170,7 +170,7 @@ class ServicoDeOperacao:
             ]:
                 if atracacao is None or atracacao["inicio"] is None:
                     continue
-                self._conferir_ocupacao(escala_id, atracacao)
+                self._conferir_ocupacao(escala, atracacao)
         registro = novo_registro(
             evento,
             em,
@@ -286,7 +286,7 @@ class ServicoDeOperacao:
             praticos=pedido.praticos,
             rebocadores=pedido.rebocadores,
         )
-        self._conferir_ocupacao(documento["_id"], atracacao)
+        self._conferir_ocupacao(documento, atracacao)
         return atracacao
 
     def _conferir_evento(
@@ -316,10 +316,14 @@ class ServicoDeOperacao:
                 navio=preteridos[0].navio.nome,
             )
 
-    def _conferir_ocupacao(self, escala_id: ObjectId, atracacao: Documento) -> None:
+    def _conferir_ocupacao(self, escala: Documento, atracacao: Documento) -> None:
         """O índice único só enxerga quem está atracado agora; isto protege o passado."""
         if self._escalas.ha_outro_navio(
-            atracacao["berco_id"], atracacao["inicio"], atracacao["fim"], escala_id
+            escala["porto_id"],
+            atracacao["berco_id"],
+            atracacao["inicio"],
+            atracacao["fim"],
+            escala["_id"],
         ):
             raise Conflito("Outro navio ocupava o berço neste horário.")
 

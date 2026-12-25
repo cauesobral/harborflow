@@ -144,7 +144,12 @@ class RepositorioDeEscalas:
         )
 
     def ha_outro_navio(
-        self, berco_id: ObjectId, inicio: datetime, fim: datetime | None, exceto: ObjectId
+        self,
+        porto_id: str,
+        berco_id: ObjectId,
+        inicio: datetime,
+        fim: datetime | None,
+        exceto: ObjectId,
     ) -> bool:
         """Se outra escala ocupou o berço em parte do período. `fim` None vai até agora."""
         # `$not` com `$lte` também aceita `fim` nulo, de quem ainda está no berço
@@ -153,6 +158,7 @@ class RepositorioDeEscalas:
             periodo["inicio"] = {"$lt": fim}
         atual = {f"atracacao.{campo}": condicao for campo, condicao in periodo.items()}
         filtro: Documento = {
+            "porto_id": porto_id,  # sem ele, a consulta percorreria a coleção inteira
             "_id": {"$ne": exceto},
             # Quem saiu sem que o porto informasse a hora não prende o berço
             "$nor": [{"situacao": SituacaoDaEscala.CONCLUIDA, "atracacao.fim": None}],
