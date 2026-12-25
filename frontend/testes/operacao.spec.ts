@@ -348,3 +348,26 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   await page.getByRole('button', { name: 'Notificações, 1 nova' }).click()
   await expect(page.getByRole('link', { name: /Baixar planilha.*Paranaguá/ })).toBeVisible()
 })
+
+test('o fundo do cais fica reto com textos de alturas diferentes', async ({ page }) => {
+  await page.route('**/api/v1/portos/*/painel', async (rota) => {
+    const resposta = await rota.fetch()
+    const painel = await resposta.json()
+    const [livre, ocupado, nomeLongo] = painel.bercos
+    Object.assign(livre, { escala: null, ocupado_por: null })
+    Object.assign(ocupado, { escala: null, ocupado_por: 'HAM 316' })
+    Object.assign(nomeLongo, { identificador: 'Terminal de granéis líquidos da margem esquerda' })
+    await rota.fulfill({ response: resposta, json: painel })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ver demonstração' }).click()
+
+  const cais = page.getByRole('region', { name: 'Cais' })
+  await expect(cais.getByText('sem carga a operar')).toBeVisible()
+  await expect(cais.getByText('Terminal de granéis líquidos')).toBeVisible()
+  const topos = await cais
+    .locator('li svg')
+    .evaluateAll((desenhos) => desenhos.map((d) => d.getBoundingClientRect().top))
+  expect(topos.length).toBeGreaterThanOrEqual(3)
+  expect(new Set(topos).size).toBe(1)
+})

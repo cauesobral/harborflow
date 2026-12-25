@@ -41,7 +41,8 @@ export function Cais({ painel, sugerido, aoRegistrar }: Props) {
         {bercos.map((berco) => {
           const previsto = sugestao?.berco_id === berco.id ? sugerido : undefined
           return (
-            <li key={berco.id} className="group">
+            // As linhas são as da lista: o texto mais alto define onde o desenho de todos começa
+            <li key={berco.id} className="group row-span-2 grid grid-rows-subgrid">
               <CabecalhoDoBerco berco={berco} previsto={previsto} />
               <div className="relative">
                 <Corte
