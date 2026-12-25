@@ -90,7 +90,7 @@ export function useGoogle(clienteId: string | null | undefined, de?: string) {
     const espera = setTimeout(() => {
       const entrada = retirarEntrada()
       const credencial = retorno.get('id_token')
-      navegar('/login', { replace: true, state: { de: entrada?.de } }) // tira do endereço
+      void navegar('/login', { replace: true, state: { de: entrada?.de } }) // tira do endereço
       if (credencial && entrada?.estado === retorno.get('state')) mutate({ credencial })
       else setFalhou(true)
     })

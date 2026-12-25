@@ -138,7 +138,7 @@ def _estadia(linha: Linha, ano: int) -> Estadia | None:
         porto=porto,
         duvs=(linha["DUV"],),
         imo=imo if imo_valido(imo) else "",
-        navio=re.sub(r"\s*\(REB\)$", "", linha["Embarcacao - Nome"].strip()),
+        navio=linha["Embarcacao - Nome"].strip().removesuffix("(REB)").rstrip(),
         chegou_em=chegou_em,
         atracou_em=atracou_em,
         saiu_em=saiu_em if saiu_em and saiu_em >= atracou_em else None,
