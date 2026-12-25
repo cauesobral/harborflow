@@ -18,7 +18,7 @@ export function useImportacao(portoId: string) {
           params: { path: { porto_id: portoId } },
         }),
       )
-      if (estado.importou) consultas.invalidateQueries({ queryKey: chaveDoPorto(portoId) })
+      if (estado.importou) void consultas.invalidateQueries({ queryKey: chaveDoPorto(portoId) })
       return estado
     },
     staleTime: DEZ_MINUTOS,

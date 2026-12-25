@@ -240,4 +240,4 @@ def _descricao(mercadoria: str) -> str:
 
 def _nome(texto: str) -> str:
     """Tira a marca do Registro Especial Brasileiro, como em "TARUCA (REB)"."""
-    return _preenchido(re.sub(r"\s*\(REB\b.*?\)", "", texto))
+    return _preenchido(texto.partition(" (REB")[0])
