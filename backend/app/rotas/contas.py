@@ -11,6 +11,7 @@ from app.esquemas.usuarios import (
     OpcoesDeAcesso,
     RecuperacaoEntrada,
 )
+from app.mensagens import IdiomaPedido
 from app.rotas.sessao import gravar_cookie
 
 rotas = APIRouter(prefix="/contas", tags=["contas"])
@@ -51,10 +52,13 @@ def criar_conta(
 
 @rotas.post("/recuperacao", status_code=status.HTTP_202_ACCEPTED)
 def pedir_recuperacao(
-    entrada: RecuperacaoEntrada, contas: Contas, origem: OrigemDaRequisicao
+    entrada: RecuperacaoEntrada,
+    contas: Contas,
+    origem: OrigemDaRequisicao,
+    idioma: IdiomaPedido,
 ) -> None:
     """Envia o link de troca de senha. A resposta é a mesma quando o e-mail não tem conta."""
-    contas.pedir_recuperacao(entrada.email, entrada.recaptcha, origem.ip, datetime.now(UTC))
+    contas.pedir_recuperacao(entrada.email, entrada.recaptcha, origem.ip, datetime.now(UTC), idioma)
 
 
 @rotas.post("/nova-senha", response_model=ContaSaida)

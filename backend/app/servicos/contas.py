@@ -7,6 +7,7 @@ from app.banco import Documento
 from app.colecoes import VALIDADE_DA_RECUPERACAO_S
 from app.dominio.usuario import Perfil
 from app.integracoes.correio import Correio, FalhaNoEnvio
+from app.mensagens import Tradutor
 from app.repositorios.recuperacoes import RepositorioDeRecuperacoes
 from app.repositorios.usuarios import RepositorioDeUsuarios
 from app.seguranca import gerar_codigo, resumir_codigo
@@ -19,16 +20,22 @@ logger = logging.getLogger(__name__)
 VALIDADE = timedelta(seconds=VALIDADE_DA_RECUPERACAO_S)
 PEDIDOS_POR_HORA = 3
 
-MENSAGEM = """Olá, {nome}.
 
-Recebemos um pedido para trocar a senha da sua conta no HarborFlow. Para escolher outra, abra:
-
-{link}
-
-O link vale por 1 hora e só pode ser usado uma vez. Seu nome de usuário é {nome}.
-
-Se não foi você, ignore este e-mail: sua senha continua a mesma.
-"""
+def _mensagem(t: Tradutor, nome: str, link: str) -> str:
+    paragrafos = (
+        t("Olá, {nome}.", nome=nome),
+        t(
+            "Recebemos um pedido para trocar a senha da sua conta no HarborFlow. "
+            "Para escolher outra, abra:"
+        ),
+        link,
+        t(
+            "O link vale por 1 hora e só pode ser usado uma vez. Seu nome de usuário é {nome}.",
+            nome=nome,
+        ),
+        t("Se não foi você, ignore este e-mail: sua senha continua a mesma."),
+    )
+    return "\n\n".join(paragrafos) + "\n"
 
 
 class ServicoDeContas:
@@ -79,7 +86,12 @@ class ServicoDeContas:
             raise Conflito("Este nome de usuário ou e-mail já está em uso.") from erro
 
     def pedir_recuperacao(
-        self, email: str, recaptcha: str | None, ip: str | None, agora: datetime
+        self,
+        email: str,
+        recaptcha: str | None,
+        ip: str | None,
+        agora: datetime,
+        idioma: str | None = None,
     ) -> None:
         """Envia o link, se o e-mail for de uma conta ativa. Quem pede não fica sabendo se é."""
         if not self.aceita_recuperacao or self._correio is None:
@@ -106,9 +118,12 @@ class ServicoDeContas:
 
         # Depois do #, o código não vai para os registros do servidor nem para o Referer
         link = f"{self._site_url}/nova-senha#{codigo}"
-        texto = MENSAGEM.format(nome=usuario["nome_usuario"], link=link)
+        t = Tradutor(idioma)
+        texto = _mensagem(t, usuario["nome_usuario"], link)
         try:
-            self._correio.enviar(email, "Troca de senha do HarborFlow", texto)
+            self._correio.enviar(
+                email, t("Troca de senha do HarborFlow"), texto, da_direita=t.da_direita
+            )
         except FalhaNoEnvio as erro:
             self._recuperacoes.descartar(recuperacao_id)
             logger.error("E-mail de recuperação não enviado: %s", erro)

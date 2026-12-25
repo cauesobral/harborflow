@@ -4,6 +4,7 @@ import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
+from html import escape
 
 from app.config import Config
 
@@ -31,12 +32,15 @@ class Correio:
         self._usuario = usuario
         self._senha = senha
 
-    def enviar(self, destinatario: str, assunto: str, texto: str) -> None:
+    def enviar(self, destinatario: str, assunto: str, texto: str, da_direita: bool = False) -> None:
         mensagem = EmailMessage()
         mensagem["From"] = f"HarborFlow <{self._remetente}>"
         mensagem["To"] = destinatario
         mensagem["Subject"] = assunto
         mensagem.set_content(texto)
+        if da_direita:
+            # Texto puro não tem direção, e o árabe ficaria alinhado do lado errado
+            mensagem.add_alternative(_em_html(texto), subtype="html")
         try:
             with self._conectar() as conexao:
                 conexao.send_message(mensagem)
@@ -55,6 +59,16 @@ class Correio:
             conexao.close()
             raise
         return conexao
+
+
+def _em_html(texto: str) -> str:
+    paragrafos = []
+    for paragrafo in texto.strip().split("\n\n"):
+        seguro = escape(paragrafo)
+        if paragrafo.startswith(("http://", "https://")):
+            seguro = f'<a href="{seguro}" dir="ltr">{seguro}</a>'
+        paragrafos.append(f"<p>{seguro}</p>")
+    return f'<div dir="rtl">{"".join(paragrafos)}</div>'
 
 
 def criar_correio(config: Config) -> Correio | None:

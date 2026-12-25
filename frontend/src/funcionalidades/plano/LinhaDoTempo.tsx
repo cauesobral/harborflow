@@ -2,6 +2,7 @@ import { t } from 'i18next'
 import { useRef } from 'react'
 import type { Plano } from '@/api/cliente'
 import { momento, nomeDoBerco } from '@/componentes/formatos'
+import { NomeCortado } from '@/componentes/NomeCortado'
 import { porIdioma } from '@/idiomas'
 
 const DIA = 24 * 3_600_000
@@ -103,13 +104,13 @@ export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: str
                         ? t('plano.de', { navio, inicio: momento(inicio), fim: momento(fim) })
                         : t('plano.ate', { navio, fim: momento(fim) })
                     }
-                    className={`absolute inset-y-1.5 truncate rounded-sm px-1.5 text-sm/8 ${atracado ? ATRACADO : PREVISTO} ${escala_id === destaque ? DESTACADO : ''}`}
+                    className={`absolute inset-y-1.5 overflow-hidden rounded-sm px-1.5 text-sm/8 ${atracado ? ATRACADO : PREVISTO} ${escala_id === destaque ? DESTACADO : ''}`}
                     style={{
                       insetInlineStart: x(entrada),
                       width: `max(4px, ${DEPOIS_DA_COLUNA} * ${duracao})`,
                     }}
                   >
-                    {navio}
+                    <NomeCortado>{navio}</NomeCortado>
                   </span>
                 )
               })}

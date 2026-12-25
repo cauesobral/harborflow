@@ -86,6 +86,42 @@ def test_do_pedido_ao_download(
     assert [valor for valor in granel if valor is not None][1:] == [2, 1, 1, 4000]
 
 
+@pytest.mark.parametrize(
+    ("idioma", "abas", "navio", "situacao", "carga"),
+    [
+        ("en", ["Summary", "Vessels", "Arrivals"], "Vessel", "In queue", "Dry bulk"),
+        ("es", ["Resumen", "Buques", "Llegadas"], "Buque", "En cola", "Granel sólido"),
+        ("zh-CN", ["概要", "船舶", "到港"], "船舶", "排队中", "干散货"),
+        ("ar", ["الملخص", "السفن", "الوصول"], "السفينة", "في الانتظار", "بضائع سائبة جافة"),
+    ],
+)
+def test_planilha_sai_no_idioma_da_tela(
+    operador: TestClient,
+    fila: FilaFalsa,
+    idioma: str,
+    abas: list[str],
+    navio: str,
+    situacao: str,
+    carga: str,
+) -> None:
+    incluir(operador, "Aurora")
+    pedido = operador.post(
+        f"{SANTOS}/relatorios",
+        json={**PERIODO, "ate": "2100-12-31"},
+        headers={"Accept-Language": idioma},
+    )
+    # Quem gera não sabe o idioma de quem pediu: ele vem na mensagem
+    assert processar(operador)["situacao"] == "PRONTO"
+
+    arquivo = operador.get(f"{RELATORIOS}/{pedido.json()['id']}/arquivo").content
+    pasta = load_workbook(BytesIO(arquivo))
+    assert pasta.sheetnames == abas
+    assert all(bool(aba.sheet_view.rightToLeft) == (idioma == "ar") for aba in pasta)
+    cabecalho, linha = pasta[abas[1]].iter_rows(values_only=True)
+    assert cabecalho[0] == navio
+    assert (linha[0], linha[2], linha[3]) == ("Aurora", situacao, carga)
+
+
 def test_nome_de_navio_nunca_vira_formula(
     operador: TestClient, fila: FilaFalsa, pronto: Database[Documento]
 ) -> None:

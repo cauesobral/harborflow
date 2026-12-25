@@ -128,7 +128,7 @@ Para desenvolver e rodar os testes, veja os guias da [API](backend/README.md#des
 - A profundidade dos canais é aproximada, e a previsão de maré é um modelo. O sistema não serve para navegação.
 - Santos e Paranaguá não oferecem uma API oficial, então os navios são lidos das páginas públicas. Se uma página mudar de formato, ficam os últimos navios importados até o leitor ser ajustado.
 - As listas não trazem todos os dados. Santos, por exemplo, não publica a hora em que cada navio atracou ou saiu. Um navio na fila sem capacidade ou medidas só pode ser atracado pelo sistema depois que o operador as preenche.
-- Nos outros idiomas, a planilha do histórico, o e-mail de recuperação de senha e os textos publicados pelos portos continuam em português.
+- Nos outros idiomas, os textos publicados pelos portos continuam em português.
 
 ## Melhorias futuras
 

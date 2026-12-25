@@ -7,6 +7,7 @@ from bson import Binary, ObjectId
 from app.banco import Documento
 from app.dominio.relatorio import SituacaoDoRelatorio
 from app.integracoes.fila import FalhaNaFila, FilaDeRelatorios
+from app.mensagens import Tradutor
 from app.repositorios.escalas import RepositorioDeEscalas
 from app.repositorios.importacoes import RepositorioDeImportacoes
 from app.repositorios.relatorios import RepositorioDeRelatorios, Solicitante
@@ -31,6 +32,11 @@ ARQUIVO_MAX = 15 * 1024 * 1024
 PRAZO_NA_API_S = 45
 
 
+def _mensagem(relatorio_id: ObjectId, idioma: str | None) -> str:
+    """O código do pedido e o idioma em que a planilha vai sair. Sem idioma, é o português."""
+    return f"{relatorio_id}:{idioma}" if idioma else str(relatorio_id)
+
+
 class ServicoDeRelatorios:
     """Quem pede só publica na fila; quem consome a fila chama `gerar`."""
 
@@ -51,7 +57,13 @@ class ServicoDeRelatorios:
         return self._fila is not None
 
     def pedir(
-        self, porto: Documento, de: date, ate: date, solicitante: Solicitante, agora: datetime
+        self,
+        porto: Documento,
+        de: date,
+        ate: date,
+        solicitante: Solicitante,
+        agora: datetime,
+        idioma: str | None = None,
     ) -> Documento:
         if self._fila is None:
             raise Indisponivel("Os relatórios não estão configurados.")
@@ -73,7 +85,7 @@ class ServicoDeRelatorios:
             self._relatorios.descartar(relatorio["_id"])
             raise excesso
         try:
-            self._fila.publicar(str(relatorio["_id"]))
+            self._fila.publicar(_mensagem(relatorio["_id"], idioma))
         except FalhaNaFila as erro:
             logger.warning("RabbitMQ indisponível: %s", erro)
             self._relatorios.descartar(relatorio["_id"])
@@ -136,7 +148,8 @@ class ServicoDeRelatorios:
         O RabbitMQ pode entregar a mesma mensagem mais de uma vez; um relatório que já terminou
         é ignorado.
         """
-        relatorio = ObjectId.is_valid(mensagem) and self._relatorios.iniciar(ObjectId(mensagem))
+        codigo, _, idioma = mensagem.partition(":")
+        relatorio = ObjectId.is_valid(codigo) and self._relatorios.iniciar(ObjectId(codigo))
         if not relatorio:
             return True
         relatorio_id = relatorio["_id"]
@@ -145,7 +158,7 @@ class ServicoDeRelatorios:
             self._falhar(relatorio_id, "Não foi possível gerar o relatório.")
             return True
         try:
-            arquivo, navios = self._montar(relatorio)
+            arquivo, navios = self._montar(relatorio, idioma or None)
         except Exception:
             logger.exception("Falha ao gerar o relatório %s", relatorio_id)
             if relatorio["tentativas"] < TENTATIVAS:
@@ -166,7 +179,7 @@ class ServicoDeRelatorios:
         )
         return True
 
-    def _montar(self, relatorio: Documento) -> tuple[bytes, int]:
+    def _montar(self, relatorio: Documento, idioma: str | None) -> tuple[bytes, int]:
         de, ate = (date.fromisoformat(relatorio[campo]) for campo in ("de", "ate"))
         inicio = datetime.combine(de, time.min, FUSO)
         fim = datetime.combine(ate + timedelta(days=1), time.min, FUSO)
@@ -182,6 +195,7 @@ class ServicoDeRelatorios:
             self._escalas.chegadas(porto_id, inicio, fim),
             datetime.now(UTC),
             cobertura,
+            Tradutor(idioma),
         )
 
     def _falhar(self, relatorio_id: ObjectId, motivo: str) -> None:

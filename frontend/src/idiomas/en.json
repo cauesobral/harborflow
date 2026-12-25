@@ -534,7 +534,7 @@
     "pedir": "Generate report",
     "gerar": "Generate",
     "pedido": "Report requested. The bell will let you know when it is ready.",
-    "explicacao": "An Excel spreadsheet, in Portuguese, with every vessel that arrived at {{porto}} in the period. The other filters on the screen do not apply.",
+    "explicacao": "An Excel spreadsheet with every vessel that arrived at {{porto}} in the period. The other filters on the screen do not apply.",
     "primeiroDia": "First day",
     "ultimoDia": "Last day",
     "invertido": "It is before the first day.",

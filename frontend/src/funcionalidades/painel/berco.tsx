@@ -3,6 +3,7 @@ import type { Berco, Escala, EscalaNaFila, Evento } from '@/api/cliente'
 import { usePodeOperar } from '@/app/porto'
 import { Botao } from '@/componentes/Botao'
 import { acaoDoEvento, metros, nomeDoBerco } from '@/componentes/formatos'
+import { NomeCortado } from '@/componentes/NomeCortado'
 
 /** O que o desenho e a grade do cais mostram de cada berço, para dizerem sempre o mesmo. */
 
@@ -24,9 +25,11 @@ export function SituacaoDoBerco({ berco, previsto }: { berco: Berco; previsto?: 
   return (
     <>
       <span
-        className={`block max-w-full truncate text-sm ${navio ? 'font-semibold font-titulo' : 'text-suave'}`}
+        className={`block max-w-full text-sm ${navio ? 'font-semibold font-titulo' : 'text-suave'}`}
       >
-        {navio ?? (berco.em_manutencao ? t('geral.emManutencao') : t('geral.livre'))}
+        <NomeCortado>
+          {navio ?? (berco.em_manutencao ? t('geral.emManutencao') : t('geral.livre'))}
+        </NomeCortado>
       </span>
       <span className="block min-h-5 text-sm text-suave">
         {berco.escala

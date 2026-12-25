@@ -13,7 +13,15 @@ from xlsxwriter.worksheet import Worksheet
 
 from app.dominio.escala import SituacaoDaEscala
 from app.dominio.relatorio import Cobertura, Media, Resumo
-from app.servicos.planilha.estilo import CARGAS, NAO_INFORMADO, SEM_REGISTRO, Cor, Estilo
+from app.mensagens import Tradutor
+from app.servicos.planilha.estilo import (
+    CARGAS,
+    SEM_REGISTRO,
+    Cor,
+    Estilo,
+    dia_por_extenso,
+    largura,
+)
 
 # Desenhada com o triplo do tamanho, para não borrar na impressão nem em telas de alta resolução
 LOGO = Path(__file__).with_name("logo.png")
@@ -25,7 +33,6 @@ LARGURA = 12
 LARGURA_DO_GRAFICO = 890
 LINHAS_DO_GRAFICO = 13
 LETRAS_POR_LINHA = 120
-CAIXA = {"bg_color": Cor.CREME, "align": "left", "indent": 1}
 
 INDICADORES = {
     SituacaoDaEscala.NA_FILA: "Na fila",
@@ -48,52 +55,67 @@ class Periodo:
         return max(self.de, min(self.ate, self.gerado_em.date()))
 
 
-def avisos(periodo: Periodo, resumo: Resumo, cobertura: Cobertura) -> Iterator[tuple[str, str]]:
+def avisos(
+    periodo: Periodo, resumo: Resumo, cobertura: Cobertura, t: Tradutor
+) -> Iterator[tuple[str, str]]:
     """O que falta nos dados, para que a falta não pareça um porto parado."""
     if periodo.de > periodo.gerado_em.date():
-        yield "Período no futuro", "As datas pedidas ainda não chegaram, e por isso não há navios."
+        yield (
+            t("Período no futuro"),
+            t("As datas pedidas ainda não chegaram, e por isso não há navios."),
+        )
         return
     if not resumo.navios:
-        yield (
-            "Sem dados deste período",
-            f"O HarborFlow não tem nenhuma chegada registrada no {periodo.porto} nestas datas. "
-            "Isso quer dizer que faltam dados, e não que o porto ficou parado." + _desde(cobertura),
+        falta = t(
+            "O HarborFlow não tem nenhuma chegada registrada no {porto} nestas datas. "
+            "Isso quer dizer que faltam dados, e não que o porto ficou parado.",
+            porto=periodo.porto,
         )
+        yield t("Sem dados deste período"), " ".join([falta, *_desde(cobertura, t)])
     elif cobertura.falta_em(periodo.de, periodo.ate_hoje):
-        yield (
-            "Dados incompletos",
+        falta = t(
             "Parte deste período não foi acompanhada, e o porto recebeu mais navios do que os "
-            f"listados aqui.{_desde(cobertura)}",
+            "listados aqui."
         )
+        yield t("Dados incompletos"), " ".join([falta, *_desde(cobertura, t)])
     if n := cobertura.sem_chegada:
         yield (
-            "Navios sem data de chegada",
-            "1 navio esteve no porto neste período, mas ficou fora do relatório porque o porto não "
-            "publicou a data de chegada."
+            t("Navios sem data de chegada"),
+            t(
+                "1 navio esteve no porto neste período, mas ficou fora do relatório porque o porto "
+                "não publicou a data de chegada."
+            )
             if n == 1
-            else f"{n} navios estiveram no porto neste período, mas ficaram fora do relatório "
-            "porque o porto não publicou a data de chegada.",
+            else t(
+                "{total} navios estiveram no porto neste período, mas ficaram fora do relatório "
+                "porque o porto não publicou a data de chegada.",
+                total=n,
+            ),
         )
 
 
-def _desde(cobertura: Cobertura) -> str:
-    texto = ""
+def _desde(cobertura: Cobertura, t: Tradutor) -> Iterator[str]:
     if cobertura.historico_de and cobertura.historico_ate:
-        texto = (
-            f" Há dados históricos de {cobertura.historico_de:%d/%m/%Y} "
-            f"a {cobertura.historico_ate:%d/%m/%Y}."
+        yield t(
+            "Há dados históricos de {de} a {ate}.",
+            de=dia_por_extenso(cobertura.historico_de, t),
+            ate=dia_por_extenso(cobertura.historico_ate, t),
         )
     if cobertura.acompanhado_desde:
-        texto += (
-            f" O acompanhamento diário começou em {cobertura.acompanhado_desde:%d/%m/%Y}; de antes "
-            "disso, "
-            + (
-                "fora dos dados históricos, faltam navios."
-                if cobertura.historico_ate
-                else "só constam os navios que ainda estavam no porto."
+        dia = dia_por_extenso(cobertura.acompanhado_desde, t)
+        yield (
+            t(
+                "O acompanhamento diário começou em {dia}; de antes disso, fora dos dados "
+                "históricos, faltam navios.",
+                dia=dia,
+            )
+            if cobertura.historico_ate
+            else t(
+                "O acompanhamento diário começou em {dia}; de antes disso, só constam os navios "
+                "que ainda estavam no porto.",
+                dia=dia,
             )
         )
-    return texto
 
 
 def escrever_resumo(
@@ -113,7 +135,7 @@ def escrever_resumo(
     aba.set_column(FIM, FIM, 2)
     escritor = _Escritor(aba, estilo)
     escritor.cabecalho(periodo)
-    for titulo, texto in avisos(periodo, resumo, cobertura):
+    for titulo, texto in avisos(periodo, resumo, cobertura, estilo.t):
         escritor.aviso(titulo, texto)
     # Sem navios, uma lista de zeros pareceria um porto parado
     if not resumo.navios:
@@ -135,6 +157,13 @@ class _Escritor:
     def __init__(self, aba: Worksheet, estilo: Estilo) -> None:
         self._aba = aba
         self._estilo = estilo
+        self._t = estilo.t
+        self._caixa = {
+            "left": 5,
+            "bg_color": Cor.CREME,
+            "align": estilo.inicio,
+            "indent": 1,
+        }
         self._linha = 0
 
     def _faixa(self, texto: object, formato: Format, de: int = PRIMEIRA, ate: int = ULTIMA) -> None:
@@ -146,15 +175,25 @@ class _Escritor:
         self._linha += 1
 
     def cabecalho(self, periodo: Periodo) -> None:
+        t = self._t
         novo = self._estilo.novo
+        de, ate, dia = (dia_por_extenso(d, t) for d in (periodo.de, periodo.ate, periodo.gerado_em))
         fundo = {"bg_color": Cor.CREME}
         linhas: tuple[tuple[str, dict[str, Any], int], ...] = (
             ("", {}, 12),
-            ("Relatório de navios", {"font_size": 22, "bold": True, "font_color": Cor.MARROM}, 32),
-            (periodo.porto, {"font_size": 14, "bold": True}, 22),
-            (f"Chegadas de {periodo.de:%d/%m/%Y} a {periodo.ate:%d/%m/%Y}", {"font_size": 12}, 18),
             (
-                f"Gerado em {periodo.gerado_em:%d/%m/%Y às %H:%M}, horário de Brasília",
+                t("Relatório de navios"),
+                {"font_size": 22, "bold": True, "font_color": Cor.MARROM},
+                32,
+            ),
+            (periodo.porto, {"font_size": 14, "bold": True}, 22),
+            (t("Chegadas de {de} a {ate}", de=de, ate=ate), {"font_size": 12}, 18),
+            (
+                t(
+                    "Gerado em {dia} às {hora}, horário de Brasília",
+                    dia=dia,
+                    hora=f"{periodo.gerado_em:%H:%M}",
+                ),
                 {"font_color": Cor.SUAVE},
                 18,
             ),
@@ -184,17 +223,11 @@ class _Escritor:
         self._avancar(12)
 
     def aviso(self, titulo: str, texto: str) -> None:
-        borda = {
-            "left": 5,
-            "left_color": Cor.LARANJA,
-            "bg_color": Cor.CREME,
-            "align": "left",
-            "indent": 1,
-        }
+        borda = {**self._caixa, "left_color": Cor.LARANJA}
         self._faixa(titulo, self._estilo.novo(bold=True, font_size=12, **borda))
         self._avancar(22)
         self._faixa(texto, self._estilo.novo(text_wrap=True, valign="top", **borda))
-        self._avancar(16 * ceil(len(texto) / LETRAS_POR_LINHA) + 6)
+        self._avancar(16 * ceil(largura(texto) / LETRAS_POR_LINHA) + 6)
         self._avancar(10)
 
     def _secao(self, titulo: str) -> None:
@@ -202,18 +235,15 @@ class _Escritor:
         self._avancar(24)
 
     def indicadores(self, resumo: Resumo) -> None:
-        self._secao("Visão geral")
+        self._secao(self._t("Visão geral"))
         numeros = {
-            "Navios": resumo.navios,
-            **{nome: resumo.por_situacao[situacao] for situacao, nome in INDICADORES.items()},
+            self._t("Navios"): resumo.navios,
+            **{
+                self._t(nome): resumo.por_situacao[situacao]
+                for situacao, nome in INDICADORES.items()
+            },
         }
-        separador = {
-            "left": 5,
-            "left_color": Cor.BRANCO,
-            "bg_color": Cor.CREME,
-            "align": "left",
-            "indent": 1,
-        }
+        separador = {**self._caixa, "left_color": Cor.BRANCO}
         rotulo = self._estilo.novo(font_color=Cor.SUAVE, valign="bottom", **separador)
         numero = self._estilo.novo(bold=True, font_size=22, num_format="#,##0", **separador)
         for conteudo, formato, altura in ((numeros, rotulo, 22), (numeros.values(), numero, 34)):
@@ -224,7 +254,7 @@ class _Escritor:
         self._avancar(12)
 
     def grafico(self, grafico: Chart) -> None:
-        self._secao("Chegadas no período")
+        self._secao(self._t("Chegadas no período"))
         grafico.set_size({"width": LARGURA_DO_GRAFICO, "height": LINHAS_DO_GRAFICO * 20 - 10})
         self._aba.insert_chart(self._linha, PRIMEIRA, grafico, {"object_position": 1})
         self._linha += LINHAS_DO_GRAFICO
@@ -237,16 +267,19 @@ class _Escritor:
         self._avancar(20)
 
     def cargas(self, resumo: Resumo) -> None:
-        self._secao("Tipos de carga")
-        self._titulos("Carga", "Navios", "Participação", "Volume dos que já saíram")
+        self._secao(self._t("Tipos de carga"))
+        t = self._t
+        self._titulos(t("Carga"), t("Navios"), t("Participação"), t("Volume dos que já saíram"))
         primeira = self._linha
         for tipo, nome in CARGAS.items():
             navios = resumo.navios_por_carga[tipo]
             if not navios and resumo.sem_carga:
                 # Pode haver navios deste tipo entre os que não têm a carga informada
                 continue
-            estimado = " (volume estimado)" if tipo in resumo.com_estimativa else ""
-            self._faixa(nome + estimado, self._estilo.destaque, *_colunas(0))
+            carga = t(nome)
+            if tipo in resumo.com_estimativa:
+                carga = t("{carga} (volume estimado)", carga=carga)
+            self._faixa(carga, self._estilo.destaque, *_colunas(0))
             self._faixa(navios, self._estilo.inteiro, *_colunas(1))
             # O número fica em uma célula e a barra na outra, para um não cobrir o outro
             for coluna in _colunas(2):
@@ -256,7 +289,7 @@ class _Escritor:
                 volume = self._estilo.volume[tipo]
                 self._faixa(resumo.volume_por_carga[tipo], volume, *_colunas(3))
             else:
-                self._faixa("Nenhum saiu", self._estilo.ausente_numerico, *_colunas(3))
+                self._faixa(t("Nenhum saiu"), self._estilo.ausente_numerico, *_colunas(3))
             self._avancar(20)
         if resumo.sem_carga:
             self._sem_carga(resumo)
@@ -270,6 +303,7 @@ class _Escritor:
                 "data_bar_2010": True,
                 "bar_solid": True,
                 "bar_only": True,
+                "bar_direction": self._estilo.fim,
                 "bar_color": Cor.LARANJA,
                 "bar_border_color": Cor.LARANJA,
                 "min_type": "num",
@@ -281,23 +315,24 @@ class _Escritor:
         self._avancar(12)
 
     def _sem_carga(self, resumo: Resumo) -> None:
-        self._faixa(NAO_INFORMADO, self._estilo.destaque, *_colunas(0))
+        self._faixa(self._estilo.nao_informado, self._estilo.destaque, *_colunas(0))
         self._faixa(resumo.sem_carga, self._estilo.inteiro, *_colunas(1))
         for coluna in _colunas(2):
             participacao = resumo.sem_carga / resumo.navios
             self._aba.write(self._linha, coluna, participacao, self._estilo.porcentagem)
-        self._faixa(NAO_INFORMADO, self._estilo.ausente_numerico, *_colunas(3))
+        self._faixa(self._estilo.nao_informado, self._estilo.ausente_numerico, *_colunas(3))
         self._avancar(20)
 
     def tempos(self, resumo: Resumo) -> None:
-        self._secao("Tempos médios")
-        self._titulos("Etapa", "Média (h)", "Navios medidos", "Do total")
+        self._secao(self._t("Tempos médios"))
+        t = self._t
+        self._titulos(t("Etapa"), t("Média (h)"), t("Navios medidos"), t("Do total"))
         for nome, media in (
-            ("Espera para atracar", resumo.espera_para_atracar_h),
-            ("Tempo atracado", resumo.atracado_h),
-            ("Estadia, da chegada à saída", resumo.estadia_h),
+            (t("Espera para atracar"), resumo.espera_para_atracar_h),
+            (t("Tempo atracado"), resumo.atracado_h),
+            (t("Estadia, da chegada à saída"), resumo.estadia_h),
         ):
-            valor, formato = _media(media), self._estilo.decimal
+            valor, formato = _media(media, t), self._estilo.decimal
             if media.valor is None:
                 formato = self._estilo.ausente_numerico
             self._faixa(nome, self._estilo.destaque, *_colunas(0))
@@ -308,24 +343,31 @@ class _Escritor:
         self._avancar(12)
 
     def como_ler(self, *, estimou: bool, tem_historico: bool) -> None:
-        self._secao("Como ler")
+        self._secao(self._t("Como ler"))
+        t = self._t
         notas = [
-            "Não informado: o porto não publicou o dado.",
-            "Célula vazia: a etapa ainda não aconteceu.",
-            "As médias usam só os navios com os horários registrados. As do tempo atracado e da "
-            "estadia contam só quem já saiu.",
+            t("Não informado: o porto não publicou o dado."),
+            t("Célula vazia: a etapa ainda não aconteceu."),
+            t(
+                "As médias usam só os navios com os horários registrados. As do tempo atracado e "
+                "da estadia contam só quem já saiu."
+            ),
         ]
         if estimou:
             notas.append(
-                "Estimado: o porto publica só o peso, e a quantidade de contêineres foi calculada "
-                "a partir dele."
+                t(
+                    "Estimado: o porto publica só o peso, e a quantidade de contêineres foi "
+                    "calculada a partir dele."
+                )
             )
         if tem_historico:
             notas.append(
-                "Dados históricos: Porto sem Papel, do Ministério de Portos e Aeroportos (CC-BY), "
-                "e Estatístico Aquaviário da ANTAQ."
+                t(
+                    "Dados históricos: Porto sem Papel, do Ministério de Portos e Aeroportos "
+                    "(CC-BY), e Estatístico Aquaviário da ANTAQ."
+                )
             )
-        nota = self._estilo.novo(font_color=Cor.SUAVE)
+        nota = self._estilo.novo(font_color=Cor.SUAVE, align=self._estilo.inicio)
         for texto in notas:
             self._faixa(texto, nota)
             self._avancar(17)
@@ -335,5 +377,5 @@ def _colunas(i: int) -> tuple[int, int]:
     return (PRIMEIRA, PRIMEIRA + 3) if i == 0 else (PRIMEIRA + 2 + 2 * i, PRIMEIRA + 3 + 2 * i)
 
 
-def _media(media: Media) -> float | str:
-    return SEM_REGISTRO if media.valor is None else round(media.valor, 1)
+def _media(media: Media, t: Tradutor) -> float | str:
+    return t(SEM_REGISTRO) if media.valor is None else round(media.valor, 1)

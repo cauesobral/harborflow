@@ -12,9 +12,18 @@ from app.mensagens import TRADUCOES, idioma_pedido
 from app.rotas.erros import STATUS, registrar_erros
 from app.servicos.erros import Conflito
 from app.servicos.operacao import ANUENTES, MOTIVOS
+from app.servicos.planilha import chegadas, estilo, navios, resumo
 
 APP = Path(__file__).parents[1] / "app"
 ERROS = {classe.__name__ for classe in STATUS} | {"HorarioInvalido"}
+TABELAS = (
+    estilo.SITUACOES,
+    estilo.CARGAS,
+    estilo.UNIDADES,
+    navios.TIPOS_DE_ATRACACAO,
+    navios.POLITICAS,
+    resumo.INDICADORES,
+)
 CHAVES = re.compile(r"\{\w+\}")
 
 
@@ -52,10 +61,33 @@ def _mensagens_do_codigo() -> set[str]:
     return mensagens
 
 
+def _textos_da_planilha_e_do_email() -> set[str]:
+    """O que passa por `t("...")` e o que vem das tabelas da planilha."""
+    textos = {
+        estilo.NAO_INFORMADO,
+        estilo.SEM_REGISTRO,
+        navios.ESTIMADO,
+        navios.ESCOLHA_MANUAL,
+        navios.INFORMADO_PELO_PORTO,
+        *chegadas.MESES,
+        *(nome for nome, _, _ in navios.COLUNAS),
+        *(nome for tabela in TABELAS for nome in tabela.values()),
+    }
+    for arquivo in (APP / "servicos").rglob("*.py"):
+        for no in ast.walk(ast.parse(arquivo.read_text(encoding="utf-8"))):
+            if (
+                isinstance(no, ast.Call)
+                and getattr(no.func, "id", getattr(no.func, "attr", None)) in ("t", "_t")
+                and isinstance(no.args[0], ast.Constant)
+            ):
+                textos.add(no.args[0].value)
+    return textos
+
+
 @pytest.mark.parametrize("idioma", TRADUCOES)
 def test_toda_mensagem_tem_traducao_com_os_mesmos_valores(idioma: str) -> None:
     textos = TRADUCOES[idioma]
-    assert set(textos) == _mensagens_do_codigo()
+    assert set(textos) == _mensagens_do_codigo() | _textos_da_planilha_e_do_email()
     for original, traduzida in textos.items():
         assert set(CHAVES.findall(original)) == set(CHAVES.findall(traduzida)), original
 

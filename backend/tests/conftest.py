@@ -150,12 +150,14 @@ class FilaFalsa(FilaDeRelatorios):
 class CorreioFalso:
     def __init__(self) -> None:
         self.enviados: list[tuple[str, str]] = []
+        self.assuntos: list[str] = []
         self.fora_do_ar = False
 
-    def enviar(self, destinatario: str, assunto: str, texto: str) -> None:
+    def enviar(self, destinatario: str, assunto: str, texto: str, da_direita: bool = False) -> None:
         if self.fora_do_ar:
             raise FalhaNoEnvio("SMTPException")
         self.enviados.append((destinatario, texto))
+        self.assuntos.append(assunto)
 
 
 @pytest.fixture

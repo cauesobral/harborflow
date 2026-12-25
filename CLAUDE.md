@@ -199,7 +199,7 @@ Coleções: `portos`, `bercos`, `escalas`, `usuarios` (credenciais e perfil), `a
 
 ### Relatórios
 
-- `ServicoDeRelatorios.pedir` grava e publica; `gerar` consome. A mensagem leva só o id do pedido, e pode chegar repetida: `iniciar` ignora o que já terminou e conta as tentativas.
+- `ServicoDeRelatorios.pedir` grava e publica; `gerar` consome. A mensagem leva o id do pedido e o idioma da tela (`id:en`; só o id é português), e pode chegar repetida: `iniciar` ignora o que já terminou e conta as tentativas.
 - No Docker, `app/consumidor.py` fica ligado, com duas réplicas. Na Vercel (`VERCEL=1`), quem consome é a API, em `POST /relatorios/processar`, que o site chama enquanto houver pedido pendente. Decisão de Cauê: a Vercel não mantém um consumidor ligado de graça o mês todo.
 - Sem `RABBITMQ_URL`, o botão some e o sino mostra só os alertas, que todos os perfis veem. O perfil `CONSULTA` não vê relatórios.
 - O visitante pode pedir relatórios, decisão de Cauê: até 3 por visita e 30 por dia, somando todas. Como a conta é a mesma, o token traz a `visita`, que separa os relatórios de cada um (`Solicitante`). Essas rotas usam `PortoVisivel` e `SolicitanteAtual`, não `PortoPermitido`.
@@ -279,7 +279,8 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 - Os erros da API saem no idioma do `Accept-Language`, que o site envia. A mensagem em português é a chave: use `ErroDeNegocio('... {navio}', navio=...)`, sem f-string, e inclua a tradução em `backend/app/mensagens/`. `tests/test_mensagens.py` confere.
 - Decisão de Cauê: a bandeira fica à direita do perfil no cabeçalho e, no login, embaixo de tudo, centralizada.
 - Decisão de Cauê: não se traduzem nomes próprios (navios, usuários, berços, pessoas, marcas, lugares pouco conhecidos), siglas internacionais, nomes científicos, gírias e expressões culturais nem estrangeirismos já absorvidos. Países e grandes capitais podem ser traduzidos.
-- Continuam em português: a planilha, o e-mail de recuperação e o que os portos publicam ou as pessoas digitam.
+- A planilha e o e-mail de recuperação saem no idioma da tela em que foram pedidos, pedido de Cauê. Usam o `Tradutor` (`t('...')`) e os mesmos arquivos de `backend/app/mensagens/`. Em árabe, as abas abrem da direita para a esquerda: alinhe por `estilo.inicio` e `estilo.fim`.
+- Continua em português o que os portos publicam ou as pessoas digitam.
 
 ## Publicação
 

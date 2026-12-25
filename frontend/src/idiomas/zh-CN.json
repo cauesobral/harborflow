@@ -529,7 +529,7 @@
     "pedir": "生成报告",
     "gerar": "生成",
     "pedido": "已提交报告请求。完成后铃铛会通知您。",
-    "explicacao": "包含该时段内所有抵达 {{porto}} 船舶的 Excel 表格（葡萄牙语）。页面上的其他筛选条件不适用。",
+    "explicacao": "包含该时段内所有抵达 {{porto}} 船舶的 Excel 表格。页面上的其他筛选条件不适用。",
     "primeiroDia": "起始日期",
     "ultimoDia": "结束日期",
     "invertido": "早于起始日期。",

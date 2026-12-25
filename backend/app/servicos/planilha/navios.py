@@ -10,6 +10,7 @@ from app.banco import Documento
 from app.dominio.escala import Carga, SituacaoDaEscala, TipoDeAtracacao
 from app.dominio.politicas import NomeDaPolitica
 from app.dominio.relatorio import Resumo
+from app.mensagens import Tradutor
 from app.servicos.conversao import para_escala, para_linha_do_tempo, volume_estimado
 from app.servicos.planilha.estilo import (
     CARGAS,
@@ -18,6 +19,7 @@ from app.servicos.planilha.estilo import (
     SITUACOES,
     UNIDADES,
     Estilo,
+    largura,
 )
 
 TIPOS_DE_ATRACACAO = {
@@ -57,33 +59,42 @@ COLUNAS = (
     ("Política", 21, "texto"),
 )
 NUMERICAS = ("inteiro", "decimal")
+ESTIMADO = "{unidade} (estimado)"
+ESCOLHA_MANUAL = "Escolha manual"
+INFORMADO_PELO_PORTO = "Informado pelo porto"
 
 
 def escrever_navios(aba: Worksheet, estilo: Estilo, escalas: Iterable[Documento]) -> Resumo:
+    t = estilo.t
     aba.hide_gridlines(2)
     aba.freeze_panes(1, 1)
     aba.set_landscape()
     aba.set_paper(9)
     aba.fit_to_pages(1, 0)
     aba.repeat_rows(0)
-    aba.set_footer("&L&A&RPágina &P de &N")
+    aba.set_footer(f"&L&A&R{t('Página {pagina} de {paginas}', pagina='&P', paginas='&N')}")
     aba.set_row(0, 32)
     formatos = [getattr(estilo, formato) for _, _, formato in COLUNAS]
     ausentes = [
         estilo.ausente_numerico if formato in NUMERICAS else estilo.ausente
         for _, _, formato in COLUNAS
     ]
-    for i, (nome, largura, formato) in enumerate(COLUNAS):
-        aba.set_column(i, i, largura)
+    conteudos = _conteudos(t)
+    for i, (original, minima, formato) in enumerate(COLUNAS):
+        nome = t(original)
+        # Depois do título fica a seta do filtro
+        folga = largura(nome) + (5 if formato in NUMERICAS else 4)
+        textos = conteudos.get(original, [])
+        aba.set_column(i, i, max(minima, folga, *(largura(texto) + 2 for texto in textos)))
         aba.write(
             0, i, nome, estilo.cabecalho_com_filtro if formato in NUMERICAS else estilo.cabecalho
         )
     resumo = Resumo()
     for documento in escalas:
-        valores = _linha(documento, resumo)
+        valores = _linha(documento, resumo, t)
         for coluna, valor in enumerate(valores):
             formato = formatos[coluna]
-            if valor == NAO_INFORMADO:
+            if valor == estilo.nao_informado:
                 formato = ausentes[coluna]
             elif coluna == 2:
                 formato = estilo.situacoes[valor]
@@ -91,12 +102,27 @@ def escrever_navios(aba: Worksheet, estilo: Estilo, escalas: Iterable[Documento]
     if resumo.navios:
         aba.autofilter(0, 0, resumo.navios, len(COLUNAS) - 1)
     else:
-        aba.write(1, 0, "Nenhum navio registrado no período. Veja o aviso na aba Resumo.")
+        aba.write(1, 0, t("Nenhum navio registrado no período. Veja o aviso na aba Resumo."))
     return resumo
 
 
-def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
+def _conteudos(t: Tradutor) -> dict[str, list[str]]:
+    """Os textos que cada coluna pode ter, para que caibam nela em qualquer idioma."""
+    unidades = [t(unidade) for unidade in UNIDADES.values()]
+    return {
+        "Status": [t(nome) for nome in SITUACOES.values()],
+        "Carga": [t(nome) for nome in CARGAS.values()],
+        "Unidade": [t(ESTIMADO, unidade=unidade) for unidade in unidades],
+        "Tipo de atracação": [t(nome) for nome in TIPOS_DE_ATRACACAO.values()],
+        "Política": [
+            t(nome) for nome in (*POLITICAS.values(), ESCOLHA_MANUAL, INFORMADO_PELO_PORTO)
+        ],
+    }
+
+
+def _linha(documento: Documento, resumo: Resumo, t: Tradutor) -> tuple[Any, ...]:
     """Vazio é a etapa que ainda não aconteceu; o que o porto não publicou vem escrito."""
+    nao_informado = t(NAO_INFORMADO)
     escala = para_escala(documento)
     situacao = SituacaoDaEscala(documento["situacao"])
     tempos = para_linha_do_tempo(documento).tempos()
@@ -111,21 +137,21 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
     saiu = situacao == SituacaoDaEscala.CONCLUIDA
     operou = bool(atual and atual.get("operacao_fim"))
     # De quem já saiu não falta acontecer nada: o que está vazio não foi informado
-    pendente = NAO_INFORMADO if saiu else None
+    pendente = nao_informado if saiu else None
     return (
         escala.navio.nome,
-        escala.navio.imo or NAO_INFORMADO,
-        SITUACOES[situacao],
-        *_carga(escala.carga, estimado),
-        escala.carga.origem or NAO_INFORMADO,
-        escala.carga.destino or NAO_INFORMADO,
-        _ou(escala.navio.comprimento_m, NAO_INFORMADO),
-        _ou(escala.calado_m, NAO_INFORMADO),
-        NAO_INFORMADO if do_historico else TIPOS_DE_ATRACACAO[escala.tipo_de_atracacao],
+        escala.navio.imo or nao_informado,
+        t(SITUACOES[situacao]),
+        *_carga(escala.carga, estimado, t),
+        escala.carga.origem or nao_informado,
+        escala.carga.destino or nao_informado,
+        _ou(escala.navio.comprimento_m, nao_informado),
+        _ou(escala.calado_m, nao_informado),
+        nao_informado if do_historico else t(TIPOS_DE_ATRACACAO[escala.tipo_de_atracacao]),
         ", ".join(a["berco_identificador"] for a in atracacoes if a["berco_identificador"])
         or pendente,
-        _ou(chegada, NAO_INFORMADO),
-        _ou(_local(atracacoes[0]["inicio"]), NAO_INFORMADO) if atracacoes else pendente,
+        _ou(chegada, nao_informado),
+        _ou(_local(atracacoes[0]["inicio"]), nao_informado) if atracacoes else pendente,
         _ou(_local(inicios[0] if inicios else None), pendente),
         _ou(_local(atual.get("operacao_fim") if atual else None), pendente),
         _ou(_local(atual["fim"] if atual else None), pendente),
@@ -134,22 +160,25 @@ def _linha(documento: Documento, resumo: Resumo) -> tuple[Any, ...]:
         _ou(tempos.operacao_h, pendente) if saiu or operou else None,
         _ou(tempos.atracado_h, pendente) if saiu else None,
         _ou(tempos.estadia_h, pendente) if saiu else None,
-        NAO_INFORMADO if do_historico else _criterio(atracacoes[0]) if atracacoes else None,
+        nao_informado if do_historico else _criterio(atracacoes[0], t) if atracacoes else None,
     )
 
 
-def _carga(carga: Carga, estimado: bool) -> tuple[str, float | str, str]:
+def _carga(carga: Carga, estimado: bool, t: Tradutor) -> tuple[str, float | str, str]:
     """Tipo, volume e unidade."""
     if carga.tipo is None or carga.volume is None:
-        return NAO_INFORMADO, NAO_INFORMADO, NAO_INFORMADO
-    unidade = UNIDADES[carga.tipo]
-    return CARGAS[carga.tipo], float(carga.volume), f"{unidade} (estimado)" if estimado else unidade
+        nao_informado = t(NAO_INFORMADO)
+        return nao_informado, nao_informado, nao_informado
+    unidade = t(UNIDADES[carga.tipo])
+    if estimado:
+        unidade = t(ESTIMADO, unidade=unidade)
+    return t(CARGAS[carga.tipo]), float(carga.volume), unidade
 
 
-def _criterio(atracacao: Documento) -> str:
+def _criterio(atracacao: Documento, t: Tradutor) -> str:
     if politica := atracacao["politica"]:
-        return POLITICAS[NomeDaPolitica(politica)]
-    return "Escolha manual" if atracacao.get("operador_id") else "Informado pelo porto"
+        return t(POLITICAS[NomeDaPolitica(politica)])
+    return t(ESCOLHA_MANUAL if atracacao.get("operador_id") else INFORMADO_PELO_PORTO)
 
 
 def _ou(valor: Any, ausente: str | None) -> Any:

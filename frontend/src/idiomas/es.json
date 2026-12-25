@@ -534,7 +534,7 @@
     "pedir": "Generar informe",
     "gerar": "Generar",
     "pedido": "Informe solicitado. La campana avisa cuando esté listo.",
-    "explicacao": "Una hoja de cálculo de Excel, en portugués, con todos los buques que llegaron a {{porto}} en el período. Los demás filtros de la pantalla no cuentan.",
+    "explicacao": "Una hoja de cálculo de Excel con todos los buques que llegaron a {{porto}} en el período. Los demás filtros de la pantalla no cuentan.",
     "primeiroDia": "Primer día",
     "ultimoDia": "Último día",
     "invertido": "Es anterior al primer día.",

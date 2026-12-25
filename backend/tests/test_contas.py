@@ -2,6 +2,7 @@ import re
 import smtplib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from email.message import EmailMessage
 
 import pytest
 from bson import ObjectId
@@ -184,6 +185,32 @@ def test_troca_a_senha_pelo_link(
     assert entrar(cliente, "marina", "senha-nova-123") == 200
 
 
+@pytest.mark.parametrize(
+    ("idioma", "assunto", "saudacao"),
+    [
+        ("pt-BR", "Troca de senha do HarborFlow", "Olá, marina."),
+        ("en", "HarborFlow password change", "Hello, marina."),
+        ("es", "Cambio de contraseña de HarborFlow", "Hola, marina."),
+        ("zh-CN", "HarborFlow 密码更改", "您好，marina。"),  # noqa: RUF001
+        ("ar", "تغيير كلمة مرور HarborFlow", "مرحباً marina،"),
+    ],
+)
+def test_email_sai_no_idioma_da_tela(
+    cliente: TestClient,
+    correio: CorreioFalso,
+    marina: ObjectId,
+    idioma: str,
+    assunto: str,
+    saudacao: str,
+) -> None:
+    cliente.headers["Accept-Language"] = idioma
+    assert pedir(cliente) == 202
+
+    assert correio.assuntos == [assunto]
+    assert correio.enviados[0][1].startswith(saudacao)
+    assert trocar(cliente, codigo_de(correio)) == 200
+
+
 def test_trocar_a_senha_libera_quem_errou_demais(
     cliente: TestClient, correio: CorreioFalso, marina: ObjectId
 ) -> None:
@@ -310,6 +337,42 @@ def test_smtp_com_senha_recusada_vira_falha_no_envio(monkeypatch: pytest.MonkeyP
     with pytest.raises(FalhaNoEnvio, match="SMTPAuthenticationError"):
         correio.enviar("b@example.com", "Oi", "Texto")
     assert ServidorFalso.fechado
+
+
+def test_email_em_arabe_vai_tambem_da_direita_para_a_esquerda(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    enviadas: list[EmailMessage] = []
+
+    class ServidorFalso:
+        def __init__(self, *_: object, **__: object) -> None:
+            pass
+
+        def __enter__(self) -> "ServidorFalso":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            pass
+
+        def login(self, *_: str) -> None:
+            pass
+
+        def send_message(self, mensagem: EmailMessage) -> None:
+            enviadas.append(mensagem)
+
+    monkeypatch.setattr(smtplib, "SMTP_SSL", ServidorFalso)
+    correio = Correio("smtp.example.com", 465, "a@example.com", "a@example.com", "senha")
+
+    correio.enviar("b@example.com", "Oi", "Olá, <b>.\n\nhttps://exemplo.com/#x\n", da_direita=True)
+    correio.enviar("b@example.com", "Oi", "Texto")
+
+    html = enviadas[0].get_body(("html",))
+    assert html is not None
+    assert html.get_content().strip() == (
+        '<div dir="rtl"><p>Olá, &lt;b&gt;.</p>'
+        '<p><a href="https://exemplo.com/#x" dir="ltr">https://exemplo.com/#x</a></p></div>'
+    )
+    assert enviadas[1].get_body(("html",)) is None
 
 
 @pytest.mark.parametrize(

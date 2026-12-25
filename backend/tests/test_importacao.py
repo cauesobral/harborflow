@@ -13,6 +13,7 @@ from app.dominio.escala import SituacaoDaEscala, TipoCarga
 from app.dominio.relatorio import Resumo
 from app.integracoes.listas_de_navios import ListaIndisponivel
 from app.main import app
+from app.mensagens import Tradutor
 from app.servicos.planilha.navios import _linha
 from tests.operacao import SANTOS, TODAS_AS_ANUENCIAS, atracar, ha, incluir, registrar
 
@@ -509,7 +510,7 @@ def test_conteineres_de_santos_sao_estimados_ate_alguem_corrigir(
     [escala] = importar(replace(AURORA, lotes=lotes))
     assert escala["volume_estimado"]
     na_fila = {**(pronto["escalas"].find_one({}) or {}), "situacao": "NA_FILA"}
-    assert "unidades (estimado)" in _linha(na_fila, Resumo())
+    assert "unidades (estimado)" in _linha(na_fila, Resumo(), Tradutor())
 
     corrigida = alterar(operador, escala, carga={**escala["carga"], "volume": 720.0})
 

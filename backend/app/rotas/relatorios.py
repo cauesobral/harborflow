@@ -32,9 +32,10 @@ def pedir_relatorio(
     porto: PortoVisivel,
     solicitante: SolicitanteAtual,
     relatorios: Relatorios,
+    idioma: IdiomaPedido,
 ) -> Any:
-    """Põe na fila uma planilha com os navios que chegaram no período."""
-    return relatorios.pedir(porto, entrada.de, entrada.ate, solicitante, datetime.now(UTC))
+    """Põe na fila uma planilha com os navios que chegaram no período, no idioma da tela."""
+    return relatorios.pedir(porto, entrada.de, entrada.ate, solicitante, datetime.now(UTC), idioma)
 
 
 @rotas.get("/relatorios", response_model=RelatoriosSaida)

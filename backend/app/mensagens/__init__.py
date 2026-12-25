@@ -1,10 +1,11 @@
-"""As mensagens da API no idioma da tela.
+"""As mensagens da API, a planilha e o e-mail no idioma da tela.
 
 O código guarda a mensagem em português, que também é a chave das traduções. O que muda a cada
 erro, como o nome de um navio, fica em `{chaves}` e nunca é traduzido.
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, Header
@@ -56,3 +57,18 @@ def traduzir(
         for nome, valor in valores.items()
     }
     return textos.get(mensagem, mensagem).format(**prontos)
+
+
+@dataclass(frozen=True, slots=True)
+class Tradutor:
+    """Para textos longos, como a planilha: `t("Chegadas de {de} a {ate}", de=..., ate=...)`."""
+
+    idioma: str | None = None
+
+    def __call__(self, mensagem: str, **valores: object) -> str:
+        return traduzir(mensagem, self.idioma, valores)
+
+    @property
+    def da_direita(self) -> bool:
+        """Se o idioma se lê da direita para a esquerda."""
+        return self.idioma == "ar"
