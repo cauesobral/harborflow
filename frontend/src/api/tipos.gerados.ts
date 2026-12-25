@@ -795,7 +795,7 @@ export interface paths {
         put?: never;
         /**
          * Pedir Relatorio
-         * @description Põe na fila uma planilha com os navios que chegaram no período.
+         * @description Põe na fila uma planilha com os navios que chegaram no período, no idioma da tela.
          */
         post: operations["pedir_relatorio_api_v1_portos__porto_id__relatorios_post"];
         delete?: never;
