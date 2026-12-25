@@ -155,6 +155,7 @@ test('todas as telas passam na verificação de acessibilidade e cabem no celula
     'painel',
     'movimentacao',
     'plano',
+    'plano/simulacao',
     'navios',
     'politicas',
     'historico',
@@ -248,6 +249,15 @@ test('o visitante conhece o sistema sem senha e sem alterar nada', async ({ page
   }
   const resposta = await page.request.post('/api/v1/portos/rio/escalas')
   expect(resposta.status()).toBe(403)
+
+  await page.goto('/portos/rio/plano')
+  await page.getByRole('link', { name: 'Simular atraso' }).click()
+  await page.getByLabel('Atraso (h)').fill('48')
+  await page.getByRole('button', { name: 'Preencher custo com um exemplo' }).click()
+  await page.getByRole('button', { name: 'Simular' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toBeVisible()
+  await expect(page.getByLabel('Linha do tempo dos berços')).toBeVisible()
+  await conferirAcessibilidade(page)
 
   await page.goto('/portos/rio/historico?de=2026-01-01&ate=2026-12-31')
   await page.getByRole('button', { name: 'Gerar relatório' }).click()

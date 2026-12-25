@@ -24,6 +24,7 @@ from app.servicos.erros import NaoEncontrado, SemPermissao
 from app.servicos.google import ServicoDoGoogle
 from app.servicos.importacao import ServicoDeImportacao
 from app.servicos.operacao import ServicoDeOperacao
+from app.servicos.plano import ServicoDePlano
 from app.servicos.relatorios import ServicoDeRelatorios
 from app.servicos.robos import ProtecaoContraRobos
 from app.servicos.sessao import Origem, ServicoDeSessao
@@ -88,6 +89,10 @@ def obter_servico_de_importacao(banco: Banco, request: Request) -> ServicoDeImpo
     )
 
 
+def obter_servico_de_plano(banco: Banco) -> ServicoDePlano:
+    return ServicoDePlano(RepositorioDeEscalas(banco), RepositorioDeBercos(banco))
+
+
 def obter_servico_de_bercos(banco: Banco) -> ServicoDeBercos:
     return ServicoDeBercos(RepositorioDeBercos(banco), RepositorioDeEscalas(banco))
 
@@ -95,6 +100,7 @@ def obter_servico_de_bercos(banco: Banco) -> ServicoDeBercos:
 Portos = Annotated[RepositorioDePortos, Depends(obter_portos)]
 Operacao = Annotated[ServicoDeOperacao, Depends(obter_servico_de_operacao)]
 Importacoes = Annotated[ServicoDeImportacao, Depends(obter_servico_de_importacao)]
+Planos = Annotated[ServicoDePlano, Depends(obter_servico_de_plano)]
 Bercos = Annotated[ServicoDeBercos, Depends(obter_servico_de_bercos)]
 Sessoes = Annotated[ServicoDeSessao, Depends(obter_servico_de_sessao)]
 Usuarios = Annotated[ServicoDeUsuarios, Depends(obter_servico_de_usuarios)]

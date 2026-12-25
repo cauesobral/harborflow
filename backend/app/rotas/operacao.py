@@ -3,13 +3,15 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, status
 
-from app.dependencias import Operacao, PortoPermitido, UsuarioAtual
+from app.dependencias import Operacao, Planos, PortoPermitido, UsuarioAtual
+from app.dominio.demurrage import Contrato
 from app.dominio.escala import SituacaoDaEscala
 from app.dominio.movimentacao import Evento
 from app.dominio.politicas import NomeDaPolitica
 from app.esquemas.comum import IdRecebido, Limite, Pagina
 from app.esquemas.operacao import (
     AtracacaoEntrada,
+    ConsultaDaSimulacao,
     ConsultaDoHistorico,
     CorrecaoEntrada,
     EscalaAlteracao,
@@ -22,8 +24,10 @@ from app.esquemas.operacao import (
     OpcoesDoHistorico,
     PainelSaida,
     PlanoSaida,
+    SimulacaoSaida,
 )
 from app.repositorios.escalas import FiltroDoHistorico
+from app.servicos.plano import PedidoDeSimulacao
 
 rotas = APIRouter(prefix="/portos/{porto_id}", tags=["operação"])
 
@@ -35,9 +39,25 @@ def ver_painel(porto: PortoPermitido, operacao: Operacao) -> Any:
 
 
 @rotas.get("/plano", response_model=PlanoSaida)
-def ver_plano(porto: PortoPermitido, operacao: Operacao) -> Any:
+def ver_plano(porto: PortoPermitido, planos: Planos) -> Any:
     """Previsão de quem ocupa cada berço, pela ordem da fila e pelo tempo estimado de operação."""
-    return operacao.plano(porto, datetime.now(UTC))
+    return planos.ver(porto, datetime.now(UTC))
+
+
+@rotas.get("/plano/simulacao", response_model=SimulacaoSaida)
+def simular_atraso(
+    porto: PortoPermitido, planos: Planos, consulta: Annotated[ConsultaDaSimulacao, Query()]
+) -> Any:
+    """O que muda no plano se um navio atrasar, sem gravar nada.
+
+    Compara manter os berços e a ordem atuais com mudar só os navios prejudicados. Responde 409
+    se o navio já saiu ou se nenhum berço em uso o comporta.
+    """
+    contrato = None
+    if consulta.estadia_h is not None and consulta.demurrage_por_dia is not None:
+        contrato = Contrato(consulta.estadia_h, consulta.demurrage_por_dia)
+    pedido = PedidoDeSimulacao(consulta.escala_id, consulta.atraso_h, contrato)
+    return planos.simular(porto, pedido, datetime.now(UTC))
 
 
 @rotas.get("/fila", response_model=list[EscalaNaFila])

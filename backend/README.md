@@ -123,6 +123,7 @@ As rotas ficam em `/api/v1/portos/{porto_id}`. O operador só acessa o próprio 
 | --- | --- |
 | `GET /painel` | Clima, maré, navios esperados, fila, berços e próxima atracação sugerida |
 | `GET /plano` | Previsão de quem ocupa cada berço e quando |
+| `GET /plano/simulacao?escala_id=&atraso_h=` | O que muda se um navio atrasar, sem gravar nada; com `estadia_h` e `demurrage_por_dia`, estima o custo |
 | `GET /fila?politica=` | Prévia da fila com outra política |
 | `GET`, `POST /escalas`, `PATCH /escalas/{id}` | Consultar, incluir, alterar e cancelar navios que ainda não atracaram |
 | `POST /importacao` | Buscar os navios anunciados pelo porto, no máximo uma vez por hora |
@@ -144,6 +145,10 @@ A fila segue o tipo de atracação (imediata, preferencial, prioritária e seque
 Cada berço pode ter uma produtividade mínima por carga (a prancha). A API informa até quando a operação precisa terminar para cumpri-la e avisa quando ela fica abaixo. As paradas por chuva, vento ou infraestrutura do porto adiam o prazo; as outras, não.
 
 O plano de berços dá a cada navio, na ordem da fila, o berço que o atende mais cedo, com o tempo estimado de operação e 2 horas entre um navio e outro. Ele não prevê vento, chuva nem maré.
+
+A simulação de atraso compara duas reações. Na primeira, cada navio espera no berço e na ordem em que já estava. Na segunda, a API procura até cinco mudanças de ordem ou de berço, só entre os navios prejudicados, e descarta as que façam qualquer outro sair mais tarde do que na primeira. É uma busca local: a cada passo, fica a mudança que mais reduz o custo e, depois, as horas de atraso. Não garante o ótimo, mas a sugestão mexe em poucos navios.
+
+A demurrage segue as [definições da BIMCO](https://www.trans-lex.org/803720/): o que passa da estadia combinada custa o valor por dia do contrato, em proporção. O prazo e o valor vêm de quem simula, porque dependem do contrato. A conta usa horas corridas da chegada à saída e deixa de fora os porta-contêineres, que fazem linha regular.
 
 O número de rebocadores sugerido segue a tabela de Paranaguá por arqueação bruta, usada como referência nos outros portos.
 

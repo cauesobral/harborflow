@@ -8,6 +8,13 @@ const VARIANTES = {
 
 const TAMANHOS = { normal: 'min-h-11 px-5', pequeno: 'min-h-9 px-3 text-sm' }
 
+/** Também veste os links que têm papel de botão. */
+export const estiloDeBotao = (
+  variante: keyof typeof VARIANTES = 'principal',
+  tamanho: keyof typeof TAMANHOS = 'normal',
+) =>
+  `inline-flex items-center justify-center rounded-md py-1.5 font-semibold disabled:opacity-50 ${VARIANTES[variante]} ${TAMANHOS[tamanho]}`
+
 type Props = ComponentProps<'button'> & {
   variante?: keyof typeof VARIANTES
   tamanho?: keyof typeof TAMANHOS
@@ -28,7 +35,7 @@ export function Botao({
       type={type}
       disabled={disabled || ocupado}
       aria-busy={ocupado}
-      className={`rounded-md py-1.5 font-semibold disabled:opacity-50 ${VARIANTES[variante]} ${TAMANHOS[tamanho]} ${className}`}
+      className={`${estiloDeBotao(variante, tamanho)} ${className}`}
       {...resto}
     />
   )

@@ -351,6 +351,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portos/{porto_id}/plano/simulacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simular Atraso
+         * @description O que muda no plano se um navio atrasar, sem gravar nada.
+         *
+         *     Compara manter os berços e a ordem atuais com mudar só os navios prejudicados. Responde 409
+         *     se o navio já saiu ou se nenhum berço em uso o comporta.
+         */
+        get: operations["simular_atraso_api_v1_portos__porto_id__plano_simulacao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portos/{porto_id}/fila": {
         parameters: {
             query?: never;
@@ -883,6 +906,27 @@ export interface components {
             /** Volume */
             volume: number;
         };
+        /** CenarioSaida */
+        CenarioSaida: {
+            /**
+             * Outros Atrasados
+             * @description Navios que o atraso arrasta, sem contar o próprio
+             */
+            outros_atrasados: number;
+            /**
+             * Atraso Total H
+             * @description Soma de todos os navios
+             */
+            atraso_total_h: number;
+            /** Demurrage */
+            demurrage: number | null;
+            plano: components["schemas"]["PlanoSaida"];
+            /**
+             * Impactos
+             * @description Só os navios que mudam de hora ou de berço
+             */
+            impactos: components["schemas"]["ImpactoSaida"][];
+        };
         /** ClimaSaida */
         ClimaSaida: {
             /** Vento Ms */
@@ -1261,6 +1305,37 @@ export interface components {
             /** Escalas */
             escalas: components["schemas"]["EscalaSaida"][];
         };
+        /** ImpactoSaida */
+        ImpactoSaida: {
+            /** Escala Id */
+            escala_id: string;
+            /** Navio */
+            navio: string;
+            /** Berco Antes */
+            berco_antes: string;
+            /** Berco Depois */
+            berco_depois: string;
+            /**
+             * Entrada Antes
+             * Format: date-time
+             */
+            entrada_antes: string;
+            /**
+             * Entrada Depois
+             * Format: date-time
+             */
+            entrada_depois: string;
+            /**
+             * Atraso H
+             * @description Na saída; negativo para quem sai mais cedo
+             */
+            atraso_h: number;
+            /**
+             * Demurrage
+             * @description Custo a mais; nulo sem contrato ou em porta-contêineres, que não têm estadia
+             */
+            demurrage: number | null;
+        };
         /** ImportacaoSaida */
         ImportacaoSaida: {
             /**
@@ -1635,6 +1710,18 @@ export interface components {
              * @enum {string}
              */
             banco: "ok" | "indisponivel";
+        };
+        /** SimulacaoSaida */
+        SimulacaoSaida: {
+            /**
+             * Nova Chegada
+             * @description Só para o navio que ainda não chegou
+             */
+            nova_chegada: string | null;
+            /** @description Cada navio no berço e na ordem em que já estava */
+            mantido: components["schemas"]["CenarioSaida"];
+            /** @description Nulo quando mudar a ordem ou os berços não melhora */
+            ajustado: components["schemas"]["CenarioSaida"] | null;
         };
         /**
          * SituacaoDaEscala
@@ -2441,6 +2528,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanoSaida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simular_atraso_api_v1_portos__porto_id__plano_simulacao_get: {
+        parameters: {
+            query: {
+                escala_id: string;
+                atraso_h: number;
+                /** @description Tempo combinado, contado da chegada à saída do navio */
+                estadia_h?: number | null;
+                /** @description Na moeda do contrato */
+                demurrage_por_dia?: number | null;
+            };
+            header?: never;
+            path: {
+                porto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoSaida"];
                 };
             };
             /** @description Validation Error */

@@ -12,7 +12,6 @@ from app.dominio.berco import Berco
 from app.dominio.escala import Anuente, Escala, SituacaoDaEscala
 from app.dominio.manobra import manobra_minima
 from app.dominio.movimentacao import Evento, HorarioInvalido
-from app.dominio.plano import Ocupacao, planejar
 from app.dominio.politicas import POLITICAS, NomeDaPolitica
 from app.dominio.risco import CondicoesDoPorto, Fonte
 from app.repositorios.bercos import RepositorioDeBercos
@@ -26,7 +25,6 @@ from app.servicos.conversao import (
     para_condicoes,
     para_escala,
     para_linha_do_tempo,
-    para_operacoes,
 )
 from app.servicos.erros import Conflito, DadosInvalidos, NaoEncontrado
 from app.servicos.previsao import ServicoDePrevisao
@@ -254,55 +252,6 @@ class ServicoDeOperacao:
         self._conferir_ocupacao(documento["_id"], atracacao)
         return atracacao
 
-    def plano(self, porto: Documento, agora: datetime) -> dict[str, Any]:
-        """Previsão de uso dos berços: quem está atracado, a fila e os navios esperados."""
-        porto_id = porto["_id"]
-        atracadas = self._escalas.atracadas_por_berco(porto_id)
-        documentos = self._bercos.listar(porto_id)
-        bercos = {berco.id: berco for berco in _para_bercos(documentos, atracadas)}
-        ocupadas = [
-            Ocupacao(
-                escala=para_escala(documento),
-                berco=bercos[str(berco_id)],
-                inicio=documento["atracacao"]["inicio"],
-                fim=_saida_prevista(documento, agora),
-            )
-            for berco_id, documento in atracadas.items()
-        ]
-        politica = POLITICAS[NomeDaPolitica(porto["politica_padrao"])]
-        fila = map(para_escala, self._escalas.listar(porto_id, SituacaoDaEscala.NA_FILA))
-        esperadas = map(para_escala, self._escalas.listar(porto_id, SituacaoDaEscala.ESPERADA))
-        plano = planejar(
-            [*politica.ordenar(fila), *esperadas],
-            list(bercos.values()),
-            {ocupacao.berco.id: ocupacao.fim for ocupacao in ocupadas},
-            agora,
-        )
-        ocupacoes = ocupadas + plano.ocupacoes
-        return {
-            "calculado_em": agora,
-            "bercos": [
-                {
-                    "id": berco.id,
-                    "identificador": berco.identificador,
-                    "em_manutencao": berco.em_manutencao,
-                    "ocupacoes": [
-                        {
-                            "escala_id": ocupacao.escala.id,
-                            "navio": ocupacao.escala.navio.nome,
-                            "inicio": ocupacao.inicio,
-                            "fim": ocupacao.fim,
-                            "atracado": ocupacao in ocupadas,
-                        }
-                        for ocupacao in ocupacoes
-                        if ocupacao.berco.id == berco.id
-                    ],
-                }
-                for berco in bercos.values()
-            ],
-            "sem_berco": [escala.navio.nome for escala in plano.sem_berco],
-        }
-
     def fila(self, porto: Documento, politica: NomeDaPolitica, agora: datetime) -> list[Documento]:
         """Fila na ordem da política, com o risco e o tempo estimado de cada navio."""
         porto_id = porto["_id"]
@@ -451,14 +400,6 @@ def _aplicar(documento: Documento, campos: Documento) -> Documento:
             alvo = alvo[int(parte) if isinstance(alvo, list) else parte]
         alvo[ultimo] = valor
     return copia
-
-
-def _saida_prevista(escala: Documento, agora: datetime) -> datetime:
-    """Desconta do tempo estimado o que já foi trabalhado."""
-    if escala["atracacao"].get("operacao_fim"):
-        return agora
-    trabalhadas = sum(operacao.horas(agora) for operacao in para_operacoes(escala))
-    return agora + timedelta(hours=max(para_escala(escala).tempo_estimado_h - trabalhadas, 0))
 
 
 def _registro(

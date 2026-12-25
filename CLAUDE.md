@@ -131,6 +131,8 @@ Fluxo de risco: `App.carregar_clima` busca clima e maré, `_aplicar_cfg_eventos`
 - `movimentacao.py`: os eventos da escala (chegada, perda da vez, atracação, mudança de berço, início, parada, retomada e fim da operação, saída), a ordem entre eles e os tempos medidos pela ANTAQ. O tempo nunca avança sozinho: o controlador registra a hora real, e horário futuro ou fora de ordem é recusado.
 - `operacao.py`: paradas e produtividade. Só chuva, vento e infraestrutura do porto (`EXCLUDENTES`) saem da conta. A prancha mínima é copiada do berço para a atracação, para que o cadastro não altere o histórico.
 - `plano.py`: distribui a fila e os navios esperados pelos berços; é uma previsão, nunca é gravada.
+- `simulacao.py`: o efeito do atraso de um navio, também nunca gravado. O ajuste sugerido só move quem o atraso prejudica, em até cinco passos, e não pode fazer outro navio sair depois do que sairia sem ajuste. Refazer o plano inteiro foi descartado: trocava até 15 navios de berço.
+- `demurrage.py`: estadia e valor por dia são do contrato, informados em cada simulação e não gravados. Nunca mostre um valor padrão como se fosse real. Porta-contêineres não têm estadia.
 - `manobra.py`: mínimo de práticos (obrigatório) e de rebocadores (só referência).
 - `TipoCarga` segue os quatro perfis da ANTAQ. Os nomes antigos (`GRANEL`, `PETROLEO`) ainda são lidos, por `_missing_`.
 
@@ -276,5 +278,11 @@ Pedido seguinte de Cauê (F5), em duas partes:
 F7, entrar com o Google: ~~API e site~~ concluídos; falta criar o ID do cliente e ligar em produção (`docs/publicacao.md`, seção 7).
 
 Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Concluída; falta atualizar o banco de produção.
+
+Aprovados por Cauê a partir das reclamações do setor sobre esses sistemas:
+
+1. ~~F9: simulador de atrasos, em `/plano/simulacao`.~~ Concluído. É um `GET`, para que o visitante e o perfil de consulta possam usar.
+2. F10: alertas no sino (conflito de berço, calado, mudança na chegada).
+3. F11: monitoramento, com página de status, Grafana e Prometheus.
 
 Ao concluir uma etapa ou mudar uma decisão, atualize este arquivo no mesmo commit.

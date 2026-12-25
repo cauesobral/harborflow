@@ -51,6 +51,7 @@ As regras seguem as dos portos brasileiros:
 - o navio só atraca com as anuências dos seis órgãos, calado compatível e vento dentro do limite do porto;
 - a operação tem paradas, produtividade mínima e mudança de berço;
 - o plano de berços prevê quem ocupa cada berço nos próximos dias;
+- o simulador de atrasos mostra quais navios um atraso arrasta, sugere outra ordem ou outro berço e estima a demurrage, sem alterar nada. O visitante também pode usá-lo;
 - o histórico tem filtros combinados e gera planilhas por período, processadas em uma fila do RabbitMQ.
 
 Para rodar na sua máquina e operar o porto, basta o Docker. Na raiz do repositório:

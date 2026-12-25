@@ -22,6 +22,19 @@ export const horas = (valor: number) => (valor < 1 ? 'menos de 1 h' : `${inteiro
 export const duracao = (valor: number | null) =>
   valor === null ? 'Sem registro' : `${uma.format(valor)} h`
 
+const comSinal = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+})
+const dolar = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+})
+export const diferenca = (valor: number) => `${comSinal.format(valor)} h`
+export const diferencaEmDolares = (valor: number) => dolar.format(valor)
+
 /** Valor de um campo `datetime-local`, no fuso de quem usa. */
 export function paraCampo(data: Date): string {
   const local = new Date(data.getTime() - data.getTimezoneOffset() * 60_000)

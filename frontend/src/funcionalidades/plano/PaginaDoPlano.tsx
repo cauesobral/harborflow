@@ -1,23 +1,26 @@
-import { useQuery } from '@tanstack/react-query'
-import { api, ler, type Plano } from '@/api/cliente'
-import { chaveDoPorto, usePorto } from '@/app/porto'
+import { Link } from 'react-router'
+import type { Plano } from '@/api/cliente'
+import { usePorto } from '@/app/porto'
+import { estiloDeBotao } from '@/componentes/Botao'
 import { Consulta, Vazio } from '@/componentes/Estados'
 import { momento } from '@/componentes/formatos'
 import { Pagina } from '@/componentes/Pagina'
 import { Tabela } from '@/componentes/Tabela'
+import { usePlano } from './consultas'
 import { LinhaDoTempo } from './LinhaDoTempo'
 
 export function PaginaDoPlano() {
   const { porto } = usePorto()
-  const plano = useQuery({
-    queryKey: [...chaveDoPorto(porto.id), 'plano'],
-    queryFn: () =>
-      ler(api.GET('/api/v1/portos/{porto_id}/plano', { params: { path: { porto_id: porto.id } } })),
-  })
+  const plano = usePlano(porto.id)
   return (
     <Pagina
       titulo="Plano de berços"
       descricao="Previsão de quem ocupa cada berço, pela ordem da fila e pelo tempo estimado de operação. Não conta com vento, chuva, maré nem anuências pendentes."
+      acao={
+        <Link to="simulacao" className={estiloDeBotao()}>
+          Simular atraso
+        </Link>
+      }
     >
       <Consulta consulta={plano}>{(dados) => <Previsao plano={dados} />}</Consulta>
     </Pagina>

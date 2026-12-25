@@ -16,6 +16,7 @@ import { PaginaDeLogin } from '@/funcionalidades/sessao/PaginaDeLogin'
 import { PaginaDeNovaSenha } from '@/funcionalidades/sessao/PaginaDeNovaSenha'
 import { PaginaDeRecuperacao } from '@/funcionalidades/sessao/PaginaDeRecuperacao'
 import { useSessao } from '@/funcionalidades/sessao/sessao'
+import { PaginaDeSimulacao } from '@/funcionalidades/simulacao/PaginaDeSimulacao'
 import { Layout } from './Layout'
 import { usePorto, usePortos } from './porto'
 
@@ -43,6 +44,7 @@ function AreaRestrita() {
               <Route path="painel" element={<PaginaDoPainel />} />
               <Route path="movimentacao" element={<PaginaDeMovimentacao />} />
               <Route path="plano" element={<PaginaDoPlano />} />
+              <Route path="plano/simulacao" element={<PaginaDeSimulacao />} />
               <Route path="navios" element={<PaginaDeNavios />} />
               <Route path="politicas" element={<PaginaDePoliticas />} />
               <Route path="historico" element={<PaginaDeHistorico />} />

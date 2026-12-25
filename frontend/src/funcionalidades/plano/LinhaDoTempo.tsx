@@ -8,7 +8,7 @@ const COLUNA_DOS_BERCOS = 72
 const dia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
 
 /** Uma linha por berço. A tabela abaixo dela traz os mesmos dados em texto. */
-export function LinhaDoTempo({ plano }: { plano: Plano }) {
+export function LinhaDoTempo({ plano, destaque }: { plano: Plano; destaque?: string }) {
   const agora = Date.parse(plano.calculado_em)
   const comeco = new Date(agora).setHours(0, 0, 0, 0)
   const fins = plano.bercos.flatMap((berco) => berco.ocupacoes.map((o) => Date.parse(o.fim)))
@@ -22,6 +22,7 @@ export function LinhaDoTempo({ plano }: { plano: Plano }) {
       <p className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-suave">
         <Legenda estilo={ATRACADO} texto="Atracado" />
         <Legenda estilo={PREVISTO} texto="Previsto" />
+        {destaque && <Legenda estilo={`${PREVISTO} ${DESTACADO}`} texto="Navio simulado" />}
         <span className="flex items-center gap-2">
           <span className="h-4 w-0.75 bg-laranja" />
           Agora
@@ -63,7 +64,7 @@ export function LinhaDoTempo({ plano }: { plano: Plano }) {
                   <span
                     key={escala_id}
                     title={`${navio}: de ${momento(inicio)} a ${momento(fim)}`}
-                    className={`absolute inset-y-1.5 truncate rounded-sm px-1.5 text-sm/8 ${atracado ? ATRACADO : PREVISTO}`}
+                    className={`absolute inset-y-1.5 truncate rounded-sm px-1.5 text-sm/8 ${atracado ? ATRACADO : PREVISTO} ${escala_id === destaque ? DESTACADO : ''}`}
                     style={{ left: esquerda, width: Math.max(x(Date.parse(fim)) - esquerda, 4) }}
                   >
                     {navio}
@@ -81,6 +82,7 @@ export function LinhaDoTempo({ plano }: { plano: Plano }) {
 
 const ATRACADO = 'bg-marrom text-white'
 const PREVISTO = 'bg-agua text-tinta ring-1 ring-agua-funda ring-inset'
+const DESTACADO = 'outline-3 outline-laranja'
 
 function Legenda({ estilo, texto }: { estilo: string; texto: string }) {
   return (
