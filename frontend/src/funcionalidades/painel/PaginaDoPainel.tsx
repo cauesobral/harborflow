@@ -30,7 +30,7 @@ function Operacao({ painel }: { painel: Painel }) {
   if (semInformacao) {
     return (
       <>
-        <div className="mx-auto max-w-7xl px-5 pt-8">
+        <div className="px-5 pt-8">
           <EstadoDaImportacao porto={painel.porto} />
         </div>
         <Condicoes painel={painel} />
@@ -47,7 +47,7 @@ function Operacao({ painel }: { painel: Painel }) {
           aoRegistrar={(escala, acao) => setJanela({ escala, acao })}
         />
       )}
-      <div className="mx-auto max-w-7xl px-5 pt-4">
+      <div className="px-5 pt-4">
         <EstadoDaImportacao porto={painel.porto} />
       </div>
       <Condicoes painel={painel} />

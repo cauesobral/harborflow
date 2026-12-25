@@ -27,7 +27,7 @@ export function Fila({ painel, aoAtracar }: Props) {
   const escalaMaxima = Math.max(...calados, mare?.calado_maximo_m ?? 0) * 1.05
 
   return (
-    <section aria-labelledby="titulo-da-fila" className="mx-auto max-w-7xl px-5 pb-12">
+    <section aria-labelledby="titulo-da-fila" className="px-5 pb-12">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 id="titulo-da-fila">{t('fila.titulo', { count: fila.length })}</h2>
         {mare && fila.length > 0 && (

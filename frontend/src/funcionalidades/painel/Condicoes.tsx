@@ -23,7 +23,7 @@ export function Condicoes({ painel }: { painel: Painel }) {
     .sort((a, b) => a.localeCompare(b))
 
   return (
-    <section aria-label={t('condicoes.titulo')} className="mx-auto max-w-7xl px-5 py-6">
+    <section aria-label={t('condicoes.titulo')} className="px-5 py-6">
       <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
         <Medida
           nome={t('condicoes.mare')}

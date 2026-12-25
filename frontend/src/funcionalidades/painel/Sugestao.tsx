@@ -15,7 +15,7 @@ export function Sugestao({ painel, sugerido, aoAtracar }: Props) {
   const { sugestao } = painel
   return (
     <section aria-labelledby="titulo-da-sugestao" className="bg-creme">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 py-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 px-5 py-6">
         <div>
           <h1 id="titulo-da-sugestao">
             {sugestao
