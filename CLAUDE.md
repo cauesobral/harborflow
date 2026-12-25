@@ -269,8 +269,12 @@ Vite, React Query, React Router, React Hook Form com Zod e Tailwind. As pastas s
 
 ### Idiomas
 
-- Português (padrão), inglês e chinês simplificado. O site não adivinha pelo navegador; a escolha fica no `localStorage`, em `idioma`.
-- Texto de tela nunca fica no componente: entra nos três JSON de `src/idiomas/` e é lido por `t()` ou `<Trans>`. Chame `t` só dentro de funções, nunca em constante de módulo.
+- Português (padrão), inglês, espanhol, chinês simplificado e árabe. O site não adivinha pelo navegador; a escolha fica no `localStorage`, em `idioma`.
+- Texto de tela nunca fica no componente: entra nos cinco JSON de `src/idiomas/` e é lido por `t()` ou `<Trans>`. Chame `t` só dentro de funções, nunca em constante de módulo.
+- Decisão de Cauê: cada tradução fica no próprio arquivo, no site e em `backend/app/mensagens/`.
+- Em árabe, a página inteira se inverte (`dir="rtl"` no `<html>`). Use as classes lógicas do Tailwind (`ms-`, `ps-`, `start-`, `text-start`, `border-s`) e `insetInlineStart`, nunca esquerda e direita. Os navios do cais são desenhados do mesmo jeito nas duas direções.
+- Unidades e a vírgula entre itens também são textos (`formatos.metros`, `geral.virgula`).
+- As bandeiras do espanhol e do árabe são a da Espanha e a dos Emirados Árabes Unidos.
 - Trocar o idioma remonta as telas (`key` em `App.tsx`), para nada continuar no idioma anterior.
 - Os erros da API saem no idioma do `Accept-Language`, que o site envia. A mensagem em português é a chave: use `ErroDeNegocio('... {navio}', navio=...)`, sem f-string, e inclua a tradução em `backend/app/mensagens/`. `tests/test_mensagens.py` confere.
 - Decisão de Cauê: a bandeira fica à direita do perfil no cabeçalho e, no login, embaixo de tudo, centralizada.

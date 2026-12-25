@@ -1,11 +1,14 @@
 import { screen } from '@testing-library/react'
+import { t } from 'i18next'
 import { HttpResponse, http } from 'msw'
 import { afterEach, expect, test } from 'vitest'
 import { dia, diferenca, horas, momento, volume } from '@/componentes/formatos'
 import { abrir } from '@/testes/abrir'
 import { API, servidor } from '@/testes/servidor'
 import { retomarIdioma, usarIdioma } from '.'
+import arabe from './ar.json'
 import ingles from './en.json'
+import espanhol from './es.json'
 import portugues from './pt-BR.json'
 import chines from './zh-CN.json'
 
@@ -22,17 +25,47 @@ const planos = (textos: Textos, inicio = ''): [string, string][] =>
 /** O que a tradução não pode perder: os valores e as marcas de negrito e de links. */
 const marcas = (texto: string) => (texto.match(/\{\{\w+\}\}|<\/?\w+>/g) ?? []).sort()
 
+/** As formas do plural que o português usa nos labels e as que a tradução precisa ter. */
+const PLURAL = /_(zero|one|two|few|many|other)$/
+const FORMAS = {
+  en: ['one', 'other'],
+  es: ['one', 'other'],
+  'zh-CN': ['other'],
+  ar: ['zero', 'one', 'two', 'few', 'many', 'other'],
+}
+
+function esperados(formas: string[]): Map<string, string> {
+  const originais = new Map(planos(portugues))
+  const plurais = [...originais.keys()]
+    .filter((chave) => chave.endsWith('_other'))
+    .map((chave) => chave.replace(PLURAL, ''))
+  const labels = new Map(
+    [...originais].filter(
+      ([chave]) => !plurais.includes(chave.replace(PLURAL, '')) || chave.endsWith('_zero'),
+    ),
+  )
+  for (const chave of plurais) {
+    for (const forma of formas) {
+      labels.set(`${chave}_${forma}`, originais.get(`${chave}_other`) ?? '')
+    }
+  }
+  return labels
+}
+
 test.each([
-  ['inglês', ingles, ''],
-  // O chinês não distingue singular e plural
-  ['chinês', chines, '_one'],
-] as const)('%s tem os mesmos labels do português', (_, traduzidos, ausentes) => {
-  const originais = planos(portugues).filter(([chave]) => !ausentes || !chave.endsWith(ausentes))
+  ['en', ingles],
+  ['es', espanhol],
+  ['zh-CN', chines],
+  ['ar', arabe],
+] as const)('%s tem os mesmos labels do português', (idioma, traduzidos) => {
+  const originais = esperados(FORMAS[idioma])
   const traducao = new Map(planos(traduzidos))
-  expect([...traducao.keys()].sort()).toEqual(originais.map(([chave]) => chave).sort())
+  expect([...traducao.keys()].sort()).toEqual([...originais.keys()].sort())
   for (const [chave, original] of originais) {
     const texto = traducao.get(chave) ?? ''
     expect(texto, chave).not.toBe('')
+    // "Nenhum", "um" e "dois" podem dispensar o número: em árabe, são a própria palavra
+    if (/_(zero|one|two)$/.test(chave)) continue
     expect(marcas(texto), chave).toEqual(marcas(original))
   }
 })
@@ -110,6 +143,42 @@ test('datas, números e unidades seguem o idioma', async () => {
     '+1.5 小时',
     '2026/12/24',
   ])
+  await usarIdioma('es')
+  expect(exemplos()).toEqual([
+    '24/12/26',
+    '4000 unidades (estimado)',
+    'menos de 1 h',
+    '+1,5 h',
+    '24/12/26, ',
+  ])
+  await usarIdioma('ar')
+  // Sem as marcas invisíveis que o árabe põe para manter a ordem dos números
+  expect(exemplos().map((texto) => texto.replace(/[\u200e\u200f\u2066\u2069]/g, ''))).toEqual([
+    '24/12/2026',
+    '4,000 وحدة (تقديري)',
+    'أقل من ساعة',
+    '+1.5 س',
+    expect.stringContaining('24/12/'),
+  ])
+})
+
+test('em árabe, a página se inverte e o plural tem seis formas', async () => {
+  const usuario = abrir('/portos/santos/painel')
+  await usuario.click(await screen.findByRole('button', { name: 'Idioma: Português' }))
+  await usuario.click(screen.getByRole('button', { name: 'العربية' }))
+  expect(await screen.findByRole('link', { name: 'السفن' })).toBeVisible()
+  expect(document.documentElement).toHaveAttribute('dir', 'rtl')
+  expect([0, 1, 2, 3, 11, 100].map((count) => t('fila.titulo', { count }))).toEqual([
+    'لا توجد سفن في الانتظار',
+    'سفينة واحدة في الانتظار',
+    'سفينتان في الانتظار',
+    '3 سفن في الانتظار',
+    '11 سفينة في الانتظار',
+    '100 سفينة في الانتظار',
+  ])
+
+  await usarIdioma('es')
+  expect(document.documentElement).toHaveAttribute('dir', 'ltr')
 })
 
 test('um idioma guardado que não existe mais é ignorado', async () => {

@@ -7,7 +7,7 @@ import { Bandeira } from './Bandeira'
 
 const LUGARES = {
   /** No canto do cabeçalho: só a bandeira, e a lista abre para baixo. */
-  cabecalho: { raiz: '', lista: 'top-full right-0 mt-1' },
+  cabecalho: { raiz: '', lista: 'top-full end-0 mt-1' },
   /** No fim de uma página: com o nome do idioma, e a lista abre para cima. */
   rodape: { raiz: 'justify-self-center', lista: 'bottom-full left-1/2 mb-1 -translate-x-1/2' },
 }
@@ -67,7 +67,7 @@ export function SeletorDeIdioma({ lugar }: { lugar: keyof typeof LUGARES }) {
                 lang={idioma}
                 aria-current={idioma === atual ? 'true' : undefined}
                 onClick={() => escolher(idioma)}
-                className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left font-medium hover:bg-creme aria-[current=true]:bg-creme"
+                className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-start font-medium hover:bg-creme aria-[current=true]:bg-creme"
               >
                 <Bandeira idioma={idioma} />
                 {IDIOMAS[idioma].nome}

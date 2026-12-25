@@ -13,7 +13,7 @@ import { DialogoDaFoto } from './DialogoDaFoto'
 import { DialogoDeExclusao } from './DialogoDeExclusao'
 
 const ITEM =
-  'flex min-h-11 w-full items-center rounded-md px-3 text-left font-medium hover:bg-creme disabled:opacity-50'
+  'flex min-h-11 w-full items-center rounded-md px-3 text-start font-medium hover:bg-creme disabled:opacity-50'
 
 /** Aberto ao clicar na imagem ou no nome de quem está conectado. */
 export function MenuDaConta({ conta }: { conta: Conta }) {
@@ -59,7 +59,7 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
         <section
           id={id}
           aria-label={t('conta.opcoes')}
-          className="fixed inset-x-4 z-20 mt-1 rounded-md border border-linha bg-white p-2 text-tinta shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:w-72"
+          className="fixed inset-x-4 z-20 mt-1 rounded-md border border-linha bg-white p-2 text-tinta shadow-lg sm:absolute sm:inset-x-auto sm:end-0 sm:w-72"
         >
           <div className="mb-1 border-linha border-b px-3 pt-1 pb-2">
             <p className="break-words font-semibold">{conta.nome_usuario}</p>
@@ -106,7 +106,7 @@ export function MenuDaConta({ conta }: { conta: Conta }) {
       {janela && conta.perfil === 'VISITANTE' && (
         <Dialogo titulo={t('conta.contaDaDemonstracao')} aoFechar={fecharJanela}>
           <ContaDaDemonstracao />
-          <Botao variante="secundario" className="mt-4 ml-3" onClick={fecharJanela}>
+          <Botao variante="secundario" className="mt-4 ms-3" onClick={fecharJanela}>
             {t('geral.voltar')}
           </Botao>
         </Dialogo>

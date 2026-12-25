@@ -34,7 +34,7 @@ export function TelaDeAcesso({
           <Link to="/privacidade" className={ESTILO_DO_LINK}>
             {t('privacidade.titulo')}
           </Link>{' '}
-          <Link to="/status" className={`ml-2 ${ESTILO_DO_LINK}`}>
+          <Link to="/status" className={`ms-2 ${ESTILO_DO_LINK}`}>
             {t('acesso.status')}
           </Link>
         </p>

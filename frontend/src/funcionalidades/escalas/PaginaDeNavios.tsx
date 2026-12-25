@@ -166,7 +166,7 @@ function oQueFalta({ navio, calado_m, a_completar, anuencias }: Escala): string 
     a_completar && navio.comprimento_m === null && t('navios.comprimento'),
     pendentes > 0 && t('navios.faltamAnuencias', { total: pendentes, todas: ANUENTES.length }),
   ].filter(Boolean)
-  return faltas.join(', ') || t('navios.nada')
+  return faltas.join(t('geral.virgula')) || t('navios.nada')
 }
 
 function navio({ navio, tipo_de_atracacao }: Escala): ReactNode {
@@ -199,7 +199,7 @@ function calado({ calado_m, anuncio }: Escala): ReactNode {
 const descrever = (
   { tipo, volume: total }: Pick<Escala['carga'], 'tipo' | 'volume'>,
   estimado: boolean,
-) => `${nomeDaCarga(tipo)}, ${volume(total, tipo, estimado)}`
+) => `${nomeDaCarga(tipo)}${t('geral.virgula')}${volume(total, tipo, estimado)}`
 
 function carga({ carga, volume_estimado, anuncio }: Escala): ReactNode {
   const informada = anuncio?.diferencas.carga

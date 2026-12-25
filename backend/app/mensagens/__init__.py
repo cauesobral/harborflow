@@ -9,10 +9,17 @@ from typing import Annotated
 
 from fastapi import Depends, Header
 
+from app.mensagens.arabe import ARABE
 from app.mensagens.chines import CHINES
+from app.mensagens.espanhol import ESPANHOL
 from app.mensagens.ingles import INGLES
 
-TRADUCOES: dict[str, Mapping[str, str]] = {"en": INGLES, "zh": CHINES}
+TRADUCOES: dict[str, Mapping[str, str]] = {
+    "en": INGLES,
+    "es": ESPANHOL,
+    "zh": CHINES,
+    "ar": ARABE,
+}
 
 
 def idioma_pedido(aceitos: str | None) -> str | None:

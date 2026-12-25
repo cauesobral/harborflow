@@ -33,7 +33,8 @@
     "idioma": "Idioma: {{nome}}",
     "idiomas": "Idiomas",
     "acoes": "Ações",
-    "detalhesDe": "Detalhes: {{nome}}"
+    "detalhesDe": "Detalhes: {{nome}}",
+    "virgula": ", "
   },
   "cargas": {
     "CONTEINERES": "Contêineres",
@@ -158,7 +159,11 @@
     "horas": "{{valor}} h",
     "semRegistro": "Sem registro",
     "estimado": "{{valor}} (estimado)",
-    "berco": "berço {{nome}}"
+    "berco": "berço {{nome}}",
+    "metros": "{{valor}} m",
+    "metrosPorSegundo": "{{valor}} m/s",
+    "milimetros": "{{valor}} mm",
+    "toneladas": "{{valor}} t"
   },
   "validacao": {
     "numero": "Informe um número.",

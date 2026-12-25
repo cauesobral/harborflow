@@ -66,7 +66,9 @@ export function Sino({ porto, usuario }: { porto: Porto; usuario: Usuario }) {
         {novos > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-erro px-1 font-semibold text-white text-xs"
+            // Em árabe, o "9+" viraria "+9"
+            dir="ltr"
+            className="absolute top-0.5 end-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-erro px-1 font-semibold text-white text-xs"
           >
             {quantos(novos)}
           </span>
@@ -76,7 +78,7 @@ export function Sino({ porto, usuario }: { porto: Porto; usuario: Usuario }) {
         <section
           id={id}
           aria-label={t('notificacoes.titulo')}
-          className="fixed inset-x-4 z-20 mt-1 max-h-[75vh] overflow-y-auto rounded-md border border-linha bg-white p-4 text-tinta shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:w-104"
+          className="fixed inset-x-4 z-20 mt-1 max-h-[75vh] overflow-y-auto rounded-md border border-linha bg-white p-4 text-tinta shadow-lg sm:absolute sm:inset-x-auto sm:end-0 sm:w-104"
         >
           <h2 className="mb-2 text-xl">{t('notificacoes.alertasDo', { porto: porto.nome })}</h2>
           {alertas.data ? (

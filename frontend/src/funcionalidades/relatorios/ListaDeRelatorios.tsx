@@ -41,7 +41,9 @@ function Item({ relatorio }: { relatorio: Relatorio }) {
         >
           {t('relatorios.baixar', { count: navios ?? 0, total: quantidade(navios ?? 0) })}
           <span className="sr-only">
-            : {porto_nome}, {periodo}
+            : {porto_nome}
+            {t('geral.virgula')}
+            {periodo}
           </span>
         </a>
       )}

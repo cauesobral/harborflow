@@ -103,7 +103,7 @@ function Linha({
         {horas(escala.tempo_estimado_h)}
         <span className="text-sm text-suave"> {t('fila.estimado')}</span>
       </span>
-      <div className="col-start-3 row-start-1 justify-self-end text-right lg:col-start-6 lg:justify-self-start lg:text-left">
+      <div className="col-start-3 row-start-1 justify-self-end text-end lg:col-start-6 lg:justify-self-start lg:text-start">
         {motivo ? (
           <span className={motivo.passageiro ? 'text-suave' : 'font-semibold text-erro'}>
             {motivo.texto}
@@ -144,19 +144,19 @@ function Calado({
   }
   const excede = maximo !== undefined && valor > maximo
   return (
-    <div className="relative col-span-2 col-start-2 h-6 rounded-r-sm bg-agua lg:col-span-1 lg:col-start-auto">
+    <div className="relative col-span-2 col-start-2 h-6 rounded-e-sm bg-agua lg:col-span-1 lg:col-start-auto">
       <div
         className={`h-full ${excede ? 'bg-erro' : 'bg-marrom'}`}
         style={{ width: `${(valor / total) * 100}%` }}
       />
-      <span className="absolute inset-y-0 left-2 font-semibold text-sm/6 text-white">
+      <span className="absolute inset-y-0 start-2 font-semibold text-sm/6 text-white">
         <span className="sr-only">{t('fila.calado')} </span>
         {metros(valor)}
       </span>
       {maximo !== undefined && (
         <div
           className="-inset-y-1 absolute w-0.75 bg-laranja"
-          style={{ left: `${(maximo / total) * 100}%` }}
+          style={{ insetInlineStart: `${(maximo / total) * 100}%` }}
         />
       )}
     </div>

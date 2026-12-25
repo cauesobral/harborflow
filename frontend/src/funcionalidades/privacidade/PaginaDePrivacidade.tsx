@@ -117,5 +117,5 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 function Lista({ children }: { children: ReactNode }) {
-  return <ul className="grid list-disc gap-2 pl-5">{children}</ul>
+  return <ul className="grid list-disc gap-2 ps-5">{children}</ul>
 }

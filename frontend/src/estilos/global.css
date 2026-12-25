@@ -15,8 +15,10 @@
 
   /* A Barlow não tem ideogramas: o chinês usa a fonte de cada sistema, sem baixar nada */
   --font-chines: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC";
-  --font-sans: "Barlow", "Arial", var(--font-chines), sans-serif;
-  --font-titulo: "Barlow Semi Condensed", "Arial Narrow", var(--font-chines), sans-serif;
+  /* Antes da Arial, que também tem letras árabes e passaria na frente */
+  --font-sans: "Barlow", "IBM Plex Sans Arabic", "Arial", var(--font-chines), sans-serif;
+  --font-titulo:
+    "Barlow Semi Condensed", "IBM Plex Sans Arabic", "Arial Narrow", var(--font-chines), sans-serif;
 }
 
 @layer base {

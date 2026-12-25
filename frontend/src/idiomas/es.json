@@ -1,0 +1,802 @@
+{
+  "geral": {
+    "naoInformado": "No informado",
+    "naoInformada": "No informada",
+    "voltar": "Volver",
+    "fechar": "Cerrar",
+    "salvar": "Guardar",
+    "editar": "Editar",
+    "editarItem": "Editar {{nome}}",
+    "atualizado": "{{nome}}: datos actualizados.",
+    "tentarDeNovo": "Intentar de nuevo",
+    "navio": "Buque",
+    "navios": "Buques",
+    "berco": "Muelle",
+    "carga": "Carga",
+    "porto": "Puerto",
+    "chegou": "Llegó",
+    "atracou": "Atracó",
+    "situacao": "Situación",
+    "emManutencao": "En mantenimiento",
+    "livre": "Libre",
+    "motivo": "Motivo",
+    "dataEHora": "Fecha y hora",
+    "diario": "Diario",
+    "diarioDe": "Diario: {{nome}}",
+    "filaVazia": "La cola está vacía.",
+    "unidades": "unidades",
+    "toneladas": "toneladas",
+    "todos": "Todos",
+    "vento": "Viento",
+    "chuva": "Lluvia",
+    "irAoInicio": "HarborFlow, ir al inicio",
+    "idioma": "Idioma: {{nome}}",
+    "idiomas": "Idiomas",
+    "acoes": "Acciones",
+    "detalhesDe": "Detalles: {{nome}}",
+    "virgula": ", "
+  },
+  "cargas": {
+    "CONTEINERES": "Contenedores",
+    "GRANEL_SOLIDO": "Granel sólido",
+    "GRANEL_LIQUIDO": "Granel líquido",
+    "CARGA_GERAL": "Carga general"
+  },
+  "eventos": {
+    "CHEGADA": {
+      "nome": "Llegada",
+      "acao": "Registrar llegada"
+    },
+    "PERDA_DA_VEZ": {
+      "nome": "Pérdida del turno",
+      "acao": "Perdió el turno"
+    },
+    "ATRACACAO": {
+      "nome": "Atraque",
+      "acao": "Atracar"
+    },
+    "MUDANCA_DE_BERCO": {
+      "nome": "Cambio de muelle",
+      "acao": "Cambiar de muelle"
+    },
+    "INICIO_DA_OPERACAO": {
+      "nome": "Inicio de la operación",
+      "acao": "Iniciar operación"
+    },
+    "PARADA": {
+      "nome": "Parada",
+      "acao": "Detener operación"
+    },
+    "RETOMADA": {
+      "nome": "Reanudación",
+      "acao": "Reanudar operación"
+    },
+    "FIM_DA_OPERACAO": {
+      "nome": "Fin de la operación",
+      "acao": "Finalizar operación"
+    },
+    "DESATRACACAO": {
+      "nome": "Salida",
+      "acao": "Registrar salida"
+    }
+  },
+  "motivosDeParada": {
+    "CHUVA": "Lluvia",
+    "VENTO": "Viento",
+    "INFRAESTRUTURA_DO_PORTO": "Infraestructura del puerto",
+    "EQUIPAMENTO": "Equipo de la terminal",
+    "FALTA_DE_CARGA": "Falta de carga",
+    "OUTRO": "Otro motivo"
+  },
+  "tiposDeAtracacao": {
+    "IMEDIATA": "Inmediato",
+    "PREFERENCIAL": "Preferente",
+    "PRIORITARIA": "Prioritario",
+    "SEQUENCIAL": "Secuencial"
+  },
+  "anuentes": {
+    "ANVISA": "Anvisa (sanidad)",
+    "AUTORIDADE_PORTUARIA": "Autoridad Portuaria",
+    "MARINHA": "Marina",
+    "POLICIA_FEDERAL": "Policía Federal",
+    "RECEITA_FEDERAL": "Aduana (Receita Federal)",
+    "VIGIAGRO": "Vigiagro (agricultura)"
+  },
+  "politicas": {
+    "TIPO_DE_ATRACACAO": {
+      "nome": "Tipo de atraque",
+      "descricao": "Inmediato, preferente, prioritario y secuencial. Dentro del mismo tipo, quien llegó antes."
+    },
+    "ORDEM_DE_CHEGADA": {
+      "nome": "Orden de llegada",
+      "descricao": "Quien llegó primero atraca primero, sea cual sea el tipo."
+    },
+    "descricao": "Compare cómo ordena cada política los {{total}} primeros buques ahora. En rojo, los que el viento o la marea impiden atracar.",
+    "emUso": "En uso en este puerto",
+    "impedido": "(impedido)",
+    "usarNome": "Usar esta política: {{nome}}",
+    "trocada": "{{nome}} es ahora la política de {{porto}}.",
+    "usar": "Usar esta política"
+  },
+  "situacoes": {
+    "NA_FILA": "En cola",
+    "ATRACADA": "Atracado",
+    "CONCLUIDA": "Salió",
+    "CANCELADA": "Cancelado"
+  },
+  "perfis": {
+    "OPERADOR": "Operador",
+    "ADMINISTRADOR": "Administrador",
+    "CONSULTA": "Consulta",
+    "VISITANTE": "Visitante"
+  },
+  "erros": {
+    "semConexao": "Sin conexión con el servidor. Compruebe la red e inténtelo de nuevo.",
+    "dadosRecusados": "El servidor rechazó los datos. Revise los campos.",
+    "semResposta": "El servidor no pudo responder. Inténtelo de nuevo en unos instantes.",
+    "nenhumPorto": "No hay puertos registrados."
+  },
+  "menu": {
+    "painel": "Panel",
+    "movimentacao": "Movimientos",
+    "plano": "Plan",
+    "navios": "Buques",
+    "politicas": "Políticas",
+    "historico": "Historial",
+    "bercos": "Muelles",
+    "administracao": "Administración",
+    "principal": "Principal",
+    "soConsulta": "Solo consulta",
+    "irAoPainel": "HarborFlow, ir al panel",
+    "avisos": {
+      "VISITANTE": "Demostración: puede verlo todo, pero no modificar nada.",
+      "CONSULTA": "Su cuenta es solo de consulta. Para operar un puerto, pida a un administrador el perfil de operador."
+    },
+    "abrir": "Menú"
+  },
+  "formatos": {
+    "menosDeUmaHora": "menos de 1 h",
+    "horas": "{{valor}} h",
+    "semRegistro": "Sin registro",
+    "estimado": "{{valor}} (estimado)",
+    "berco": "muelle {{nome}}",
+    "metros": "{{valor}} m",
+    "metrosPorSegundo": "{{valor}} m/s",
+    "milimetros": "{{valor}} mm",
+    "toneladas": "{{valor}} t"
+  },
+  "validacao": {
+    "numero": "Introduzca un número.",
+    "positivo": "Use un valor mayor que cero.",
+    "obrigatorio": "Rellene este campo.",
+    "ate100": "Hasta 100 caracteres.",
+    "email": "Introduzca un correo electrónico válido.",
+    "nomeDeUsuario": "De 3 a 40 letras sin acento, números, puntos, guiones o guiones bajos.",
+    "senhaCurta": "Use al menos 8 caracteres.",
+    "senhaLonga": "Hasta 128 caracteres.",
+    "horario": "Introduzca la fecha y la hora.",
+    "informeSenha": "Introduzca la contraseña.",
+    "senhasDiferentes": "Las contraseñas no coinciden."
+  },
+  "paginacao": {
+    "fim": "No hay más registros.",
+    "paginas": "Páginas",
+    "anterior": "Anterior",
+    "pagina": "Página {{numero}}",
+    "proxima": "Siguiente",
+    "intervalo": "{{primeiro}} a {{ultimo}} de {{total}}"
+  },
+  "selecao": {
+    "buscarEm": "Buscar en {{rotulo}}",
+    "buscar": "Buscar",
+    "nenhuma": "Ninguna opción.",
+    "mais": "{{total}} más. Busque por nombre.",
+    "selecionados_one": "{{count}} seleccionado",
+    "selecionados_other": "{{count}} seleccionados"
+  },
+  "estados": {
+    "carregando": "Cargando…",
+    "desatualizados": "No se pudo actualizar: estos datos pueden estar desactualizados."
+  },
+  "cais": {
+    "titulo": "Frente de atraque",
+    "comMare": "La línea discontinua marca el fondo, a {{fundo}}: canal de {{canal}} más la marea.",
+    "semMare": "Sin previsión de marea. El fondo aparece a la profundidad del canal, {{canal}}.",
+    "semMedidas": "En tono claro, los buques cuya eslora o calado no informa el puerto: su tamaño en el dibujo es solo ilustrativo.",
+    "sugerida": "atraque sugerido",
+    "semCarga": "sin carga que operar",
+    "caladoNaoInformado": "calado no informado",
+    "calado": "calado de {{calado}}",
+    "visao": "Cómo ver los muelles",
+    "desenho": "Dibujo",
+    "grade": "Cuadrícula",
+    "quais": "Qué muelles mostrar",
+    "todos": "Todos los muelles ({{total}})",
+    "livres": "Solo los libres ({{total}})",
+    "nenhumLivre": "Ningún muelle libre ahora.",
+    "visiveis": "Muelles {{primeiro}} a {{ultimo}} de {{total}}",
+    "anteriores": "Muelles anteriores",
+    "proximos": "Muelles siguientes"
+  },
+  "condicoes": {
+    "titulo": "Condiciones del puerto",
+    "atencao": "Atención",
+    "alerta": "Alerta",
+    "mare": "Marea",
+    "notaDaMare": "alerta por debajo de {{limite}}",
+    "maiorCalado": "Mayor calado que pasa",
+    "notaDoCalado": "con {{profundidade}} de profundidad",
+    "notaDoVento": "límite del puerto: {{limite}} m/s",
+    "operacaoParada": "operación detenida: {{cargas}}",
+    "notaDaChuva": "el granel sólido se detiene con {{limite}} mm",
+    "obtidaEm": "Previsión obtenida el {{momento}}.",
+    "fonte": "Datos de <fonte>Open-Meteo</fonte>, solo para demostración.",
+    "naoAvaliado": "No evaluado",
+    "indisponivel": "previsión no disponible"
+  },
+  "sugestao": {
+    "titulo": "Próximo atraque: {{navio}} en {{berco}}",
+    "nenhuma": "Ningún atraque posible ahora",
+    "atracar": "Atracar {{navio}}",
+    "politica": "Política en uso: {{politica}}.",
+    "folga": "Quedan {{folga}} de agua bajo la quilla.",
+    "semMare": "Sin previsión de marea: compruebe la profundidad antes de atracar.",
+    "semClima": "Sin previsión del tiempo: compruebe el viento antes de atracar.",
+    "semBercos": "Este puerto aún no tiene muelles registrados.",
+    "semBercoLivre": "No hay ningún muelle libre: el próximo atraque espera la salida de un buque.",
+    "nenhumServe": "Los buques en cola no caben en los muelles libres, esperan el viento o la marea, o aún les faltan autorizaciones o datos."
+  },
+  "fila": {
+    "titulo_zero": "0 buques en cola",
+    "titulo_one": "{{count}} buque en cola",
+    "titulo_other": "{{count}} buques en cola",
+    "linhaLaranja": "La línea naranja marca el mayor calado que pasa ahora: {{calado}}",
+    "vazia": "Ningún buque espera para atracar.",
+    "soOsPrimeiros": "Mostrar solo los primeros",
+    "inteira": "Mostrar toda la cola",
+    "semComprimento": "Eslora no informada",
+    "destino": ", con destino a {{destino}}",
+    "operacao": "Operación:",
+    "estimado": "(estimado)",
+    "podeAtracar": "Puede atracar",
+    "comAtencao": "Con atención al viento y a la marea",
+    "riscoNaoAvaliado": "Riesgo no evaluado",
+    "semCalado": "Calado no informado",
+    "calado": "Calado:",
+    "faltamMedidas": "Faltan medidas del buque",
+    "semBerco": "Sin muelle compatible",
+    "ventoImpede": "El viento impide atracar",
+    "caladoAlto": "Calado excesivo",
+    "faltaCapacidade": "Falta indicar la capacidad",
+    "anuencias": "{{total}} autorizaciones",
+    "faltaLiberar": "Falta autorización: {{orgaos}}",
+    "esperaBerco": "Espera un muelle"
+  },
+  "atracacao": {
+    "atracou": "{{navio}} atracó en {{berco}}.",
+    "mudou": "{{navio}} cambió a {{berco}}.",
+    "mudar": "Cambiar {{navio}} de muelle",
+    "soCompativeis": "Solo aparecen los muelles libres que aceptan la carga, el calado y la eslora del buque ({{comprimento}}).",
+    "nenhumBerco": "Ningún muelle libre acepta este buque ahora.",
+    "ate": ", hasta {{comprimento}}",
+    "quando": {
+      "ATRACACAO": "Fecha y hora del atraque",
+      "MUDANCA_DE_BERCO": "Fecha y hora del cambio de muelle"
+    },
+    "praticos": "Prácticos",
+    "minimo": "Mínimo para este buque: {{minimo}}.",
+    "rebocadores": "Remolcadores",
+    "semArqueacao": "Introduzca el arqueo bruto del buque para ver la referencia.",
+    "referencia": "Referencia para este buque: {{total}}.",
+    "motivoForaDaOrdem": "Motivo para atracar fuera del orden",
+    "motivoDaMudanca": "Motivo del cambio",
+    "dicaForaDaOrdem": "Hay un buque por delante en la cola que puede usar este muelle ahora. El motivo queda en el diario.",
+    "dicaDaMudanca": "Queda en el diario del buque."
+  },
+  "movimentacao": {
+    "descricao": "Registre cada paso del buque a la hora en que ocurrió, de la llegada a la salida.",
+    "atracados": "Atracados",
+    "nenhumAtracado": "Ningún buque atracado.",
+    "naviosAtracados": "Buques atracados",
+    "operacao": "Operación",
+    "fundeados": "Fondeados",
+    "nenhumFundeado": "Ningún buque espera muelle.",
+    "naviosFundeados": "Buques fondeados",
+    "esperados": "Esperados",
+    "nenhumEsperado": "Ningún buque anunciado. Añada los próximos en Buques.",
+    "naviosEsperados": "Buques esperados",
+    "previsao": "Previsión",
+    "perdeuAVez": "Perdió el turno el {{momento}}",
+    "encerrada": "Finalizada el {{momento}}",
+    "naoIniciada": "No iniciada",
+    "chove": "Llueve: detenga la operación",
+    "abaixoDaMinima": "Por debajo de la productividad mínima",
+    "paradaDesde": "Detenida desde el {{momento}}: {{motivo}}",
+    "desde": "Desde el {{momento}}",
+    "terminarAte": "Terminar antes del {{momento}}",
+    "situacoes": "Situación de los buques"
+  },
+  "diario": {
+    "titulo": "Diario de {{navio}}",
+    "dadosAbertos": "Este buque proviene de los datos abiertos, que no tienen diario. Los horarios están en la lista.",
+    "semHorario": "El puerto aún no ha informado ningún horario de este buque.",
+    "antigo": "Este buque entró en el sistema antes de que existiera el diario.",
+    "correcao": "Corrección: antes era {{momento}}.",
+    "motivo": "Motivo: {{motivo}}",
+    "informadoPeloPorto": "Informado por el puerto, leído el {{momento}}",
+    "registrado": "Registrado el {{momento}}",
+    "corrigir": "Corregir",
+    "corrigirEvento": "Corregir {{evento}}",
+    "abaixo": "Productividad de {{realizada}} por día, por debajo del mínimo de {{minima}}.",
+    "dentro": "Productividad de {{realizada}} por día, dentro del mínimo de {{minima}}.",
+    "corrigirTitulo": "Corregir {{evento}} de {{navio}}",
+    "salvarCorrecao": "Guardar corrección",
+    "corrigido": "Horario corregido.",
+    "dica": "El horario anterior permanece en el diario."
+  },
+  "evento": {
+    "registrado": "{{navio}}: {{evento}} en el registro.",
+    "motivoDaParada": "Motivo de la parada",
+    "dicaDaParada": "La lluvia, el viento y la infraestructura del puerto no cuentan contra la productividad.",
+    "dicaDaPerda": "Por ejemplo, rechazó el muelle o cambió la solicitud. El buque pasa al final de la cola.",
+    "dicaDoHorario": "Cuándo ocurrió, y no cuándo lo está registrando."
+  },
+  "importacao": {
+    "buscando": "Consultando la situación del puerto…",
+    "semLeitura": "Sin información de quién está en el puerto ahora: no se pudieron leer las listas que publica.",
+    "foraDoAr": "Las listas del puerto no están disponibles. Los buques son los publicados el {{momento}}.",
+    "emDia": "Buques esperados, fondeados y atracados publicados por {{porto}}, leídos el {{momento}}."
+  },
+  "navio": {
+    "imoInvalido": "Son siete dígitos.",
+    "incluir": "Añadir buque",
+    "entrouNaFila": "{{nome}} entró en la cola.",
+    "esperado": "{{nome}} está entre los esperados.",
+    "nome": "Nombre del buque",
+    "imo": "Número IMO",
+    "dicaDoImo": "Opcional. Identifica el casco, aunque cambie el nombre.",
+    "boca": "Manga (m)",
+    "dicaDaBoca": "Opcional. Es la anchura del buque.",
+    "comprimento": "Eslora (m)",
+    "calado": "Calado (m)",
+    "dicaDoCalado": "Con la carga de este viaje.",
+    "volume": "Volumen ({{unidade}})",
+    "capacidade": "Capacidad ({{unidade}})",
+    "dicaDaCapacidade": "Puede quedar para después, pero sin ella el buque no atraca.",
+    "arqueacao": "Arqueo bruto",
+    "dicaDaArqueacao": "Opcional. Define cuántos remolcadores requiere la maniobra.",
+    "origem": "Origen",
+    "destino": "Destino",
+    "oNavio": "El buque",
+    "jaChegou": "ya está en el puerto",
+    "vaiChegar": "aún no ha llegado",
+    "chegada": "Llegada",
+    "previsao": "Llegada prevista",
+    "dicaDoTipo": "Define la prioridad. La regla general es la secuencial.",
+    "anuencias": "Autorizaciones ya concedidas",
+    "dicaDasAnuencias": "El buque solo atraca cuando los seis organismos lo autorizan."
+  },
+  "navios": {
+    "descricao": "Buques en cola, en el mismo orden que el Panel, y los que aún no han llegado.",
+    "nenhum": "Ningún buque en cola ni anunciado.",
+    "comprimento": "Eslora",
+    "calado": "Calado",
+    "cancelar": "Cancelar",
+    "cancelarNavio": "Cancelar {{nome}}",
+    "cancelarTitulo": "¿Cancelar la escala de {{nome}}?",
+    "cancelarEscala": "Cancelar escala",
+    "cancelada": "Escala de {{nome}} cancelada.",
+    "cancelarAviso": "El buque sale de la lista, y esto no se puede deshacer. Si vuelve al puerto, añádalo de nuevo.",
+    "portoInforma": "El puerto informa {{valor}}",
+    "prevista": "Prevista para el {{momento}}",
+    "naFila": "En cola",
+    "situacoes": "Situación de los buques",
+    "nenhumNaFila": "Ningún buque en cola.",
+    "nenhumEsperado": "Ningún buque anunciado.",
+    "esperadosLegenda": "Buques esperados",
+    "mercadoria": "Mercancía",
+    "destinoNoPortoTitulo": "Destino en el puerto",
+    "oQueFalta": "Qué falta",
+    "nada": "Nada",
+    "capacidade": "Capacidad",
+    "faltamAnuencias": "{{total}} de {{todas}} autorizaciones",
+    "para": "Con destino a {{destino}}",
+    "imo": "IMO {{numero}}",
+    "semImo": "IMO no informado",
+    "naFilaLegenda": "Buques en cola"
+  },
+  "plano": {
+    "previsto": "Previsto",
+    "navioSimulado": "Buque simulado",
+    "agora": "Ahora",
+    "linhaDoTempo": "Cronología de los muelles",
+    "de": "{{navio}}: del {{inicio}} al {{fim}}",
+    "ate": "{{navio}}: hasta el {{fim}}",
+    "titulo": "Plan de muelles",
+    "descricao": "Previsión de HarborFlow, y no del puerto, de quién ocupa cada muelle. Sigue el orden de la cola y un tiempo de operación estimado según el tipo y la cantidad de la carga. No tiene en cuenta el viento, la lluvia, la marea ni las autorizaciones pendientes.",
+    "simular": "Simular retraso",
+    "vazio": "Ningún buque atracado, en cola o esperado cabe en los muelles en uso.",
+    "semBerco": "Sin muelle previsto ({{total}})",
+    "ordem": "Orden previsto",
+    "legenda": "Atraques previstos",
+    "entrada": "Entrada",
+    "saida": "Salida estimada"
+  },
+  "bercos": {
+    "descricao": "Muelles de {{porto}}. Un muelle en mantenimiento no recibe buques.",
+    "cadastrar": "Registrar muelle",
+    "vazio": "Ningún muelle registrado. Sin muelles, ningún buque puede atracar.",
+    "legenda": "Muelles del puerto",
+    "naviosAte": "Buques hasta",
+    "caladoAte": "Calado hasta",
+    "oDoCanal": "El del canal",
+    "cargas": "Cargas",
+    "excluir": "Eliminar",
+    "excluirBerco": "Eliminar {{nome}}",
+    "excluirTitulo": "¿Eliminar {{nome}}?",
+    "excluirAcao": "Eliminar muelle",
+    "excluido": "{{nome}}: muelle eliminado.",
+    "excluirAviso": "Esto no se puede deshacer. Solo se puede eliminar un muelle que nunca ha recibido buques; para los demás, use el mantenimiento.",
+    "ocupadoPor": "Ocupado por {{navio}}"
+  },
+  "berco": {
+    "umaCarga": "Elija al menos una carga.",
+    "cadastrado": "{{nome}}: muelle registrado.",
+    "identificador": "Identificador",
+    "dicaDoIdentificador": "El nombre que se usa en el puerto, como B1.",
+    "maiorNavio": "Mayor eslora admitida (m)",
+    "dicaDoNavio": "Opcional. Si está vacío, no se comprueba la eslora.",
+    "maiorCalado": "Mayor calado (m)",
+    "dicaDoCalado": "Opcional. Sin contar la marea. Si está vacío, solo vale el límite del canal.",
+    "cargasAceitas": "Cargas aceptadas",
+    "produtividade": "Productividad mínima de {{carga}}",
+    "dicaDaProdutividade": "Opcional. En {{unidade}} por día.",
+    "acao": "Registrar"
+  },
+  "simulacao": {
+    "ate720": "Hasta 720 horas.",
+    "zeroOuMais": "Use cero o más.",
+    "ate8760": "Hasta 8760 horas.",
+    "informeEstadia": "Introduzca también la plancha.",
+    "informeValor": "Introduzca también el importe.",
+    "navio": "Buque que se retrasa",
+    "dicaDoNavio": "Si ya está atracado, sale más tarde. Si está en cola, entra más tarde. Si aún no ha llegado, llega más tarde.",
+    "atracadoNo": "{{nome}} (atracado en {{berco}})",
+    "previstoNo": "{{nome}} (previsto en {{berco}})",
+    "atraso": "Retraso (h)",
+    "custo": "Coste de las demoras (opcional)",
+    "oQueE": "Es lo que se paga al armador cuando el buque supera el tiempo acordado en el contrato. El plazo y el importe varían de un buque a otro; aquí, los mismos valen para todos.",
+    "estadia": "Plancha acordada (h)",
+    "dicaDaEstadia": "De la llegada a la salida. Sume las horas libres tras el aviso de alistamiento, si las hay.",
+    "porDia": "Demoras por día (US$)",
+    "simular": "Simular",
+    "exemplo": "Rellenar el coste con un ejemplo",
+    "titulo": "Simular retraso",
+    "descricao": "Vea qué causa un retraso en los demás buques y si conviene ajustar el plan de muelles. Los horarios se estiman según el tipo y la cantidad de la carga. Simular no modifica nada en el puerto.",
+    "voltar": "Volver al plan",
+    "semNavios": "No hay buques en el plan para simular."
+  },
+  "resultado": {
+    "semMelhora": "Cambiar el orden o los muelles no mejora este caso.",
+    "comoReagir": "Cómo reaccionar al retraso",
+    "ajustar": "Ajustar el plan",
+    "notaDoAjuste": "Recomendado. Solo mueve los buques perjudicados por el retraso, sin retrasar a los demás.",
+    "manter": "Mantener el plan",
+    "notaDeManter": "Cada buque espera en el muelle y en el orden en que ya estaba.",
+    "semMudanca": "El plan no cambia: la espera de muelle absorbe el retraso",
+    "semPrejuizo": "El retraso no perjudica a ningún otro buque",
+    "atrasam_one": "Sin cambiar el plan, se retrasa {{count}} buque más",
+    "atrasam_other": "Sin cambiar el plan, se retrasan {{count}} buques más",
+    "outrosAtrasados": "Otros buques retrasados",
+    "atrasoSomado": "Retraso total",
+    "diferencaNaDemurrage": "Diferencia en las demoras",
+    "outroBerco": "Otro muelle:",
+    "troca": "{{navio}}, de {{antes}} a {{depois}}",
+    "legenda": "Buques que cambian de horario o de muelle",
+    "entradaAntes": "Entrada estimada antes",
+    "entradaAgora": "Entrada estimada ahora",
+    "diferencaNaSaida": "Diferencia en la salida",
+    "igual": "Igual",
+    "naoSeAplica": "No se aplica",
+    "sobreOCusto": "El coste es una estimación con el plazo y el importe que usted introdujo. Cuenta las horas corridas de la llegada a la salida, sin descontar lluvia, festivos ni retrasos por culpa del propio buque, que el contrato puede excluir. Los portacontenedores quedan fuera: hacen línea regular, sin plancha acordada.",
+    "confirmou": "¿Se confirmó el retraso? Actualice la llegada prevista a <forte>{{momento}}</forte> y el plan de muelles se recalcula.",
+    "atualizada": "Llegada prevista actualizada.",
+    "atualizar": "Actualizar llegada prevista"
+  },
+  "notificacoes": {
+    "titulo": "Notificaciones",
+    "novas_one": "Notificaciones, {{quantas}} nueva",
+    "novas_other": "Notificaciones, {{quantas}} nuevas",
+    "alertasDo": "Alertas de {{porto}}",
+    "falhou": "No se pudieron consultar las alertas ahora.",
+    "buscando": "Buscando…"
+  },
+  "alertas": {
+    "nenhum": "Ningún problema previsto para las próximas 48 horas.",
+    "conflito": "Conflicto de muelle",
+    "descricaoDoConflito": "Llega a {{berco}} el {{chegada}}, pero la salida de {{ocupante}} se estima para el {{saida}}. Espera estimada: {{espera}}.",
+    "abrirPlano": "Abrir el plan de muelles",
+    "calado": "Calado por encima del límite",
+    "abrirNavios": "Abrir los buques",
+    "chegada": "Cambio en la llegada",
+    "caladoNoBerco": "Calado de {{calado}}. Los muelles adecuados para el buque aceptan hasta {{maximo}}.",
+    "caladoComHora": "Calado de {{calado}}. Con la marea de la llegada, el canal permite hasta {{maximo}}. Pasa a partir del {{hora}}.",
+    "caladoSemHora": "Calado de {{calado}}. Incluso con la marea más alta de la previsión, el canal permite hasta {{maximo}}.",
+    "mudou": "Pasó de {{de}} a {{para}}.",
+    "diverge": "El puerto informa {{para}}; aquí consta {{de}}.",
+    "arrasta_one": "Retrasa a otro buque.",
+    "arrasta_other": "Retrasa a otros {{count}} buques.",
+    "mostrarMenos": "Mostrar menos",
+    "mostrarMais": "Mostrar {{total}} más"
+  },
+  "relatorios": {
+    "titulo": "Informes",
+    "pedir": "Generar informe",
+    "gerar": "Generar",
+    "pedido": "Informe solicitado. La campana avisa cuando esté listo.",
+    "explicacao": "Una hoja de cálculo de Excel, en portugués, con todos los buques que llegaron a {{porto}} en el período. Los demás filtros de la pantalla no cuentan.",
+    "primeiroDia": "Primer día",
+    "ultimoDia": "Último día",
+    "invertido": "Es anterior al primer día.",
+    "nenhum": "Ningún informe. Solicite uno en la pantalla Historial.",
+    "soVoce": "Solo usted los ve, hasta salir de la demostración.",
+    "porSeteDias": "Están disponibles durante 7 días.",
+    "periodo": "{{de}} a {{ate}}",
+    "chegadasDe": "Llegadas de {{periodo}}",
+    "naFila": "En cola…",
+    "gerando": "Generando…",
+    "baixar_zero": "Descargar hoja de cálculo (0 buques)",
+    "baixar_one": "Descargar hoja de cálculo ({{total}} buque)",
+    "baixar_other": "Descargar hoja de cálculo ({{total}} buques)"
+  },
+  "historico": {
+    "descricao": "Todos los buques que han llegado al puerto, de la llegada más reciente a la más antigua. Sin un período, incluye aquellos cuya llegada no informó el puerto.",
+    "total_zero": "0 buques",
+    "total_one": "{{total}} buque",
+    "total_other": "{{total}} buques",
+    "fim": "No hay más buques en esta página.",
+    "semResultado": "Ningún buque cumple estos filtros.",
+    "vazio": "Aún no ha llegado ningún buque. Aparecen aquí después de la llegada.",
+    "cobertura": "Todas las llegadas del {{de}} al {{ate}}.",
+    "coberturaDesde": "Todas las llegadas del {{de}} al {{ate}} y a partir del {{desde}}.",
+    "lacuna": "En las demás fechas faltan buques, porque los datos oficiales aún no se han publicado. Fuentes del historial: <fonte>Porto sem Papel</fonte> (CC-BY) y ANTAQ.",
+    "status": "Estado",
+    "chegadaDe": "Llegada desde",
+    "chegadaAte": "Llegada hasta",
+    "limpar": "Borrar filtros",
+    "legenda": "Buques que han llegado al puerto",
+    "calado": "calado {{calado}}",
+    "escolhaManual": "Elección manual",
+    "dadosAbertos": "Datos abiertos",
+    "informadoPeloPorto": "Informado por el puerto",
+    "saiu": "Salió",
+    "espera": "Espera",
+    "tempoAtracado": "Atracado",
+    "depois": ", después"
+  },
+  "conta": {
+    "contaDe": "Cuenta de",
+    "opcoes": "Opciones de la cuenta",
+    "alterarImagem": "Cambiar imagen de la cuenta",
+    "configuracoes": "Configuración",
+    "termos": "Términos de privacidad",
+    "excluirMinha": "Eliminar mi cuenta",
+    "sair": "Salir",
+    "contaDaDemonstracao": "Cuenta de la demostración",
+    "excluida": "Su cuenta se ha eliminado.",
+    "exclusaoAviso": "La cuenta <forte>{{nome}}</forte>, la imagen y los informes se borran al instante. <forte>No se puede deshacer.</forte>",
+    "exclusaoRegistros": "Los registros de acceso desaparecen en un plazo de 90 días. Lo que registró en la operación de un puerto permanece en su historial, sin su nombre.",
+    "senhaAtual": "Contraseña actual",
+    "nomeDeUsuario": "Nombre de usuario",
+    "digiteONome": "Escriba {{nome}} para confirmar.",
+    "excluirConta": "Eliminar cuenta",
+    "demonstracao": "Todos los visitantes usan esta misma cuenta, por lo que no se puede modificar ni eliminar.",
+    "demonstracaoCadastro": "Con una cuenta propia, puede cambiar la imagen, los datos y la contraseña.",
+    "criarMinha": "Crear mi cuenta",
+    "tituloDasConfiguracoes": "Configuración de la cuenta",
+    "imagem": "Imagen",
+    "alterarSoImagem": "Cambiar imagen",
+    "senhaParaEmail": "Introduzca la contraseña para cambiar el correo.",
+    "dados": "Datos",
+    "dadosAtualizados": "Datos actualizados.",
+    "dicaDoNome": "Es con el que inicia sesión.",
+    "email": "Correo electrónico",
+    "dicaDoEmail": "Se usa para recuperar la contraseña.",
+    "crieUmaSenha": "Para cambiar el correo, cree antes una contraseña.",
+    "rotuloSenhaParaEmail": "Contraseña, para cambiar el correo",
+    "salvarDados": "Guardar datos",
+    "informeSenhaAtual": "Introduzca la contraseña actual.",
+    "senha": "Contraseña",
+    "semSenha": "Inicia sesión con Google y aún no tiene una contraseña de HarborFlow. Para crear una, salga y use <forte>Olvidé la contraseña</forte> en la pantalla de inicio de sesión, con el correo de la cuenta.",
+    "senhaTrocada": "Contraseña cambiada. Se han cerrado las sesiones en otros dispositivos.",
+    "novaSenha": "Nueva contraseña",
+    "dicaDaSenha": "Al menos 8 caracteres.",
+    "repitaNova": "Repita la nueva contraseña",
+    "trocarSenha": "Cambiar contraseña",
+    "exclusaoResumo": "Borra la cuenta, la imagen y sus informes. No se puede deshacer.",
+    "nomeDeUsuarioCurto": "Usuario"
+  },
+  "foto": {
+    "invalida": "No se pudo abrir este archivo. Elija una imagen JPEG, PNG o WebP.",
+    "atualizada": "Imagen actualizada.",
+    "removida": "Imagen eliminada.",
+    "escolher": "Elegir imagen",
+    "dica": "Usamos el centro de la imagen. Solo usted la ve.",
+    "remover": "Quitar imagen"
+  },
+  "administracao": {
+    "secoes": {
+      "usuarios": "Usuarios",
+      "limites": "Límites de alerta",
+      "acessos": "Accesos"
+    }
+  },
+  "usuario": {
+    "atualizado": "Usuario {{nome}} actualizado.",
+    "criado": "Usuario {{nome}} creado.",
+    "criar": "Crear usuario",
+    "contaDaDemonstracao": "Cuenta de la demostración, que se abre sin contraseña y solo para consulta. Desactívela para cerrar la demostración.",
+    "dicaDoEmail": "Necesario para recuperar la contraseña.",
+    "manterSenha": "Déjela en blanco para mantener la actual. Cambiar la contraseña cierra las sesiones abiertas.",
+    "propriaConta": "No puede desactivar su propia cuenta ni cambiar su propio perfil.",
+    "perfil": "Perfil",
+    "ativa": "Cuenta activa"
+  },
+  "acessos": {
+    "eventos": {
+      "LOGIN": "Entró",
+      "SAIDA": "Salió",
+      "FALHA": "No pudo entrar"
+    },
+    "descricao": "Entradas, salidas y fallos de los últimos 90 días, en todos los puertos.",
+    "vazio": "Ningún acceso registrado.",
+    "legenda": "Historial de accesos",
+    "usuario": "Usuario",
+    "naoIdentificado": "No identificado",
+    "evento": "Evento",
+    "quando": "Cuándo",
+    "ip": "Dirección IP"
+  },
+  "limites": {
+    "salvos": "Límites de {{porto}} guardados.",
+    "descricao": "Valen solo para {{porto}}. El viento por encima del límite impide el atraque, la lluvia detiene la operación de granel sólido y la marea por debajo del mínimo genera una alerta.",
+    "vento": "Viento crítico (m/s)",
+    "equivale": "Equivale a {{valor}} km/h.",
+    "chuva": "Lluvia que detiene la operación (mm por hora)",
+    "mare": "Marea mínima (m)",
+    "dicaDaMare": "Sobre el cero hidrográfico, la referencia de las cartas náuticas.",
+    "salvar": "Guardar límites"
+  },
+  "usuarios": {
+    "descricao": "Quien se registra en el sitio solo consulta, hasta que usted cambie su perfil a operador y elija el puerto. El administrador accede a todos los puertos y gestiona los registros.",
+    "ativo": "Activo",
+    "desativado": "Desactivado",
+    "criadoEm": "Creado el"
+  },
+  "status": {
+    "geral": {
+      "OPERANDO": {
+        "titulo": "Todo funciona",
+        "explicacao": "Todas las partes de HarborFlow están en línea."
+      },
+      "INSTAVEL": {
+        "titulo": "Funciona con limitaciones",
+        "explicacao": "Puede usar el sitio, pero una parte tiene un problema."
+      },
+      "FORA_DO_AR": {
+        "titulo": "Fuera de servicio",
+        "explicacao": "El sitio no puede leer ni guardar datos ahora. Inténtelo de nuevo en unos minutos."
+      }
+    },
+    "componentes": {
+      "BANCO": {
+        "nome": "Base de datos",
+        "papel": "Guarda los buques, los muelles y las cuentas."
+      },
+      "PREVISAO": {
+        "nome": "Tiempo y marea",
+        "papel": "Previsión de Open-Meteo, usada para evaluar los riesgos."
+      },
+      "NAVIOS_ANUNCIADOS": {
+        "nome": "Buques anunciados",
+        "papel": "Listas publicadas por los puertos de Santos y Paranaguá."
+      },
+      "RELATORIOS": {
+        "nome": "Informes",
+        "papel": "Cola que genera las hojas de cálculo del historial."
+      }
+    },
+    "estados": {
+      "OPERANDO": "Funciona",
+      "INSTAVEL": "Con limitaciones",
+      "FORA_DO_AR": "Fuera de servicio",
+      "DESLIGADO": "Desactivado",
+      "NAO_VERIFICADO": "Sin información"
+    },
+    "titulo": "Estado de HarborFlow",
+    "semResposta": "El sitio se abrió, pero el servidor no respondió. Inténtelo de nuevo en unos minutos.",
+    "verificacao": "Además de esta página, una comprobación automática abre el sitio desde fuera varias veces al día.",
+    "verHistorico": "Ver el historial en GitHub",
+    "verificadoEm": "Comprobado el {{momento}}.",
+    "partes": "Partes del sistema",
+    "dadosDe": "Datos del {{momento}}"
+  },
+  "acesso": {
+    "informeUsuario": "Introduzca el usuario.",
+    "entrar": "Iniciar sesión",
+    "esqueci": "Olvidé la contraseña",
+    "semConta": "¿Aún no tiene cuenta?",
+    "criarNova": "Crear nueva cuenta",
+    "soConhecer": "¿Solo quiere conocer el sistema? Entre sin contraseña, para consulta.",
+    "demonstracao": "Ver demostración",
+    "senhaTrocada": "Contraseña cambiada.",
+    "repitaSenha": "Repita la contraseña",
+    "trocarEEntrar": "Cambiar contraseña y entrar",
+    "pedirOutro": "Solicitar otro enlace",
+    "voltarAoLogin": "Volver al inicio de sesión",
+    "confiraEmail": "Revise su correo",
+    "linkEnviado": "Si <forte>{{email}}</forte> tiene una cuenta, recibirá un enlace para cambiar la contraseña. Es válido durante 1 hora.",
+    "naoChegou": "¿No llegó en unos minutos? Mire en la carpeta de correo no deseado. Si su cuenta no tiene correo registrado, pida a un administrador que cambie la contraseña.",
+    "informeEmail": "Introduzca el correo de su cuenta para recibir un enlace y elegir otra contraseña.",
+    "enviarLink": "Enviar enlace",
+    "comecaSoConsulta": "La cuenta empieza solo para consulta. Para operar un puerto, un administrador debe autorizarla.",
+    "criarConta": "Crear cuenta",
+    "jaTemConta": "¿Ya tiene cuenta?",
+    "oQueE": "HarborFlow ayuda al operador portuario a decidir qué buque atracar, en qué muelle y cuándo.",
+    "status": "Estado del sitio"
+  },
+  "google": {
+    "naoCarregou": "El botón de Google no se cargó. Compruebe la conexión o el bloqueador de anuncios y recargue la página.",
+    "entrando": "Entrando…",
+    "escolha": "Elija la cuenta en la ventana de Google. Si no se abrió, permita las ventanas emergentes para este sitio y haga clic de nuevo.",
+    "ligar": "Vincular con Google",
+    "ligarEEntrar": "Vincular y entrar"
+  },
+  "recaptcha": {
+    "naoCarregou": "La verificación contra robots no se cargó. Compruebe la conexión o el bloqueador de anuncios y recargue la página.",
+    "marque": "Marque la casilla “No soy un robot”."
+  },
+  "privacidade": {
+    "titulo": "Política de Privacidad",
+    "atualizada": "Actualizada el 25 de diciembre de 2026.",
+    "intro": "HarborFlow ayuda al operador portuario a decidir qué buque atracar, en qué muelle y cuándo. Es un proyecto de portafolio, gratuito y sin anuncios. Esta página indica qué datos suyos guarda, para qué y durante cuánto tiempo.",
+    "guardamos": {
+      "titulo": "Qué guardamos",
+      "conta": "<forte>Cuenta:</forte> nombre de usuario, correo, perfil, puerto y fecha de creación. La contraseña nunca se guarda, solo un código (hash) que permite comprobarla. Permanecen hasta que se elimine la cuenta.",
+      "imagem": "<forte>Imagen de la cuenta:</forte> solo si envía una. El sitio la reduce antes de enviarla, lo que también descarta los datos ocultos en ella, como el lugar de la foto. Solo usted la ve. Permanece hasta que la quite o elimine la cuenta.",
+      "acessos": "<forte>Accesos:</forte> fecha, dirección IP y navegador de cada entrada, salida e intento de entrar, para proteger las cuentas. Se borran después de 90 días.",
+      "senha": "<forte>Cambio de contraseña:</forte> la solicitud y el correo de la cuenta. Se borran aproximadamente 1 hora después.",
+      "relatorios": "<forte>Informes:</forte> las hojas de cálculo que solicita. Se borran después de 7 días.",
+      "operacao": "<forte>Operación del puerto:</forte> cada registro hecho por un operador lleva el código interno de su cuenta y permanece en el historial.",
+      "visita": "Quien usa <forte>Ver demostración</forte> no facilita datos personales, y HarborFlow no guarda la IP ni el navegador de la visita."
+    },
+    "google": {
+      "titulo": "Iniciar sesión con Google",
+      "recebemos": "Google nos envía el identificador de su cuenta, su nombre, correo y foto. Guardamos solo el identificador, para reconocerle las próximas veces, y el correo. El nombre de usuario se crea a partir del correo. El nombre y la foto se descartan.",
+      "limites": "No recibimos su contraseña de Google ni accedemos a sus correos, archivos o contactos. Estos datos solo sirven para que inicie sesión en HarborFlow. Puede deshacer la vinculación en <conexoes>Conexiones de su cuenta de Google</conexoes>. Eso no elimina la cuenta de HarborFlow."
+    },
+    "terceiros": {
+      "titulo": "Quién recibe los datos",
+      "intro": "No vendemos datos ni los usamos para publicidad. Los administradores de HarborFlow ven las cuentas y los accesos. Estos servicios procesan datos para que el sitio funcione:",
+      "vercel": "<forte>Vercel:</forte> aloja el sitio y recibe los datos técnicos de cada visita, como la dirección IP.",
+      "mongo": "<forte>MongoDB Atlas:</forte> aloja la base de datos, en São Paulo.",
+      "google": "<forte>Google:</forte> comprueba que usted no es un robot (reCAPTCHA), lo que incluye su dirección IP, permite iniciar sesión con la cuenta de Google y entrega los correos de cambio de contraseña. También se aplica la <politica>Política de Privacidad de Google</politica>.",
+      "cloudamqp": "<forte>CloudAMQP:</forte> organiza la cola de informes. Recibe solo el código de la solicitud."
+    },
+    "cookies": {
+      "titulo": "Cookies",
+      "uso": "HarborFlow usa una sola cookie, que mantiene su sesión abierta hasta 8 horas. reCAPTCHA y el botón de Google pueden usar cookies propias en las pantallas de inicio de sesión y de registro.",
+      "navegador": "Las alertas de la campana que ya vio, el idioma y la forma elegida de ver los muelles se guardan solo en su navegador."
+    },
+    "direitos": {
+      "titulo": "Ver, corregir o eliminar sus datos",
+      "menu": "Haga clic en su nombre, en la parte superior del sitio. En <forte>Configuración</forte>, puede ver y corregir sus datos. En <forte>Eliminar mi cuenta</forte>, borra la cuenta al instante, con la imagen, los informes y las solicitudes de cambio de contraseña.",
+      "prazo": "Los accesos desaparecen en un plazo de 90 días, y los registros de operación permanecen en el historial del puerto, con un código que ya no conduce a nadie.",
+      "contato": "Si no puede iniciar sesión o tiene otra duda, escriba a <contato>{{email}}</contato> con su nombre de usuario, preferiblemente desde el correo de la cuenta. Antes de atenderle, confirmaremos que es suya. Nunca envíe la contraseña."
+    }
+  },
+  "lista": {
+    "buscarNavio": "Buscar buque",
+    "nenhumComEsseNome": "Ningún buque con ese nombre."
+  }
+}

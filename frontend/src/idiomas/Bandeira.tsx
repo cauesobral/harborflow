@@ -20,6 +20,12 @@ const BANDEIRAS: Record<Idioma, ReactNode> = {
       <path stroke="#c8102e" strokeWidth="4" d="M15 0v20M0 10h30" />
     </>
   ),
+  es: (
+    <>
+      <path fill="#aa151b" d="M0 0h30v20H0z" />
+      <path fill="#f1bf00" d="M0 5h30v10H0z" />
+    </>
+  ),
   'zh-CN': (
     <>
       <path fill="#ee1c25" d="M0 0h30v20H0z" />
@@ -43,6 +49,15 @@ const BANDEIRAS: Record<Idioma, ReactNode> = {
         fill="#ffff00"
         d="M9.1 8.3L9.9 8.6L10.4 8.0L10.4 8.8L11.1 9.1L10.3 9.3L10.3 10.1L9.9 9.4L9.1 9.6L9.6 9.0z"
       />
+    </>
+  ),
+  // Emirados Árabes Unidos
+  ar: (
+    <>
+      <path fill="#fff" d="M0 0h30v20H0z" />
+      <path fill="#009739" d="M0 0h30v6.7H0z" />
+      <path d="M0 13.3h30V20H0z" />
+      <path fill="#ef3340" d="M0 0h7.5v20H0z" />
     </>
   ),
 }

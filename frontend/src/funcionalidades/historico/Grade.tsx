@@ -40,7 +40,7 @@ export function Grade({
                 calado_m && t('historico.calado', { calado: metros(calado_m) }),
               ]
                 .filter(Boolean)
-                .join(', ')}
+                .join(t('geral.virgula'))}
             >
               {navio.nome}
             </ComDetalhe>

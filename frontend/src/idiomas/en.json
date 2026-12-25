@@ -33,7 +33,8 @@
     "idioma": "Language: {{nome}}",
     "idiomas": "Languages",
     "acoes": "Actions",
-    "detalhesDe": "Details: {{nome}}"
+    "detalhesDe": "Details: {{nome}}",
+    "virgula": ", "
   },
   "cargas": {
     "CONTEINERES": "Containers",
@@ -158,7 +159,11 @@
     "horas": "{{valor}} h",
     "semRegistro": "No record",
     "estimado": "{{valor}} (estimated)",
-    "berco": "berth {{nome}}"
+    "berco": "berth {{nome}}",
+    "metros": "{{valor}} m",
+    "metrosPorSegundo": "{{valor}} m/s",
+    "milimetros": "{{valor}} mm",
+    "toneladas": "{{valor}} t"
   },
   "validacao": {
     "numero": "Enter a number.",

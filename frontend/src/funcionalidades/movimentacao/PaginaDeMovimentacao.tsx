@@ -50,7 +50,7 @@ function Listas({ painel }: { painel: Painel }) {
   const carga = {
     nome: t('geral.carga'),
     valor: (e: Escala) =>
-      `${nomeDaCarga(e.carga.tipo)}, ${volume(e.carga.volume, e.carga.tipo, e.volume_estimado)}`,
+      `${nomeDaCarga(e.carga.tipo)}${t('geral.virgula')}${volume(e.carga.volume, e.carga.tipo, e.volume_estimado)}`,
     resumo: 'linha' as const,
   }
 

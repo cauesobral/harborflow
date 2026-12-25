@@ -3,7 +3,7 @@ import { initReactI18next } from 'react-i18next'
 import portugues from './pt-BR.json'
 
 /** O código também é o nome do arquivo de textos e o `lang` da página. */
-export type Idioma = 'pt-BR' | 'en' | 'zh-CN'
+export type Idioma = 'pt-BR' | 'en' | 'es' | 'zh-CN' | 'ar'
 
 type Textos = { default: object }
 
@@ -14,7 +14,11 @@ export const IDIOMAS: Record<
 > = {
   'pt-BR': { nome: 'Português', formato: 'pt-BR' },
   en: { nome: 'English', formato: 'en-GB', baixar: () => import('./en.json') },
+  es: { nome: 'Español', formato: 'es-ES', baixar: () => import('./es.json') },
   'zh-CN': { nome: '中文', formato: 'zh-CN', baixar: () => import('./zh-CN.json') },
+  // Nos Emirados, os algarismos são os do português. Em 24 horas, porque a letra que marca
+  // a tarde é a mesma que abrevia metro
+  ar: { nome: 'العربية', formato: 'ar-AE-u-hc-h23', baixar: () => import('./ar.json') },
 }
 
 const PADRAO: Idioma = 'pt-BR'
@@ -41,6 +45,8 @@ export async function usarIdioma(idioma: Idioma): Promise<void> {
   await i18next.changeLanguage(idioma)
   // Os leitores de tela e a escolha da fonte dos ideogramas dependem dele
   document.documentElement.lang = idioma
+  // O árabe se lê da direita para a esquerda, e a página inteira se inverte
+  document.documentElement.dir = i18next.dir(idioma)
 }
 
 export async function escolherIdioma(idioma: Idioma): Promise<void> {

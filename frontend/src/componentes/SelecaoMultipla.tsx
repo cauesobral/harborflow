@@ -48,7 +48,7 @@ export function SelecaoMultipla({ rotulo, opcoes, escolhidas, aoMudar }: Props) 
           setBusca('')
           setAberto(!aberto)
         }}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border-[1.5px] border-suave bg-white px-3 py-2 text-left"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border-[1.5px] border-suave bg-white px-3 py-2 text-start"
       >
         <span className="truncate">{resumo(opcoes, escolhidas)}</span>
         <svg

@@ -44,7 +44,7 @@ export function Condicoes({ painel }: { painel: Painel }) {
         />
         <Medida
           nome={t('geral.vento')}
-          valor={clima && `${decimal(clima.vento_ms)} m/s`}
+          valor={clima && t('formatos.metrosPorSegundo', { valor: decimal(clima.vento_ms) })}
           alerta={
             clima && clima.vento_ms >= porto.limites.vento_critico_ms ? t('condicoes.alerta') : ''
           }
@@ -52,7 +52,7 @@ export function Condicoes({ painel }: { painel: Painel }) {
         />
         <Medida
           nome={t('geral.chuva')}
-          valor={clima && `${decimal(clima.chuva_mm)} mm`}
+          valor={clima && t('formatos.milimetros', { valor: decimal(clima.chuva_mm) })}
           alerta={clima && clima.cargas_paradas.length > 0 ? t('condicoes.alerta') : ''}
           nota={
             clima && clima.cargas_paradas.length > 0
@@ -86,7 +86,7 @@ function Medida({ nome, valor, nota, alerta }: MedidaProps) {
         <span className="font-bold font-titulo text-2xl">
           {valor ?? t('condicoes.naoAvaliado')}
         </span>
-        {alerta && <span className="ml-2 font-semibold text-erro">{alerta}</span>}
+        {alerta && <span className="ms-2 font-semibold text-erro">{alerta}</span>}
         <span className="block text-sm text-suave">
           {valor ? nota : t('condicoes.indisponivel')}
         </span>

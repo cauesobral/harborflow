@@ -55,7 +55,8 @@ export function PaginaDeBercos() {
                 },
                 {
                   nome: t('bercos.cargas'),
-                  valor: (b) => b.tipos_carga.map((tipo) => nomeDaCarga(tipo)).join(', '),
+                  valor: (b) =>
+                    b.tipos_carga.map((tipo) => nomeDaCarga(tipo)).join(t('geral.virgula')),
                 },
                 { nome: t('geral.situacao'), valor: situacao, resumo: 'linha' },
               ]}

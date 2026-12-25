@@ -39,7 +39,7 @@ O teste no navegador sobe o site e a API com um banco próprio e previsão do te
 | `src/api/`             | Cliente HTTP e tipos gerados                    |
 | `src/funcionalidades/` | Uma pasta por tela, com suas consultas e testes |
 | `src/componentes/`     | Botão, campos, janelas e avisos                 |
-| `src/idiomas/`         | Textos nos três idiomas e o seletor             |
+| `src/idiomas/`         | Um arquivo de textos por idioma e o seletor     |
 | `src/estilos/`         | Cores e fontes da marca                         |
 
 - O estado do servidor fica no React Query. Toda consulta de um porto começa pela chave `['porto', portoId]`, e uma operação recarrega todas de uma vez.
@@ -48,8 +48,10 @@ O teste no navegador sobe o site e a API com um banco próprio e previsão do te
 
 ## Idiomas
 
-Nenhum texto fica escrito direto na tela. Ele entra nos três arquivos de `src/idiomas/` (`pt-BR.json`, `en.json` e `zh-CN.json`) e é lido com `t('painel.titulo')`, ou com `<Trans>` se tiver negrito ou link. O TypeScript recusa uma chave que não existe, e um teste recusa um texto que falte em algum idioma.
+Nenhum texto fica escrito direto na tela. Ele entra nos cinco arquivos de `src/idiomas/`, um por idioma (`pt-BR`, `en`, `es`, `zh-CN` e `ar`), e é lido com `t('painel.titulo')`, ou com `<Trans>` se tiver negrito ou link. O TypeScript recusa uma chave que não existe, e um teste recusa um texto que falte em algum idioma.
 
 - Chame `t` dentro de funções e componentes. Em uma constante do módulo, o texto ficaria preso ao primeiro idioma.
+- O árabe se lê da direita para a esquerda. Use as classes que acompanham a direção (`ms-2`, `ps-2`, `start-0`, `text-start`, `border-s`), e não `ml-2`, `pl-2`, `left-0`, `text-left` ou `border-l`.
+- O árabe tem seis formas de plural (`_zero`, `_one`, `_two`, `_few`, `_many` e `_other`).
 - Datas e números usam `formatoAtual()`, nunca `'pt-BR'` fixo.
 - As mensagens de erro da API são traduzidas nela, em `backend/app/mensagens/`.

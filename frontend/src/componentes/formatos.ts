@@ -1,4 +1,4 @@
-import { t } from 'i18next'
+import i18next, { t } from 'i18next'
 import type {
   Anuente,
   Evento,
@@ -24,13 +24,13 @@ const inteiro = numero(0)
 export const naoInformado = () => t('geral.naoInformado')
 
 export const metros = (valor: number | null) =>
-  valor === null ? naoInformado() : `${uma().format(valor)} m`
-export const metrosExatos = (valor: number) => `${duas().format(valor)} m`
+  valor === null ? naoInformado() : t('formatos.metros', { valor: uma().format(valor) })
+export const metrosExatos = (valor: number) => t('formatos.metros', { valor: duas().format(valor) })
 export const decimal = (valor: number) => uma().format(valor)
 /** Uma quantidade sem casas decimais, com o separador de milhar do idioma. */
 export const quantidade = (valor: number) => inteiro().format(valor)
 export const comprimento = (valor: number | null) =>
-  valor === null ? naoInformado() : `${quantidade(valor)} m`
+  valor === null ? naoInformado() : t('formatos.metros', { valor: quantidade(valor) })
 export const horas = (valor: number) =>
   valor < 1 ? t('formatos.menosDeUmaHora') : t('formatos.horas', { valor: quantidade(valor) })
 export const duracao = (valor: number | null) =>
@@ -49,8 +49,12 @@ const dolar = porIdioma(
       signDisplay: 'exceptZero',
     }),
 )
-export const diferenca = (valor: number) => t('formatos.horas', { valor: comSinal().format(valor) })
-export const diferencaEmDolares = (valor: number) => dolar().format(valor)
+/** Em árabe, sem isto o sinal iria para depois do número, e o cifrão, para longe do "US". */
+const emOrdem = (texto: string) =>
+  i18next.dir() === 'rtl' ? `\u2066${texto.replace(/[\u200e\u200f]/g, '')}\u2069` : texto
+export const diferenca = (valor: number) =>
+  t('formatos.horas', { valor: emOrdem(comSinal().format(valor)) })
+export const diferencaEmDolares = (valor: number) => emOrdem(dolar().format(valor))
 
 /** Valor de um campo `datetime-local`, no fuso de quem usa. */
 export function paraCampo(data: Date): string {
@@ -108,8 +112,11 @@ export const unidadeDaCarga = (tipo: TipoCarga) =>
 
 /** `estimado` marca a quantidade que o sistema calculou, e não o porto. */
 export const volume = (valor: number, tipo: TipoCarga, estimado = false) => {
-  const unidade = tipo === 'CONTEINERES' ? t('geral.unidades') : 't'
-  const texto = `${quantidade(valor)} ${unidade}`
+  const total = quantidade(valor)
+  const texto =
+    tipo === 'CONTEINERES'
+      ? `${total} ${t('geral.unidades')}`
+      : t('formatos.toneladas', { valor: total })
   return estimado ? t('formatos.estimado', { valor: texto }) : texto
 }
 
