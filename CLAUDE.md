@@ -285,7 +285,7 @@ Pedido seguinte de Cauê (F5), em duas partes:
 
 ~~F7, entrar com o Google.~~ Concluída e ligada em produção (`docs/publicacao.md`, seção 7).
 
-Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Concluída; falta atualizar o banco de produção.
+Depois, Cauê pediu a importação de navios (F8). ~~Santos e Paranaguá.~~ Concluída e ligada em produção.
 
 Aprovados por Cauê a partir das reclamações do setor sobre esses sistemas:
 
