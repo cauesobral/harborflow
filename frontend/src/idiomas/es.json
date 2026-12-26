@@ -305,7 +305,9 @@
     "motivoForaDaOrdem": "Motivo para atracar fuera del orden",
     "motivoDaMudanca": "Motivo del cambio",
     "dicaForaDaOrdem": "Hay un buque por delante en la cola que puede usar este muelle ahora. El motivo queda en el diario.",
-    "dicaDaMudanca": "Queda en el diario del buque."
+    "dicaDaMudanca": "Queda en el diario del buque.",
+    "faltamDados": "Faltan la capacidad, la eslora o el calado del buque.",
+    "completar": "Completar en Buques"
   },
   "movimentacao": {
     "descricao": "Registre cada paso del buque a la hora en que ocurrió, de la llegada a la salida.",

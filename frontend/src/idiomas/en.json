@@ -305,7 +305,9 @@
     "motivoForaDaOrdem": "Reason for berthing out of order",
     "motivoDaMudanca": "Reason for the shift",
     "dicaForaDaOrdem": "A vessel ahead in the queue could use this berth now. The reason is kept in the log.",
-    "dicaDaMudanca": "Kept in the vessel's log."
+    "dicaDaMudanca": "Kept in the vessel's log.",
+    "faltamDados": "The vessel’s capacity, length or draught is missing.",
+    "completar": "Complete it in Vessels"
   },
   "movimentacao": {
     "descricao": "Record each step of the vessel at the time it happened, from arrival to departure.",

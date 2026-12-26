@@ -26,6 +26,7 @@ export function Grade({
 }) {
   return (
     <Tabela
+      larga
       legenda={t('historico.legenda')}
       itens={escalas}
       chave={(escala) => escala.id}

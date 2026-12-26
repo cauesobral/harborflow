@@ -303,7 +303,9 @@
     "motivoForaDaOrdem": "不按顺序靠泊的原因",
     "motivoDaMudanca": "移泊原因",
     "dicaForaDaOrdem": "队列前方有船舶现在可以使用该泊位。原因将记录在日志中。",
-    "dicaDaMudanca": "将记录在船舶日志中。"
+    "dicaDaMudanca": "将记录在船舶日志中。",
+    "faltamDados": "缺少船舶的载货量、船长或吃水。",
+    "completar": "前往“船舶”补充"
   },
   "movimentacao": {
     "descricao": "按实际发生时间登记船舶从到港到离港的每一步。",

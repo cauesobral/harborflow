@@ -305,7 +305,9 @@
     "motivoForaDaOrdem": "Motivo para atracar fora da ordem",
     "motivoDaMudanca": "Motivo da mudança",
     "dicaForaDaOrdem": "Há navio à frente na fila que pode usar este berço agora. O motivo fica no diário.",
-    "dicaDaMudanca": "Fica no diário do navio."
+    "dicaDaMudanca": "Fica no diário do navio.",
+    "faltamDados": "Faltam a capacidade, o comprimento ou o calado do navio.",
+    "completar": "Completar em Navios"
   },
   "movimentacao": {
     "descricao": "Registre cada passo do navio na hora em que aconteceu, da chegada à saída.",

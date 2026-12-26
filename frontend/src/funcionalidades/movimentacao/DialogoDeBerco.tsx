@@ -1,10 +1,19 @@
 import { t } from 'i18next'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { EscalaAtracada, EscalaNaFila, Painel } from '@/api/cliente'
 import { useAvisar } from '@/componentes/Avisos'
 import { Campo, Selecao } from '@/componentes/Campo'
 import { DialogoDeFormulario } from '@/componentes/Dialogo'
-import { acaoDoEvento, comprimento, doCampo, nomeDoBerco, paraCampo } from '@/componentes/formatos'
+import {
+  acaoDoEvento,
+  comprimento,
+  doCampo,
+  enumerar,
+  nomeDoAnuente,
+  nomeDoBerco,
+  paraCampo,
+} from '@/componentes/formatos'
 import { useAtracar, useMudarDeBerco } from './consultas'
 
 type Props = {
@@ -36,6 +45,17 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
   const bercoId = opcoes.some((b) => b.id === escolhido) ? escolhido : (opcoes[0]?.id ?? '')
   const pedeMotivo = !naFila || naFila.exige_motivo_em.includes(bercoId)
 
+  // O servidor recusaria a atracação: a janela avisa antes de alguém preencher tudo
+  const faltas = naFila
+    ? [
+        naFila.a_completar && t('atracacao.faltamDados'),
+        naFila.anuencias_pendentes.length > 0 &&
+          t('fila.faltaLiberar', {
+            orgaos: enumerar(naFila.anuencias_pendentes.map((orgao) => nomeDoAnuente(orgao))),
+          }),
+      ].filter(Boolean)
+    : []
+
   const enviar = () => {
     const manobra = {
       berco_id: bercoId,
@@ -65,11 +85,23 @@ export function DialogoDeBerco({ escala, painel, aoFechar }: Props) {
       titulo={t(naFila ? 'sugestao.atracar' : 'atracacao.mudar', { navio: escala.navio.nome })}
       acao={acaoDoEvento(evento)}
       ocupado={pedido.isPending}
-      desabilitado={!bercoId || !quando || (pedeMotivo && !motivo.trim())}
+      desabilitado={faltas.length > 0 || !bercoId || !quando || (pedeMotivo && !motivo.trim())}
       erro={pedido.error?.message}
       aoFechar={aoFechar}
       aoEnviar={enviar}
     >
+      {faltas.length > 0 && (
+        <div className="text-erro">
+          {faltas.map((falta) => (
+            <p key={String(falta)} className="font-semibold">
+              {falta}
+            </p>
+          ))}
+          <Link className="underline" to={`/portos/${porto.id}/navios`}>
+            {t('atracacao.completar')}
+          </Link>
+        </div>
+      )}
       <Selecao
         rotulo={t('geral.berco')}
         value={bercoId}

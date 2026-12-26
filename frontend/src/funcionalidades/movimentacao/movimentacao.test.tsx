@@ -278,3 +278,22 @@ test('procura o navio em todas as situações e mostra poucos por página', asyn
   await usuario.type(busca, 'x')
   expect(screen.getByText('Nenhum navio com esse nome.')).toBeVisible()
 })
+
+test.each([
+  [{ anuencias_pendentes: ['ANVISA', 'MARINHA'] as const }, 'Falta liberar: Anvisa e Marinha'],
+  [{ a_completar: true }, 'Faltam a capacidade, o comprimento ou o calado do navio.'],
+])('avisa ao abrir a atracação de um navio que não pode atracar', async (campos, aviso) => {
+  const navio = escala('Aurora', campos as Partial<Painel['fila'][number]>)
+  servidor.use(http.get(`${PORTO}/painel`, () => HttpResponse.json(painel({ fila: [navio] }))))
+  const usuario = abrir('/portos/santos/movimentacao')
+
+  await usuario.click(await screen.findByRole('button', { name: 'Atracar: Aurora' }))
+  const janela = within(screen.getByRole('dialog'))
+
+  expect(janela.getByText(aviso)).toBeVisible()
+  expect(janela.getByRole('link', { name: 'Completar em Navios' })).toHaveAttribute(
+    'href',
+    '/portos/santos/navios',
+  )
+  expect(janela.getByRole('button', { name: 'Atracar' })).toBeDisabled()
+})
